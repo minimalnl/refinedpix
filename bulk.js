@@ -1,0 +1,516 @@
+// Pure calldata helpers for owner bulk actions.
+// Listing and transfers are encoded here so tests can check them without a wallet.
+// The page sends the bytes only through the connected provider.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (root) root.RefinedPixBulk = api;
+})(typeof globalThis !== "undefined" ? globalThis : null, function () {
+  const BURNT_PIX = "0x3983151e0442906000dab83c8b1cf3f2d2535f82";
+  const HUP_TRADE = "0x4bad88a02d8a4926fe50f69a12a3e095e433cec0";
+  const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+  const LIST_CHUNK = 10;
+  const SEND_CHUNK = 25;
+  const SEL = {
+    tokenOwnerOf: "0x217b2270",
+    isOperatorFor: "0x2a3654a4",
+    authorizeOperator: "0x86a10ddd",
+    transferBatch: "0x7e87632c",
+    list: "0x42932a06",
+    executeBatch: "0x31858452",
+    supportsInterface: "0x01ffc9a7",
+  };
+  const EXECUTE_BATCH_SELECTOR = "31858452";
+  const LSP0_INTERFACE_IDS = ["3e89ad98", "24871b3d"];
+  const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
+  const ERRORS = {
+    "0x7c214f04": "NotOperator()",
+    "0x59dc379f": "NotTokenOwner()",
+    "0xe9682279": "InvalidReferralBps()",
+    "0x233067ae": "InvalidReferral()",
+    "0x5b271ea2": "LSP8NotTokenOwner()",
+    "0x08c379a0": "Error",
+    "0x4e487b71": "Panic",
+    "0xf292052a": "NoPermissionsSet",
+    "0xad65f3bb": "DuplicateListing",
+  };
+
+  const isAddr = (value) => typeof value === "string" && ADDR_RE.test(value);
+
+  function word(value) {
+    const n = BigInt(value);
+    if (n < 0n) throw new Error("Negative value");
+    const hex = n.toString(16);
+    if (hex.length > 64) throw new Error("Value does not fit in a word");
+    return hex.padStart(64, "0");
+  }
+
+  function addrWord(address) {
+    const hex = String(address || "").replace(/^0x/i, "").toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(hex)) throw new Error("Invalid address");
+    return hex.padStart(64, "0");
+  }
+
+  function bytes32Word(value) {
+    const hex = String(value || "").replace(/^0x/i, "").toLowerCase();
+    if (!/^[0-9a-f]{1,64}$/.test(hex)) throw new Error("Invalid token id");
+    return hex.padStart(64, "0");
+  }
+
+  function cleanBytes(data) {
+    const hex = String(data == null ? "0x" : data).replace(/^0x/i, "").toLowerCase();
+    if (hex.length % 2 || !/^[0-9a-f]*$/.test(hex)) throw new Error("Invalid bytes");
+    return hex;
+  }
+
+  function encodeBytes(data) {
+    const hex = cleanBytes(data);
+    const len = hex.length / 2;
+    const padded = hex.padEnd(Math.ceil(hex.length / 64) * 64, "0");
+    return word(len) + padded;
+  }
+
+  function encodeWordArray(words) {
+    return word(words.length) + words.join("");
+  }
+
+  function encodeBytesArray(datas) {
+    const bodies = datas.map((data) => encodeBytes(data));
+    let cursor = datas.length * 32;
+    let head = "";
+    let tail = "";
+    for (const body of bodies) {
+      head += word(cursor);
+      tail += body;
+      cursor += body.length / 2;
+    }
+    return word(datas.length) + head + tail;
+  }
+
+  function encodeDynamicTuple(parts) {
+    let cursor = parts.length * 32;
+    let head = "";
+    let tail = "";
+    for (const part of parts) {
+      head += word(cursor);
+      tail += part;
+      cursor += part.length / 2;
+    }
+    return head + tail;
+  }
+
+  function withSelector(selector, body) {
+    return selector + body;
+  }
+
+  function encodeTokenOwnerOf(tokenId) {
+    return withSelector(SEL.tokenOwnerOf, bytes32Word(tokenId));
+  }
+
+  function encodeIsOperatorFor(operator, tokenId) {
+    return withSelector(SEL.isOperatorFor, addrWord(operator) + bytes32Word(tokenId));
+  }
+
+  function encodeAuthorizeOperator(operator, tokenId, data) {
+    const tail = encodeBytes(data == null ? "0x" : data);
+    const head = addrWord(operator) + bytes32Word(tokenId) + word(96);
+    return withSelector(SEL.authorizeOperator, head + tail);
+  }
+
+  function encodeList(opts) {
+    const price = BigInt(opts.price);
+    const bps = BigInt(opts.referralBps || 0);
+    if (price < 0n) throw new Error("Enter a price above 0.");
+    if (bps < 0n || bps > 5000n) throw new Error("Referral bps cannot exceed 5000.");
+    return withSelector(SEL.list, [
+      addrWord(opts.seller),
+      addrWord(opts.collection || BURNT_PIX),
+      bytes32Word(opts.tokenId),
+      word(opts.isLsp8 === false ? 0 : 1),
+      addrWord(opts.token == null ? ZERO_ADDRESS : opts.token),
+      word(opts.isTokenLsp7 ? 1 : 0),
+      word(price),
+      word(bps),
+    ].join(""));
+  }
+
+  function encodeTransferBatch(opts) {
+    const from = opts.from || [];
+    const to = opts.to || [];
+    const tokenIds = opts.tokenIds || [];
+    const force = opts.force || [];
+    const data = opts.data || [];
+    const n = tokenIds.length;
+    if (from.length !== n || to.length !== n || force.length !== n || data.length !== n) {
+      throw new Error("Batch length mismatch");
+    }
+    if (!n) throw new Error("Nothing to send.");
+    const parts = [
+      encodeWordArray(from.map(addrWord)),
+      encodeWordArray(to.map(addrWord)),
+      encodeWordArray(tokenIds.map(bytes32Word)),
+      encodeWordArray(force.map((flag) => word(flag ? 1 : 0))),
+      encodeBytesArray(data),
+    ];
+    return withSelector(SEL.transferBatch, encodeDynamicTuple(parts));
+  }
+
+  function encodeExecuteBatch(opts) {
+    const operationsType = opts.operationsType || [];
+    const targets = opts.targets || [];
+    const values = opts.values || [];
+    const datas = opts.datas || [];
+    const n = datas.length;
+    if (operationsType.length !== n || targets.length !== n || values.length !== n) {
+      throw new Error("Batch length mismatch");
+    }
+    if (!n) throw new Error("Nothing to send.");
+    const parts = [
+      encodeWordArray(operationsType.map((op) => word(op))),
+      encodeWordArray(targets.map(addrWord)),
+      encodeWordArray(values.map((value) => word(value))),
+      encodeBytesArray(datas),
+    ];
+    return withSelector(SEL.executeBatch, encodeDynamicTuple(parts));
+  }
+
+  function encodeSupportsInterface(interfaceId) {
+    const hex = String(interfaceId || "").replace(/^0x/i, "").toLowerCase();
+    if (!/^[0-9a-f]{8}$/.test(hex)) throw new Error("Invalid interface id");
+    return SEL.supportsInterface + hex.padStart(64, "0");
+  }
+
+  function decodeAddress(raw) {
+    if (!raw || raw === "0x") return null;
+    const hex = String(raw).replace(/^0x/i, "");
+    if (hex.length < 40) return null;
+    const address = "0x" + hex.slice(-40).toLowerCase();
+    if (!isAddr(address) || BigInt(address) === 0n) return null;
+    return address;
+  }
+
+  function decodeBool(raw) {
+    try { return BigInt(raw || "0x0") !== 0n; } catch { return false; }
+  }
+
+  function isEmptyCode(code) {
+    const hex = String(code || "").toLowerCase();
+    return hex === "" || hex === "0x" || /^0x0+$/.test(hex);
+  }
+
+  function eip1167Implementation(code) {
+    const hex = String(code || "").replace(/^0x/i, "").toLowerCase();
+    if (hex.length !== 90) return null;
+    if (!hex.startsWith("363d3d373d3d3d363d73")) return null;
+    if (!hex.endsWith("5af43d82803e903d91602b57fd5bf3")) return null;
+    return "0x" + hex.slice(20, 60);
+  }
+
+  function codeHasSelector(code, selector) {
+    const needle = String(selector || "").replace(/^0x/i, "").toLowerCase();
+    return String(code || "").toLowerCase().includes(needle);
+  }
+
+  function lyxToWei(input) {
+    const text = String(input == null ? "" : input).trim();
+    if (!/^\d+(\.\d+)?$/.test(text)) throw new Error("Enter a price in LYX.");
+    const [whole, frac = ""] = text.split(".");
+    if (frac.length > 18) throw new Error("Price supports up to 18 decimals.");
+    const wei = BigInt(whole) * (10n ** 18n) + BigInt((frac || "0").padEnd(18, "0"));
+    if (wei <= 0n) throw new Error("Enter a price above 0.");
+    return wei;
+  }
+
+  function formatLyxAmount(wei) {
+    const scale = 10n ** 18n;
+    const raw = BigInt(wei);
+    const whole = raw / scale;
+    const frac = (raw % scale).toString().padStart(18, "0").replace(/0+$/, "");
+    return frac ? `${whole.toString()}.${frac}` : whole.toString();
+  }
+
+  function parseBps(input) {
+    const text = String(input == null ? "" : input).trim();
+    if (text === "") return 0n;
+    if (!/^\d+$/.test(text)) throw new Error("Referral bps must be a whole number.");
+    const n = BigInt(text);
+    if (n > 5000n) throw new Error("Referral bps cannot exceed 5000.");
+    return n;
+  }
+
+  function parseRecipient(value, sender) {
+    const text = String(value == null ? "" : value).trim();
+    if (!ADDR_RE.test(text)) throw new Error("Enter a recipient address (0x…).");
+    if (BigInt(text) === 0n) throw new Error("Recipient cannot be the zero address.");
+    if (sender && isAddr(sender) && text.toLowerCase() === sender.toLowerCase()) {
+      throw new Error("Recipient is the connected wallet.");
+    }
+    return text;
+  }
+
+  function shortAddress(address) {
+    const text = String(address || "");
+    if (text.length < 10) return text;
+    return `${text.slice(0, 6)}…${text.slice(-4)}`;
+  }
+
+  function listSummary(count, priceText) {
+    return `List ${count} Burnt Pix on Hup at ${priceText} LYX each`;
+  }
+
+  function sendSummary(count, address) {
+    return `Send ${count} Burnt Pix to ${shortAddress(address)}`;
+  }
+
+  function chunk(list, size) {
+    const step = Math.max(1, Number(size) || 1);
+    const out = [];
+    for (let i = 0; i < list.length; i += step) out.push(list.slice(i, i + step));
+    return out;
+  }
+
+  function tokenKey(id) {
+    return String(id || "").toLowerCase();
+  }
+
+  function isMintedItem(item) {
+    return !!(item && item.tokenId && item.status !== "free");
+  }
+
+  function revertDataOf(error) {
+    if (!error) return "";
+    const candidates = [
+      error.data,
+      error.data && error.data.data,
+      error.data && error.data.originalError && error.data.originalError.data,
+      error.error && error.error.data,
+    ];
+    for (const candidate of candidates) {
+      if (typeof candidate === "string" && /^0x[0-9a-fA-F]*$/.test(candidate)) return candidate;
+    }
+    const message = String(error.message || "");
+    const found = message.match(/0x[0-9a-fA-F]{8,}/);
+    return found ? found[0] : "";
+  }
+
+  function decodeRevert(error) {
+    if (!error) return "Transaction failed.";
+    if (error.code === 4001) return "Cancelled.";
+    const data = revertDataOf(error);
+    const body = data.toLowerCase();
+    const sel = body.slice(0, 10);
+    if (sel === "0x08c379a0" && body.length >= 138) {
+      try {
+        const len = parseInt(body.slice(74, 138), 16);
+        const hex = body.slice(138, 138 + len * 2);
+        const bytes = new Uint8Array((hex.match(/../g) || []).map((pair) => parseInt(pair, 16)));
+        const text = new TextDecoder().decode(bytes).trim();
+        if (text) return text;
+      } catch {}
+    }
+    if (sel === "0xad65f3bb") {
+      if (body.length >= 74) {
+        try { return `DuplicateListing(${BigInt("0x" + body.slice(10, 74)).toString()})`; } catch {}
+      }
+      return "DuplicateListing()";
+    }
+    if (sel === "0x4e487b71") {
+      if (body.length >= 74) {
+        try { return `Panic(${BigInt("0x" + body.slice(10, 74)).toString()})`; } catch {}
+      }
+      return "Panic()";
+    }
+    if (sel === "0xf292052a") {
+      if (body.length >= 74) return `NoPermissionsSet(0x${body.slice(34, 74)})`;
+      return "NoPermissionsSet()";
+    }
+    if (ERRORS[sel]) return ERRORS[sel];
+    const message = String(error.message || "").trim();
+    if (message) return message.length > 280 ? `${message.slice(0, 280)}…` : message;
+    if (sel && sel.length === 10) return `Reverted (${sel})`;
+    return "Transaction failed.";
+  }
+
+  function explainTxError(error) {
+    const message = String(error?.message || "");
+    const cancelled = error?.code === 4001 || /reject|denied|cancel/i.test(message);
+    if (cancelled) return { cancelled: true, message: "Cancelled." };
+    return { cancelled: false, message: decodeRevert(error) };
+  }
+
+  function callsForItem(item) {
+    const calls = [];
+    if (item.needsAuth) {
+      calls.push({
+        kind: "auth",
+        to: BURNT_PIX,
+        data: item.authData,
+        seed: item.seed,
+        tokenId: item.tokenId,
+      });
+    }
+    calls.push({
+      kind: "list",
+      to: HUP_TRADE,
+      data: item.listData,
+      seed: item.seed,
+      tokenId: item.tokenId,
+    });
+    return calls;
+  }
+
+  function prepareList(items, opts) {
+    const account = String(opts.account || "");
+    if (!isAddr(account)) throw new Error("Connect a wallet first.");
+    const price = BigInt(opts.price);
+    const referralBps = BigInt(opts.referralBps || 0);
+    if (price <= 0n) throw new Error("Enter a price above 0.");
+    if (referralBps < 0n || referralBps > 5000n) throw new Error("Referral bps cannot exceed 5000.");
+    const me = account.toLowerCase();
+    const owners = opts.owners || new Map();
+    const operators = opts.operators || new Map();
+    const listings = opts.listings || new Map();
+    const ready = [];
+    const skipped = [];
+    for (const item of items || []) {
+      if (!isMintedItem(item)) {
+        skipped.push({ seed: item && item.seed, reason: "not minted" });
+        continue;
+      }
+      const key = tokenKey(item.tokenId);
+      const owner = owners.get(key);
+      if (!owner || owner !== me) {
+        skipped.push({ seed: item.seed, reason: "not owned" });
+        continue;
+      }
+      if (listings.get(key)) {
+        skipped.push({ seed: item.seed, reason: "already listed" });
+        continue;
+      }
+      const needsAuth = operators.get(key) !== true;
+      const row = {
+        seed: item.seed,
+        tokenId: item.tokenId,
+        needsAuth,
+        authData: needsAuth ? encodeAuthorizeOperator(HUP_TRADE, item.tokenId, "0x") : null,
+        listData: encodeList({
+          seller: account,
+          collection: BURNT_PIX,
+          tokenId: item.tokenId,
+          isLsp8: true,
+          token: ZERO_ADDRESS,
+          isTokenLsp7: false,
+          price,
+          referralBps,
+        }),
+      };
+      ready.push(row);
+    }
+    const batches = chunk(ready, LIST_CHUNK).map((group, index) => {
+      const calls = group.flatMap((item) => callsForItem(item));
+      return {
+        index,
+        items: group,
+        calls,
+        data: encodeExecuteBatch({
+          operationsType: calls.map(() => 0),
+          targets: calls.map((call) => call.to),
+          values: calls.map(() => 0),
+          datas: calls.map((call) => call.data),
+        }),
+      };
+    });
+    const steps = ready.flatMap((item, index) => {
+      const label = `Listing ${index + 1} of ${ready.length}…`;
+      return callsForItem(item).map((call) => ({ ...call, label, completes: call.kind === "list" }));
+    });
+    return { ready, skipped, batches, steps };
+  }
+
+  function prepareSend(items, opts) {
+    const account = String(opts.account || "");
+    if (!isAddr(account)) throw new Error("Connect a wallet first.");
+    const recipient = parseRecipient(opts.recipient, account);
+    const me = account.toLowerCase();
+    const owners = opts.owners || new Map();
+    const ready = [];
+    const skipped = [];
+    for (const item of items || []) {
+      if (!isMintedItem(item)) {
+        skipped.push({ seed: item && item.seed, reason: "not minted" });
+        continue;
+      }
+      const key = tokenKey(item.tokenId);
+      const owner = owners.get(key);
+      if (!owner || owner !== me) {
+        skipped.push({ seed: item.seed, reason: "not owned" });
+        continue;
+      }
+      ready.push({ seed: item.seed, tokenId: item.tokenId });
+    }
+    const batches = chunk(ready, SEND_CHUNK).map((group) => ({
+      items: group,
+      data: encodeTransferBatch({
+        from: group.map(() => account),
+        to: group.map(() => recipient),
+        tokenIds: group.map((item) => item.tokenId),
+        force: group.map(() => true),
+        data: group.map(() => "0x"),
+      }),
+    }));
+    return { ready, skipped, batches, recipient };
+  }
+
+  function skipSummary(skipped) {
+    const counts = new Map();
+    for (const row of skipped || []) counts.set(row.reason, (counts.get(row.reason) || 0) + 1);
+    const labels = {
+      "not owned": "not owned by this wallet",
+      "already listed": "already listed",
+      "not minted": "not minted",
+    };
+    const parts = [];
+    for (const [reason, count] of counts) parts.push(`${count} ${labels[reason] || reason}`);
+    return parts.join(", ");
+  }
+
+  return {
+    BURNT_PIX,
+    HUP_TRADE,
+    ZERO_ADDRESS,
+    LIST_CHUNK,
+    SEND_CHUNK,
+    SEL,
+    EXECUTE_BATCH_SELECTOR,
+    LSP0_INTERFACE_IDS,
+    ADDR_RE,
+    isAddr,
+    encodeTokenOwnerOf,
+    encodeIsOperatorFor,
+    encodeAuthorizeOperator,
+    encodeList,
+    encodeTransferBatch,
+    encodeExecuteBatch,
+    encodeSupportsInterface,
+    decodeAddress,
+    decodeBool,
+    isEmptyCode,
+    eip1167Implementation,
+    codeHasSelector,
+    lyxToWei,
+    formatLyxAmount,
+    parseBps,
+    parseRecipient,
+    shortAddress,
+    listSummary,
+    sendSummary,
+    chunk,
+    tokenKey,
+    isMintedItem,
+    decodeRevert,
+    explainTxError,
+    prepareList,
+    prepareSend,
+    skipSummary,
+  };
+});

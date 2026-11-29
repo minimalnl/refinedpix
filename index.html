@@ -42,6 +42,12 @@
       <button type="button" data-iter="5m">5M</button>
       <button type="button" data-iter="10m" class="on">10M</button>
     </div>
+    <div class="group" id="select-tools" hidden>
+      <button type="button" id="select-toggle" aria-pressed="false">Select</button>
+      <button type="button" id="select-unlisted" hidden>Select unlisted</button>
+      <button type="button" id="select-clear" hidden>Clear</button>
+    </div>
+    <p class="select-note" id="select-note" hidden></p>
     <label class="sort">
       <span class="sr">Sort</span>
       <select id="sort">
@@ -121,6 +127,37 @@
     <div class="group fs-bar" id="fs-iters" role="group" aria-label="Preview iterations"></div>
   </div>
 
+  <div class="bulk-bar" id="bulk-bar" hidden role="region" aria-label="Bulk actions">
+    <div class="bulk-inner">
+      <div class="bulk-main">
+        <span class="bulk-count" id="bulk-count">0 selected</span>
+        <button type="button" class="bulk-act" id="bulk-list">List on Hup</button>
+        <button type="button" class="bulk-act" id="bulk-send">Send</button>
+        <p class="bulk-status" id="bulk-status" aria-live="polite"></p>
+      </div>
+      <form class="bulk-panel" id="bulk-list-panel" hidden>
+        <div class="bulk-fields">
+          <label>Price (LYX)
+            <input id="bulk-price" inputmode="decimal" value="10" autocomplete="off" spellcheck="false">
+          </label>
+          <label>Referral bps
+            <input id="bulk-bps" inputmode="numeric" value="0" autocomplete="off" spellcheck="false" title="Optional. 0 to 5000.">
+          </label>
+        </div>
+        <p class="bulk-summary" id="bulk-list-summary"></p>
+        <p class="bulk-fee">A 2% Hup fee applies when a piece sells.</p>
+        <button type="submit" class="bulk-confirm" id="bulk-list-confirm">Confirm</button>
+      </form>
+      <form class="bulk-panel" id="bulk-send-panel" hidden>
+        <label class="bulk-addr">Recipient address (0x…)
+          <input id="bulk-to" spellcheck="false" autocomplete="off" placeholder="0x…">
+        </label>
+        <p class="bulk-summary" id="bulk-send-summary"></p>
+        <button type="submit" class="bulk-confirm" id="bulk-send-confirm">Confirm</button>
+      </form>
+    </div>
+  </div>
+
   <div class="theme-switch">
     <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themeMenu" aria-label="Theme">
       <span class="theme-swatch" aria-hidden="true"></span>
@@ -132,6 +169,7 @@
     </div>
   </div>
 
+  <script src="bulk.js"></script>
   <script src="chain.js"></script>
   <script src="app.js"></script>
 </body>

@@ -46,6 +46,25 @@
     fsImg: document.getElementById("fs-img"),
     fsIters: document.getElementById("fs-iters"),
     gate: document.getElementById("gate"),
+    selectTools: document.getElementById("select-tools"),
+    selectToggle: document.getElementById("select-toggle"),
+    selectUnlisted: document.getElementById("select-unlisted"),
+    selectClear: document.getElementById("select-clear"),
+    selectNote: document.getElementById("select-note"),
+    bulkBar: document.getElementById("bulk-bar"),
+    bulkCount: document.getElementById("bulk-count"),
+    bulkList: document.getElementById("bulk-list"),
+    bulkSend: document.getElementById("bulk-send"),
+    bulkStatus: document.getElementById("bulk-status"),
+    bulkListPanel: document.getElementById("bulk-list-panel"),
+    bulkSendPanel: document.getElementById("bulk-send-panel"),
+    bulkPrice: document.getElementById("bulk-price"),
+    bulkBps: document.getElementById("bulk-bps"),
+    bulkTo: document.getElementById("bulk-to"),
+    bulkListSummary: document.getElementById("bulk-list-summary"),
+    bulkSendSummary: document.getElementById("bulk-send-summary"),
+    bulkListConfirm: document.getElementById("bulk-list-confirm"),
+    bulkSendConfirm: document.getElementById("bulk-send-confirm"),
   };
 
   const HUP_LISTINGS = "https://hup.refinedpix.com/";
@@ -64,6 +83,15 @@
     detailIndex: -1,
     detailIter: "10m",
     listings: new Map(),
+    selecting: false,
+    selected: new Set(),
+    canSelect: false,
+    bulkMode: null,
+    bulkStatus: "",
+    bulkError: false,
+    bulkHref: "",
+    bulkBusy: false,
+    pinnedListings: new Map(),
   };
 
   const en = new Intl.NumberFormat("en-US");
@@ -490,6 +518,10 @@
           next.set(String(key).toLowerCase(), value);
         }
       }
+      for (const [key, value] of state.pinnedListings) {
+        if (next.has(key)) state.pinnedListings.delete(key);
+        else next.set(key, value);
+      }
       state.listings = next;
       refreshMarketView();
     } catch {
@@ -545,6 +577,7 @@
       : items.filter((item) => item.status === state.filter);
     state.filtered = sortItems(next, state.sort);
     state.shown = PAGE_SIZE;
+    pruneSelection();
     renderGrid();
   }
 
@@ -762,12 +795,19 @@
     article.tabIndex = 0;
     article.dataset.seed = item.seed;
     article.setAttribute("role", "button");
+    const selectable = state.selecting && canBulkSelect(item);
+    if (selectable) {
+      article.classList.add("can-select");
+      if (state.selected.has(String(item.seed))) article.classList.add("is-selected");
+      article.setAttribute("aria-pressed", state.selected.has(String(item.seed)) ? "true" : "false");
+    } else if (state.selecting) {
+      article.title = "Only minted Burnt Pix can be selected";
+    }
     const listing = listingFor(item);
     const listedPrice = listing ? formatLyx(listing.price, listing.decimals, listing.symbol || "LYX") : "";
-    article.setAttribute(
-      "aria-label",
-      listedPrice ? `Seed ${item.seed}, ${listedPrice}` : `Seed ${item.seed}, ${statusLabel(item.status)}`,
-    );
+    let aria = listedPrice ? `Seed ${item.seed}, ${listedPrice}` : `Seed ${item.seed}, ${statusLabel(item.status)}`;
+    if (selectable && state.selected.has(String(item.seed))) aria += ", selected";
+    article.setAttribute("aria-label", aria);
 
     const thumb = document.createElement("div");
     thumb.className = src ? "thumb" : "thumb empty";
@@ -779,6 +819,12 @@
       img.width = 256;
       img.height = 256;
       thumb.appendChild(img);
+    }
+    if (selectable) {
+      const pick = document.createElement("span");
+      pick.className = "pick";
+      pick.setAttribute("aria-hidden", "true");
+      thumb.appendChild(pick);
     }
     article.appendChild(thumb);
 
@@ -821,7 +867,7 @@
         <a href="${tokenHref(item.tokenId)}" target="_blank" rel="noopener">Universal Everything ↗</a>
         <a href="${HUP_PROFILE}" target="_blank" rel="noopener">Hup ↗</a>
       `;
-      if (canQuickList(item)) links.appendChild(hupListLink(item));
+      if (canQuickList(item) && !state.selecting) links.appendChild(hupListLink(item));
       links.addEventListener("click", (e) => e.stopPropagation());
       cap.appendChild(links);
     } else if (item.status === "minted" && item.tokenId) {
@@ -856,12 +902,12 @@
     }
 
     article.appendChild(cap);
-    article.addEventListener("click", () => openDetail(item));
+    article.addEventListener("click", () => onCardActivate(item));
     article.addEventListener("keydown", (e) => {
       if (e.target !== article) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        openDetail(item);
+        onCardActivate(item);
       }
     });
     return article;
@@ -882,6 +928,7 @@
     }
     checkVisibleMinted(slice);
     checkVisibleIters(slice);
+    renderBulk();
   }
 
   let mintedCheckGen = 0;
@@ -1253,8 +1300,14 @@
   }
 
   async function selectBlock(id) {
+    if (state.bulkBusy) return;
     state.blockId = id;
     state.filter = "all";
+    state.selected.clear();
+    state.bulkMode = null;
+    state.bulkStatus = "";
+    state.bulkError = false;
+    state.bulkHref = "";
     const gated = isGated(id);
     setGated(gated);
     renderBlocks();
@@ -1270,6 +1323,7 @@
       closeDetail();
       renderSummary();
       renderNote();
+      scanOwnership();
       return;
     }
     const path = `${MEDIA_BASE}${block?.path || `blocks/${id}/index.json`}`;
@@ -1294,6 +1348,7 @@
         els.empty.hidden = true;
         els.more.hidden = true;
       }
+      scanOwnership();
       return;
     }
     renderSummary();
@@ -1307,6 +1362,7 @@
     } else {
       applyFilter();
     }
+    scanOwnership();
   }
 
   let sawMark = false;
@@ -1340,9 +1396,418 @@
         if (els.overlay && !els.overlay.hidden) renderDetail();
       }
     }
+    scanOwnership();
+  }
+
+  let ownGen = 0;
+  let selectNoteTimer = 0;
+  let bulkHoldTimer = 0;
+
+  function canBulkSelect(item) {
+    return !!(item && item.tokenId && item.status !== "free");
+  }
+
+  function selectedItems() {
+    return state.filtered.filter((item) => state.selected.has(String(item.seed)));
+  }
+
+  function pruneSelection() {
+    const keep = new Set(state.filtered.map((item) => String(item.seed)));
+    for (const seed of [...state.selected]) {
+      if (!keep.has(seed)) state.selected.delete(seed);
+    }
+    if (!state.selected.size) state.bulkMode = null;
+  }
+
+  function clearSelectNote() {
+    clearTimeout(selectNoteTimer);
+    if (!els.selectNote) return;
+    els.selectNote.hidden = true;
+    els.selectNote.textContent = "";
+  }
+
+  function showSelectNote(text) {
+    if (!els.selectNote) return;
+    els.selectNote.hidden = false;
+    els.selectNote.textContent = text;
+    clearTimeout(selectNoteTimer);
+    selectNoteTimer = setTimeout(clearSelectNote, 4200);
+  }
+
+  function syncBulkLayout() {
+    const bar = els.bulkBar;
+    const open = !!(bar && !bar.hidden);
+    document.body.classList.toggle("has-bulk", open);
+    if (!open) {
+      document.documentElement.style.removeProperty("--bulk-h");
+      return;
+    }
+    document.documentElement.style.setProperty("--bulk-h", `${bar.offsetHeight}px`);
+  }
+
+  function listDraft() {
+    const B = window.RefinedPixBulk;
+    if (!B) return { ok: false, text: "Bulk actions are unavailable." };
+    try {
+      const price = B.lyxToWei(els.bulkPrice.value);
+      const bps = B.parseBps(els.bulkBps.value);
+      let text = B.listSummary(state.selected.size, B.formatLyxAmount(price));
+      if (bps > 0n) text += ` · referral ${bps.toString()} bps`;
+      return { ok: true, text, price, bps };
+    } catch (e) {
+      return { ok: false, text: e.message || "Enter a price in LYX." };
+    }
+  }
+
+  function sendDraft() {
+    const B = window.RefinedPixBulk;
+    if (!B) return { ok: false, text: "Bulk actions are unavailable." };
+    const account = chain && chain.getSnapshot ? chain.getSnapshot().account : "";
+    try {
+      const recipient = B.parseRecipient(els.bulkTo.value, account);
+      return { ok: true, text: B.sendSummary(state.selected.size, recipient), recipient };
+    } catch (e) {
+      return { ok: false, text: e.message || "Enter a recipient address (0x…)." };
+    }
+  }
+
+  function renderBulk() {
+    if (!els.bulkBar) return;
+    const gated = isGated();
+    const hold = !!(state.bulkHold && state.bulkStatus);
+    const open = !gated && (hold || (state.selecting && (state.selected.size > 0 || !!state.bulkStatus)));
+    els.bulkBar.hidden = !open;
+    if (!open) {
+      syncBulkLayout();
+      return;
+    }
+    const count = state.selected.size;
+    const hasSelection = count > 0 && state.selecting;
+    els.bulkCount.hidden = !hasSelection;
+    els.bulkCount.textContent = `${count} selected`;
+    els.bulkList.hidden = !hasSelection;
+    els.bulkSend.hidden = !hasSelection;
+    els.bulkList.classList.toggle("on", state.bulkMode === "list");
+    els.bulkSend.classList.toggle("on", state.bulkMode === "send");
+    els.bulkList.disabled = !!state.bulkBusy;
+    els.bulkSend.disabled = !!state.bulkBusy;
+    const list = listDraft();
+    const send = sendDraft();
+    els.bulkListPanel.hidden = !hasSelection || state.bulkMode !== "list";
+    els.bulkSendPanel.hidden = !hasSelection || state.bulkMode !== "send";
+    if (els.bulkListSummary) els.bulkListSummary.textContent = list.text;
+    if (els.bulkSendSummary) els.bulkSendSummary.textContent = send.text;
+    if (els.bulkListConfirm) els.bulkListConfirm.disabled = !!state.bulkBusy || !list.ok;
+    if (els.bulkSendConfirm) els.bulkSendConfirm.disabled = !!state.bulkBusy || !send.ok;
+    for (const input of [els.bulkPrice, els.bulkBps, els.bulkTo]) {
+      if (input) input.disabled = !!state.bulkBusy;
+    }
+    if (els.bulkStatus) {
+      els.bulkStatus.classList.toggle("is-err", !!state.bulkError);
+      els.bulkStatus.textContent = "";
+      if (state.bulkStatus) {
+        els.bulkStatus.append(document.createTextNode(state.bulkStatus));
+        if (state.bulkHref) {
+          els.bulkStatus.append(document.createTextNode(" "));
+          const link = document.createElement("a");
+          link.href = state.bulkHref;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = "view ↗";
+          els.bulkStatus.append(link);
+        }
+      }
+    }
+    syncBulkLayout();
+  }
+
+  function renderSelectChrome() {
+    const show = state.canSelect && !isGated();
+    if (els.selectTools) els.selectTools.hidden = !show;
+    const on = !!(state.selecting && show);
+    document.body.classList.toggle("selecting", on);
+    if (els.selectToggle) {
+      els.selectToggle.classList.toggle("on", on);
+      els.selectToggle.setAttribute("aria-pressed", String(on));
+      els.selectToggle.disabled = !!state.bulkBusy;
+    }
+    if (els.selectUnlisted) {
+      els.selectUnlisted.hidden = !on;
+      els.selectUnlisted.disabled = !!state.bulkBusy;
+    }
+    if (els.selectClear) {
+      els.selectClear.hidden = !on;
+      els.selectClear.disabled = !!state.bulkBusy;
+    }
+    if (!on) clearSelectNote();
+    renderBulk();
+  }
+
+  function setBulkStatus(message, opts = {}) {
+    state.bulkStatus = message || "";
+    state.bulkError = !!opts.error;
+    state.bulkHref = opts.href || "";
+    if (opts.hold) {
+      state.bulkHold = true;
+      clearTimeout(bulkHoldTimer);
+      bulkHoldTimer = setTimeout(() => {
+        state.bulkHold = false;
+        if (!state.selecting || !state.selected.size) {
+          state.bulkStatus = "";
+          state.bulkError = false;
+          state.bulkHref = "";
+        }
+        renderBulk();
+      }, 7000);
+    }
+    renderBulk();
+  }
+
+  function enterSelectMode() {
+    if (!state.canSelect || state.bulkBusy || isGated()) return;
+    closeDetail();
+    state.selecting = true;
+    state.bulkHold = false;
+    state.bulkStatus = "";
+    state.bulkError = false;
+    state.bulkHref = "";
+    renderGrid();
+    renderSelectChrome();
+  }
+
+  function leaveSelectMode(opts = {}) {
+    state.selecting = false;
+    state.selected.clear();
+    state.bulkMode = null;
+    if (!opts.keepStatus) {
+      state.bulkHold = false;
+      state.bulkStatus = "";
+      state.bulkError = false;
+      state.bulkHref = "";
+    }
+    if (state.index && !isGated()) renderGrid();
+    renderSelectChrome();
+  }
+
+  function toggleSelected(item) {
+    if (state.bulkBusy || !canBulkSelect(item)) return;
+    const key = String(item.seed);
+    if (state.selected.has(key)) state.selected.delete(key);
+    else state.selected.add(key);
+    const card = els.grid.querySelector(`.card[data-seed="${CSS.escape(key)}"]`);
+    if (card) {
+      const on = state.selected.has(key);
+      card.classList.toggle("is-selected", on);
+      card.setAttribute("aria-pressed", String(on));
+      const label = card.getAttribute("aria-label") || "";
+      card.setAttribute("aria-label", on ? label.replace(/, selected$/, "") + ", selected" : label.replace(/, selected$/, ""));
+    }
+    if (!state.selected.size) state.bulkMode = null;
+    state.bulkHold = false;
+    state.bulkStatus = "";
+    state.bulkError = false;
+    state.bulkHref = "";
+    renderBulk();
+  }
+
+  function onCardActivate(item) {
+    if (state.selecting) {
+      toggleSelected(item);
+      return;
+    }
+    openDetail(item);
+  }
+
+  function selectUnlisted() {
+    if (!state.selecting || state.bulkBusy) return;
+    const eligible = state.filtered.filter((item) => canBulkSelect(item) && !listingFor(item));
+    if (!eligible.length) {
+      showSelectNote("No unlisted Burnt Pix in this view.");
+      return;
+    }
+    clearSelectNote();
+    for (const item of eligible) state.selected.add(String(item.seed));
+    renderGrid();
+  }
+
+  function clearBulkSelection() {
+    if (state.bulkBusy) return;
+    state.selected.clear();
+    state.bulkMode = null;
+    state.bulkHold = false;
+    state.bulkStatus = "";
+    state.bulkError = false;
+    state.bulkHref = "";
+    clearSelectNote();
+    renderGrid();
+  }
+
+  function rememberListed(tokenIds, priceWei, account) {
+    for (const id of tokenIds || []) {
+      const key = String(id).toLowerCase();
+      const row = {
+        price: priceWei.toString(),
+        decimals: 18,
+        symbol: "LYX",
+        seller: String(account || "").toLowerCase(),
+        url: `https://hup.social/nfts/42/collection/${COLLECTION}/${key}`,
+      };
+      state.pinnedListings.set(key, row);
+      state.listings.set(key, row);
+    }
+  }
+
+  function finishBulk(result, extra) {
+    if (result.seeds && result.seeds.length) {
+      for (const seed of result.seeds) state.selected.delete(String(seed));
+    }
+    if (!state.selected.size) state.bulkMode = null;
+    let message = result.message || "";
+    if (extra && result.ok && !result.error && !result.cancelled && !result.pending) {
+      message = `${message} ${extra}`.trim();
+    }
+    setBulkStatus(message, { error: !!result.error, href: result.href || "", hold: true });
+    if (result.seeds && result.seeds.length) refreshMarketView();
+  }
+
+  async function confirmBulkList(event) {
+    if (event) event.preventDefault();
+    if (state.bulkBusy) return;
+    const B = window.RefinedPixBulk;
+    if (!B || !chain || !chain.submitBulkList) return;
+    const draft = listDraft();
+    if (!draft.ok) {
+      setBulkStatus(draft.text, { error: true });
+      return;
+    }
+    const items = selectedItems().filter(canBulkSelect);
+    if (!items.length) {
+      setBulkStatus("Nothing to list.", { error: true });
+      return;
+    }
+    state.bulkBusy = true;
+    state.bulkHold = false;
+    setBulkStatus("Checking ownership…");
+    try {
+      const account = chain.getSnapshot().account;
+      if (!account) {
+        setBulkStatus("Connect a wallet first.", { error: true, hold: true });
+        return;
+      }
+      const ids = items.map((item) => item.tokenId);
+      const [owners, operators] = await Promise.all([
+        chain.readTokenOwners(ids, { fresh: true }),
+        chain.readOperators(B.HUP_TRADE, ids),
+      ]);
+      const prepared = B.prepareList(items, {
+        account,
+        owners,
+        operators,
+        listings: state.listings,
+        price: draft.price,
+        referralBps: draft.bps,
+      });
+      const skip = B.skipSummary(prepared.skipped);
+      if (!prepared.ready.length) {
+        setBulkStatus(skip ? `Nothing to list. Skipped ${skip}.` : "Nothing to list.", { error: true, hold: true });
+        return;
+      }
+      const result = await chain.submitBulkList({
+        prepared,
+        onStatus: (message) => setBulkStatus(message),
+      });
+      if (result.doneIds && result.doneIds.length) rememberListed(result.doneIds, draft.price, account);
+      finishBulk(result, skip ? `Skipped ${skip}.` : "");
+      if (result.doneIds && result.doneIds.length) loadListings();
+    } catch (e) {
+      setBulkStatus(e?.message || "Something went wrong.", { error: true, hold: true });
+    } finally {
+      state.bulkBusy = false;
+      renderSelectChrome();
+    }
+  }
+
+  async function confirmBulkSend(event) {
+    if (event) event.preventDefault();
+    if (state.bulkBusy) return;
+    const B = window.RefinedPixBulk;
+    if (!B || !chain || !chain.submitBulkSend) return;
+    const draft = sendDraft();
+    if (!draft.ok) {
+      setBulkStatus(draft.text, { error: true });
+      return;
+    }
+    const items = selectedItems().filter(canBulkSelect);
+    if (!items.length) {
+      setBulkStatus("Nothing to send.", { error: true });
+      return;
+    }
+    state.bulkBusy = true;
+    state.bulkHold = false;
+    setBulkStatus("Checking ownership…");
+    try {
+      const account = chain.getSnapshot().account;
+      if (!account) {
+        setBulkStatus("Connect a wallet first.", { error: true, hold: true });
+        return;
+      }
+      const owners = await chain.readTokenOwners(items.map((item) => item.tokenId), { fresh: true });
+      const prepared = B.prepareSend(items, { account, recipient: draft.recipient, owners });
+      const skip = B.skipSummary(prepared.skipped);
+      if (!prepared.ready.length) {
+        setBulkStatus(skip ? `Nothing to send. Skipped ${skip}.` : "Nothing to send.", { error: true, hold: true });
+        return;
+      }
+      const result = await chain.submitBulkSend({
+        prepared,
+        onStatus: (message) => setBulkStatus(message),
+      });
+      if (result.doneIds && result.doneIds.length && chain.noteOwners) {
+        chain.noteOwners(result.doneIds.map((id) => [id, prepared.recipient]));
+      }
+      finishBulk(result, skip ? `Skipped ${skip}.` : "");
+      scanOwnership();
+    } catch (e) {
+      setBulkStatus(e?.message || "Something went wrong.", { error: true, hold: true });
+    } finally {
+      state.bulkBusy = false;
+      renderSelectChrome();
+    }
+  }
+
+  function scanOwnership() {
+    const gen = ++ownGen;
+    const account = String((chain && chain.getSnapshot && chain.getSnapshot().account) || "").toLowerCase();
+    const mark = account === MARK_WALLET;
+    if (!account || isGated() || !state.index) {
+      state.canSelect = !!account && !isGated() && mark;
+      if (!state.canSelect && state.selecting) leaveSelectMode({ keepStatus: !!state.bulkStatus });
+      else renderSelectChrome();
+      return;
+    }
+    if (mark) state.canSelect = true;
+    renderSelectChrome();
+    const items = (state.index.items || []).filter(canBulkSelect);
+    if (!items.length || !chain || !chain.readTokenOwners) return;
+    chain.readTokenOwners(items.map((item) => item.tokenId)).then((map) => {
+      if (gen !== ownGen) return;
+      let owns = false;
+      for (const item of items) {
+        if (map.get(String(item.tokenId).toLowerCase()) === account) { owns = true; break; }
+      }
+      state.canSelect = mark || owns;
+      if (!state.canSelect && state.selecting) leaveSelectMode({ keepStatus: !!state.bulkStatus });
+      else renderSelectChrome();
+    }).catch(() => {
+      if (gen !== ownGen) return;
+      state.canSelect = mark;
+      if (!state.canSelect && state.selecting) leaveSelectMode({ keepStatus: !!state.bulkStatus });
+      else renderSelectChrome();
+    });
   }
 
   els.filters.addEventListener("click", (e) => {
+    if (state.bulkBusy) return;
     const btn = e.target.closest("[data-filter]");
     if (!btn || btn.hidden) return;
     state.filter = btn.dataset.filter;
@@ -1359,6 +1824,10 @@
   });
 
   els.sort.addEventListener("change", () => {
+    if (state.bulkBusy) {
+      els.sort.value = state.sort;
+      return;
+    }
     state.sort = els.sort.value;
     applyFilter();
   });
@@ -1390,7 +1859,47 @@
     if (e.key === "Escape") closeMailPop();
   });
   window.addEventListener("scroll", closeMailPop, { passive: true });
-  window.addEventListener("resize", closeMailPop);
+  window.addEventListener("resize", () => {
+    closeMailPop();
+    if (document.body.classList.contains("has-bulk")) syncBulkLayout();
+  });
+
+  els.selectToggle?.addEventListener("click", () => {
+    if (state.bulkBusy || !state.canSelect) return;
+    if (state.selecting) leaveSelectMode();
+    else enterSelectMode();
+  });
+  els.selectUnlisted?.addEventListener("click", selectUnlisted);
+  els.selectClear?.addEventListener("click", clearBulkSelection);
+  els.bulkList?.addEventListener("click", () => {
+    if (state.bulkBusy) return;
+    state.bulkMode = state.bulkMode === "list" ? null : "list";
+    state.bulkHold = false;
+    state.bulkStatus = "";
+    state.bulkError = false;
+    state.bulkHref = "";
+    renderBulk();
+  });
+  els.bulkSend?.addEventListener("click", () => {
+    if (state.bulkBusy) return;
+    state.bulkMode = state.bulkMode === "send" ? null : "send";
+    state.bulkHold = false;
+    state.bulkStatus = "";
+    state.bulkError = false;
+    state.bulkHref = "";
+    renderBulk();
+  });
+  els.bulkListPanel?.addEventListener("submit", confirmBulkList);
+  els.bulkSendPanel?.addEventListener("submit", confirmBulkSend);
+  for (const input of [els.bulkPrice, els.bulkBps, els.bulkTo]) {
+    input?.addEventListener("input", () => {
+      if (state.bulkBusy) return;
+      state.bulkStatus = "";
+      state.bulkError = false;
+      state.bulkHref = "";
+      renderBulk();
+    });
+  }
 
   document.addEventListener("keydown", (e) => {
     if (els.overlay.hidden) return;
