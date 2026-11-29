@@ -452,9 +452,9 @@
       const hint = document.createElement("span");
       hint.className = "hint";
       const req = requiredSquares(block.id);
-      if (block.id === "blok01") hint.textContent = "previews";
-      else if (req === 1) hint.textContent = "1+ square";
-      else hint.textContent = `${req}+ squares`;
+      if (req === 1) hint.textContent = "1+ square";
+      else if (req > 1) hint.textContent = `${req}+ squares`;
+      else hint.textContent = "previews";
       btn.appendChild(hint);
       btn.addEventListener("click", () => selectBlock(block.id));
       els.blocks.appendChild(btn);
@@ -487,7 +487,7 @@
     els.summary.textContent = text;
   }
 
-  const SQUARE_REQ = { blok01: 0, blok02: 1, blok03: 2, blok04: 3, blok05: 4 };
+  const SQUARE_REQ = { blok01: 1, blok02: 1, blok03: 2, blok04: 3, blok05: 4 };
 
   function requiredSquares(id) {
     return SQUARE_REQ[id || state.blockId] ?? 0;
