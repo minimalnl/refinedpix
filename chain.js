@@ -245,32 +245,36 @@
       else needed.push(addr);
     }
     if (!needed.length) return out;
-    try {
-      const res = await fetch(LUKSO.rpc, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(needed.map((to, id) => ({
-          jsonrpc: "2.0",
-          id,
-          method: "eth_call",
-          params: [{ to, data: SEL.iterations }, "latest"],
-        }))),
-      });
-      if (!res.ok) return out;
-      const json = await res.json();
-      const byId = new Map((Array.isArray(json) ? json : [json]).map((x) => [x.id, x]));
-      needed.forEach((addr, id) => {
-        const x = byId.get(id);
-        if (!x || x.error || !x.result || x.result === "0x") return;
-        try {
-          const n = Number(BigInt(x.result));
-          if (!Number.isFinite(n) || n < 0) return;
-          itersCache.set(addr, n);
-          out.set(addr, n);
-        } catch {}
-      });
-    } catch {
-      // Stay quiet if the RPC batch fails; do not cache the miss.
+    const size = 100;
+    for (let offset = 0; offset < needed.length; offset += size) {
+      const slice = needed.slice(offset, offset + size);
+      try {
+        const res = await fetch(LUKSO.rpc, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(slice.map((to, id) => ({
+            jsonrpc: "2.0",
+            id,
+            method: "eth_call",
+            params: [{ to, data: SEL.iterations }, "latest"],
+          }))),
+        });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const byId = new Map((Array.isArray(json) ? json : [json]).map((x) => [x.id, x]));
+        slice.forEach((addr, id) => {
+          const x = byId.get(id);
+          if (!x || x.error || !x.result || x.result === "0x") return;
+          try {
+            const n = Number(BigInt(x.result));
+            if (!Number.isFinite(n) || n < 0) return;
+            itersCache.set(addr, n);
+            out.set(addr, n);
+          } catch {}
+        });
+      } catch {
+        // Stay quiet if one batch fails; do not cache the miss.
+      }
     }
     return out;
   }
@@ -534,6 +538,8 @@
   }
 
   function renderWallet() {
+    const pix = $("my-pix");
+    if (pix) pix.hidden = !st.account;
     const btn = $("wallet-btn");
     const mark = $("wallet-gs");
     if (!btn) return;
@@ -889,6 +895,68 @@
     return out;
   }
 
+  async function tokenIdsOf(owner) {
+    const B = bulkApi();
+    if (!B.isAddr(owner)) return [];
+    const raw = await callAt(BURNT_PIX, B.encodeTokenIdsOf(owner));
+    return B.decodeBytes32Array(raw);
+  }
+
+  async function readImages(addresses) {
+    const B = bulkApi();
+    const out = new Map();
+    const pending = [];
+    const seen = new Set();
+    for (const value of addresses || []) {
+      const fractal = fractalAddress(value);
+      if (!fractal || seen.has(fractal)) continue;
+      seen.add(fractal);
+      pending.push(fractal);
+    }
+    for (let i = 0; i < pending.length; i += 4) {
+      const slice = pending.slice(i, i + 4);
+      const rows = await rpcBatchTry(slice.map((to) => (
+        ["eth_call", [{ to, data: B.SEL.image }, "latest"]]
+      )));
+      slice.forEach((addr, n) => {
+        const row = rows[n];
+        if (!row || !row.ok || !row.result || row.result === "0x") return;
+        try {
+          const text = B.decodeAbiString(row.result);
+          if (text) out.set(addr, text);
+        } catch {}
+      });
+    }
+    return out;
+  }
+
+  async function readHupListings(ids) {
+    const B = bulkApi();
+    const out = new Map();
+    const pending = [];
+    const seen = new Set();
+    for (const id of ids || []) {
+      let key = "";
+      try { key = BigInt(id).toString(); } catch { continue; }
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pending.push(key);
+    }
+    for (let i = 0; i < pending.length; i += 30) {
+      const slice = pending.slice(i, i + 30);
+      const rows = await rpcBatchTry(slice.map((id) => (
+        ["eth_call", [{ to: B.HUP_TRADE, data: B.encodeGetListing(id) }, "latest"]]
+      )));
+      slice.forEach((id, n) => {
+        const row = rows[n];
+        if (!row || !row.ok) return;
+        const decoded = B.decodeListing(row.result);
+        if (decoded) out.set(id, decoded);
+      });
+    }
+    return out;
+  }
+
   async function readOperators(operator, tokenIds) {
     const B = bulkApi();
     const out = new Map();
@@ -988,6 +1056,126 @@
       cancelled: !!extra.cancelled,
       pending: !!extra.pending,
       href: extra.href || "",
+    };
+  }
+
+  async function preflightPrice(account, ready, onStatus) {
+    const B = bulkApi();
+    sayStatus(onStatus, "Checking the batch…");
+    const calls = [];
+    const meta = [];
+    for (const item of ready) {
+      for (const call of item.calls || []) {
+        calls.push(["eth_call", [{ from: account, to: call.to, data: call.data }, "latest"]]);
+        meta.push({ item, call });
+      }
+    }
+    for (let i = 0; i < calls.length; i += 20) {
+      const rows = await rpcBatchTry(calls.slice(i, i + 20));
+      for (let n = 0; n < rows.length; n++) {
+        const row = rows[n];
+        if (row.ok) continue;
+        const info = meta[i + n];
+        const message = B.decodeRevert({ data: row.error?.data, message: row.error?.message || "" });
+        if (info.call.kind === "list" && info.item.needsAuth && /NotOperator/i.test(message)) continue;
+        return message;
+      }
+    }
+    return null;
+  }
+
+  async function submitPriceChanges({ prepared, onStatus }) {
+    const B = bulkApi();
+    if (!st.account || !st.provider) {
+      return { ok: false, doneIds: [], seeds: [], message: "Connect a wallet first.", error: true };
+    }
+    const ready = (prepared && prepared.ready) || [];
+    if (!ready.length) {
+      return { ok: false, doneIds: [], seeds: [], message: "Nothing to apply.", error: true };
+    }
+    sayStatus(onStatus, "Checking the network…");
+    if (!(await ensureChain(st.provider))) {
+      return { ok: false, doneIds: [], seeds: [], message: `Switch to ${LUKSO.name} (chain 42) to continue.`, error: true };
+    }
+    const account = st.account;
+    const total = ready.length;
+    const problem = await preflightPrice(account, ready, onStatus);
+    if (problem) return { ok: false, doneIds: [], seeds: [], message: problem, error: true };
+
+    let up = false;
+    try { up = await supportsExecuteBatch(account); } catch (e) { console.warn(e); }
+    const doneIds = [];
+    const seeds = [];
+    const pv = st.provider;
+    const fail = (tail, extra) => partialResult(doneIds, seeds, total, tail, { verb: "Applied", ...extra });
+    const take = (items) => {
+      for (const item of items) {
+        doneIds.push(item.tokenId);
+        if (item.seed != null) seeds.push(item.seed);
+      }
+    };
+
+    if (up) {
+      const batches = prepared.batches || [];
+      for (let i = 0; i < batches.length; i++) {
+        const batch = batches[i];
+        const label = batches.length > 1 ? `Batch ${i + 1} of ${batches.length}…` : "Applying changes…";
+        const tx = { from: account, to: account, value: "0x0", data: batch.data };
+        sayStatus(onStatus, `${label} Confirm in wallet`);
+        let hash;
+        try {
+          hash = await pv.request({ method: "eth_sendTransaction", params: [tx] });
+        } catch (e) {
+          const info = B.explainTxError(e);
+          return fail(info.message, { error: !info.cancelled, cancelled: info.cancelled });
+        }
+        sayStatus(onStatus, `${label} Waiting for confirmation`);
+        const rc = await waitReceipt(hash);
+        const href = txHref(hash);
+        if (!rc) return fail("Still pending. Wait before trying again.", { pending: true, href });
+        if (rc.status !== "0x1") return fail("Transaction failed.", { error: true, href });
+        take(batch.items);
+      }
+    } else {
+      const steps = prepared.steps || [];
+      for (const step of steps) {
+        const tx = { from: account, to: step.to, data: step.data };
+        sayStatus(onStatus, `${step.label} Confirm in wallet`);
+        try {
+          await rpc("eth_call", [tx, "latest"]);
+        } catch (e) {
+          return fail(B.decodeRevert(e), { error: true });
+        }
+        let hash;
+        try {
+          hash = await pv.request({ method: "eth_sendTransaction", params: [tx] });
+        } catch (e) {
+          const info = B.explainTxError(e);
+          return fail(info.message, { error: !info.cancelled, cancelled: info.cancelled });
+        }
+        sayStatus(onStatus, `${step.label} Waiting for confirmation`);
+        const rc = await waitReceipt(hash);
+        const href = txHref(hash);
+        if (!rc) return fail("Still pending. Wait before trying again.", { pending: true, href });
+        if (rc.status !== "0x1") {
+          let why = "Transaction failed.";
+          try { await rpc("eth_call", [tx, "latest"]); } catch (e) { why = B.decodeRevert(e); }
+          return fail(why, { error: true, href });
+        }
+        if (step.completes) {
+          doneIds.push(step.tokenId);
+          if (step.seed != null) seeds.push(step.seed);
+        }
+      }
+    }
+
+    const n = doneIds.length;
+    return {
+      ok: true,
+      doneIds,
+      seeds,
+      message: n === 1 ? "Applied 1 change." : `Applied ${n} changes.`,
+      error: false,
     };
   }
 
@@ -1191,7 +1379,8 @@
     fractalAddress, checkIterations,
     mintBurntPix, openGg, closeGg,
     readTokenOwners, readOperators, noteOwners, supportsExecuteBatch,
-    submitBulkList, submitBulkSend,
+    tokenIdsOf, readImages, readHupListings,
+    submitBulkList, submitBulkSend, submitPriceChanges,
     init: initProvider,
   };
 
