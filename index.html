@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RefinedPix · Schatkamer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23b8a472'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://rpc.mainnet.lukso.network" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <header class="site">
+    <div class="bar">
+      <h1>RefinedPix · Schatkamer</h1>
+      <div class="bar-end">
+        <a class="back" href="https://minimalnl.github.io/stille-feed/" target="_blank" rel="noopener">stille-feed ↗</a>
+        <div class="wallet" id="wallet">
+          <button type="button" class="wallet-btn" id="wallet-btn">Connect wallet</button>
+          <span class="wallet-gs" id="wallet-gs" hidden></span>
+          <div class="wallet-menu" id="wallet-menu" hidden>
+            <button type="button" data-wallet-act="switch">Switch wallet</button>
+            <button type="button" data-wallet-act="disconnect">Disconnect</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="summary" id="summary"></p>
+    <nav class="blocks" id="blocks" aria-label="Blok"></nav>
+  </header>
+
+  <section class="controls" aria-label="Filters">
+    <div class="group" id="filters" role="group" aria-label="Status">
+      <button type="button" data-filter="all" class="on">All</button>
+      <button type="button" data-filter="free">Free</button>
+      <button type="button" data-filter="mark">For sale by Mark</button>
+      <button type="button" data-filter="other" hidden>Other</button>
+    </div>
+    <div class="group" id="iters" role="group" aria-label="Preview iterations">
+      <button type="button" data-iter="1m">1M</button>
+      <button type="button" data-iter="2m">2M</button>
+      <button type="button" data-iter="5m">5M</button>
+      <button type="button" data-iter="10m" class="on">10M</button>
+    </div>
+    <label class="sort">
+      <span class="sr">Sort</span>
+      <select id="sort">
+        <option value="gas">Gas / iter (lowest)</option>
+        <option value="coverage">100% coverage</option>
+        <option value="iterations">Iterations</option>
+      </select>
+    </label>
+  </section>
+
+  <main>
+    <p class="note" id="note" hidden></p>
+    <div class="gate" id="gate" hidden>
+      <div class="gate-card">
+        <h2>Get early access by holding a Generative Square.</h2>
+        <button type="button" class="wallet-btn gate-connect" id="gate-connect">Connect wallet</button>
+        <p class="gate-none" id="gate-none" hidden></p>
+        <button id="ggHint" class="gg-hint" type="button" aria-expanded="false" aria-controls="gg"><span class="gg-mark" aria-hidden="true"></span>Generative Square</button>
+        <aside id="gg" class="gg" hidden aria-label="Generative Square">
+          <div class="gg-art"><iframe id="ggArt" sandbox="allow-scripts" title="Generative Square, live preview"></iframe>
+            <button id="ggNew" class="gg-new" title="New preview" aria-label="New preview">↻</button></div>
+          <div class="gg-info">
+            <button id="ggClose" class="gg-close" type="button">close</button>
+            <span class="gg-label">Tip the creator</span>
+            <h2>Generative Square</h2>
+            <p class="gg-sub">One square, every mint its own seed. Script and seed live on&#8209;chain.</p>
+            <div class="gg-row"><span id="ggCount">…</span><span id="ggPrice"></span></div>
+            <div class="gg-act">
+              <div id="ggQty" class="gg-qty" role="group" aria-label="How many to mint" hidden>
+                <button type="button" data-q="1">1</button><button type="button" data-q="2">2</button><button type="button" data-q="3">3</button><button type="button" data-q="4">4</button><button type="button" data-q="5">5</button>
+              </div>
+              <button id="ggMint" class="gg-mint" type="button" hidden>Mint</button>
+            </div>
+            <p id="ggNote" class="gg-note"></p>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>No pix in this view.</p>
+    <div class="more-wrap">
+      <button type="button" class="more" id="more" hidden>Load more</button>
+    </div>
+  </main>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dlg-seed" tabindex="-1">
+      <button type="button" class="exit" id="dlg-close" aria-label="Close">✕</button>
+      <div class="detail">
+        <div class="viewer">
+          <button type="button" class="hero" id="dlg-hero" title="Fullscreen" aria-label="Open fullscreen">
+            <img id="dlg-hero-img" alt="">
+          </button>
+          <div class="viewer-bar">
+            <div class="group iter-switch" id="dlg-iters" role="group" aria-label="Preview iterations"></div>
+            <button type="button" class="fs-open" id="dlg-fs">Fullscreen</button>
+          </div>
+          <div class="thumbs" id="dlg-thumbs"></div>
+        </div>
+        <div class="side">
+          <div class="browse">
+            <button type="button" id="dlg-prev" aria-label="Previous pix">←</button>
+            <span id="dlg-pos"></span>
+            <button type="button" id="dlg-next" aria-label="Next pix">→</button>
+          </div>
+          <div class="meta" id="dlg-meta"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fs" id="fs" hidden>
+    <button type="button" class="exit" id="fs-close" aria-label="Close">✕</button>
+    <figure class="fs-frame">
+      <img id="fs-img" alt="">
+    </figure>
+    <div class="group fs-bar" id="fs-iters" role="group" aria-label="Preview iterations"></div>
+  </div>
+
+  <div class="theme-switch">
+    <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themeMenu" aria-label="Theme">
+      <span class="theme-swatch" aria-hidden="true"></span>
+    </button>
+    <div id="themeMenu" class="theme-menu" hidden>
+      <button type="button" data-theme="zwart" aria-label="Black theme" class="active">Black</button>
+      <button type="button" data-theme="wit" aria-label="White theme">White</button>
+      <button type="button" data-theme="kunstobject" aria-label="Art theme">Art</button>
+    </div>
+  </div>
+
+  <script src="chain.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

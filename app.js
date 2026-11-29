@@ -1,0 +1,1237 @@
+(() => {
+  const COLLECTION = "0x3983151e0442906000dab83c8b1cf3f2d2535f82";
+  // Universal Page (universal.page) has shut down: the domain is a Namecheap
+  // expiry page and collection/token URLs return nginx 404. The working
+  // token page is Universal Everything, same format as stille-feed.
+  const UE_ASSET = `https://universaleverything.io/asset/${COLLECTION}/tokenId/`;
+  const HUP_PROFILE = "https://hup.social/@minimalnl";
+  // Official mint site, listed in the LUKSO ecosystem directory.
+  // No /mint path (404) and the JS has no seed query-param handling.
+  const BURNTPIX_MINT = "https://burntpix.app/";
+  const chain = window.RefinedPixChain;
+  const IS_LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  const MEDIA_BASE = IS_LOCAL ? "" : "https://media.refinedpix.com/";
+  const PAGE_SIZE = 24;
+  const STEPS = [
+    { key: "1m", label: "1M" },
+    { key: "2m", label: "2M" },
+    { key: "5m", label: "5M" },
+    { key: "10m", label: "10M" },
+  ];
+
+  const els = {
+    summary: document.getElementById("summary"),
+    blocks: document.getElementById("blocks"),
+    filters: document.getElementById("filters"),
+    iters: document.getElementById("iters"),
+    sort: document.getElementById("sort"),
+    note: document.getElementById("note"),
+    grid: document.getElementById("grid"),
+    empty: document.getElementById("empty"),
+    more: document.getElementById("more"),
+    overlay: document.getElementById("overlay"),
+    sheet: document.querySelector(".sheet"),
+    close: document.getElementById("dlg-close"),
+    hero: document.getElementById("dlg-hero"),
+    heroImg: document.getElementById("dlg-hero-img"),
+    dlgIters: document.getElementById("dlg-iters"),
+    thumbs: document.getElementById("dlg-thumbs"),
+    fsOpen: document.getElementById("dlg-fs"),
+    prev: document.getElementById("dlg-prev"),
+    next: document.getElementById("dlg-next"),
+    pos: document.getElementById("dlg-pos"),
+    meta: document.getElementById("dlg-meta"),
+    fs: document.getElementById("fs"),
+    fsClose: document.getElementById("fs-close"),
+    fsImg: document.getElementById("fs-img"),
+    fsIters: document.getElementById("fs-iters"),
+    gate: document.getElementById("gate"),
+  };
+
+  const state = {
+    blocks: [],
+    blockId: null,
+    index: null,
+    filter: "all",
+    iter: "10m",
+    sort: "gas",
+    shown: PAGE_SIZE,
+    filtered: [],
+    lastFocus: null,
+    detailIndex: -1,
+    detailIter: "10m",
+  };
+
+  const en = new Intl.NumberFormat("en-US");
+
+  function formatCount(n) {
+    return en.format(n ?? 0);
+  }
+
+  function formatIters(n) {
+    if (n == null || n === 0) return "0";
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(2)}K`;
+    return en.format(n);
+  }
+
+  function formatGas(n) {
+    return n == null ? "—" : en.format(n);
+  }
+
+  function formatCoverage(n) {
+    if (n == null) return "—";
+    return Number.isInteger(n) ? `${n}%` : `${n}%`;
+  }
+
+  function formatFullAt(s) {
+    if (!s) return "—";
+    return String(s).replace(/^niet binnen\s+/i, "not within ").replace("<=", "≤");
+  }
+
+  function refinedTier(n) {
+    const v = Number(n);
+    if (!Number.isFinite(v)) return null;
+    if (v >= 7_000_000) return "7M";
+    if (v >= 4_000_000) return "4M";
+    if (v >= 2_000_000) return "2M";
+    if (v >= 1_000_000) return "1M";
+    return null;
+  }
+
+  function refinedBadge(iters) {
+    const tier = refinedTier(iters);
+    if (!tier) return null;
+    const el = document.createElement("span");
+    el.className = `refined refined-${tier.toLowerCase()}`;
+    el.title = `${en.format(iters)} iterations on-chain`;
+    const swatch = document.createElement("i");
+    swatch.className = "refined-swatch";
+    swatch.setAttribute("aria-hidden", "true");
+    el.append(swatch, document.createTextNode(tier));
+    return el;
+  }
+
+  function fillRefinedSlot(slot, iters) {
+    if (!slot) return;
+    slot.innerHTML = "";
+    const badge = refinedBadge(iters);
+    if (badge) slot.appendChild(badge);
+  }
+
+
+  function applyMintStatus(btn, status, extra) {
+    extra = extra || {};
+    btn.disabled = status === "connect" || status === "confirm" || status === "pending";
+    btn.classList.remove("is-ok", "is-err", "is-wait");
+    const label = btn.querySelector(".mint-label") || btn;
+    if (status === "connect") {
+      btn.classList.add("is-wait");
+      label.textContent = "Connecting…";
+    } else if (status === "confirm") {
+      btn.classList.add("is-wait");
+      label.textContent = "Confirm in wallet…";
+    } else if (status === "pending") {
+      btn.classList.add("is-wait");
+      label.textContent = "Pending…";
+    } else if (status === "minted") {
+      btn.classList.add("is-ok");
+      btn.disabled = true;
+      if (extra.href) {
+        btn.hidden = true;
+        let link = btn.parentElement.querySelector(".mint-ok");
+        if (!link) {
+          link = document.createElement("a");
+          link.className = "mint-ok";
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          btn.after(link);
+        }
+        link.href = extra.href;
+        link.textContent = "Minted ↗";
+        link.hidden = false;
+        if (extra.ue) {
+          let ue = btn.parentElement.querySelector(".mint-ue");
+          if (!ue) {
+            ue = document.createElement("a");
+            ue.className = "mint-ue";
+            ue.target = "_blank";
+            ue.rel = "noopener noreferrer";
+            ue.textContent = "Universal Everything ↗";
+            link.after(ue);
+          }
+          ue.href = extra.ue;
+        }
+      } else {
+        label.textContent = "Minted";
+      }
+    } else if (status === "cancel") {
+      label.textContent = extra.message || "Cancelled";
+      const reset = () => { label.textContent = "Mint"; btn.disabled = false; };
+      clearTimeout(btn._mintTimer);
+      btn._mintTimer = setTimeout(reset, 2200);
+    } else if (status === "error") {
+      btn.classList.add("is-err");
+      label.textContent = extra.message || "Mint failed";
+      const reset = () => {
+        btn.classList.remove("is-err");
+        label.textContent = "Mint";
+        btn.disabled = false;
+      };
+      clearTimeout(btn._mintTimer);
+      btn._mintTimer = setTimeout(reset, 3200);
+    } else {
+      label.textContent = "Mint";
+      btn.disabled = false;
+    }
+  }
+
+  function mintButton(item) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mint-btn";
+    btn.innerHTML = '<span class="mint-label">Mint</span>';
+    btn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!chain) return;
+      if (btn.disabled) return;
+      await chain.mintBurntPix(item.seed, {
+        onStatus: async (status, extra) => {
+          extra = extra || {};
+          if (status === "minted") {
+            try {
+              const addr = await chain.mintedAddress(item.seed);
+              if (addr) {
+                const tokenId = chain.tokenIdFromFractal(addr);
+                extra.tokenId = tokenId;
+                extra.ue = tokenHref(tokenId);
+                markItemMinted(item, { address: addr, tokenId });
+              }
+            } catch {}
+          }
+          applyMintStatus(btn, status, extra);
+          if (status === "minted") refreshVisible();
+        },
+      });
+    });
+    return btn;
+  }
+
+  function tokenHref(tokenId) {
+    return `${UE_ASSET}${tokenId}`;
+  }
+
+  async function copyText(text) {
+    const value = String(text);
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(value);
+        return true;
+      } catch {}
+    }
+    const ta = document.createElement("textarea");
+    ta.value = value;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, value.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+    return ok;
+  }
+
+  function flashCopied(btn, ms = 1500) {
+    clearTimeout(btn._copyTimer);
+    btn.classList.add("done");
+    btn._copyTimer = setTimeout(() => btn.classList.remove("done"), ms);
+  }
+
+  function statusLabel(status) {
+    if (status === "mark") return "for sale by Mark";
+    if (status === "minted") return "minted";
+    if (status === "other") return "other";
+    return "free";
+  }
+
+  function blockNumber(id) {
+    const m = String(id || state.blockId || "").match(/(\d+)/);
+    return m ? m[1].padStart(2, "0") : "";
+  }
+
+  function blockLabel(id) {
+    const num = blockNumber(id);
+    return num ? `Blok ${num}` : "Blok";
+  }
+
+  const MAIL_TO = "mark.minimalnl@gmail.com";
+
+  function mailParts(item) {
+    const num = blockNumber(state.blockId);
+    const label = blockLabel(state.blockId);
+    const subject = `Burnt Pix #${item.seed} (Blok ${num})`;
+    let body = `Hi Mark,\n\nI would like to buy Burnt Pix seed ${item.seed} (${label}).\n\n`;
+    if (item.tokenId) {
+      body += `Token ID: ${item.tokenId}\n`;
+      body += `Universal Everything: ${tokenHref(item.tokenId)}\n`;
+    }
+    body += "My offer (LYX): ";
+    const su = encodeURIComponent(subject);
+    const bd = encodeURIComponent(body);
+    return {
+      subject,
+      body,
+      mailto: `mailto:${MAIL_TO}?subject=${su}&body=${bd}`,
+      gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(MAIL_TO)}&su=${su}&body=${bd}`,
+      copyText: `${MAIL_TO}\n\nSubject: ${subject}\n\n${body}`,
+    };
+  }
+
+  function closeMailPop() {
+    const pop = document.getElementById("mail-pop");
+    if (pop) pop.remove();
+    document.querySelectorAll(".sale-btn[aria-expanded='true']").forEach((b) => {
+      b.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function placeMailPop(pop, anchor) {
+    const r = anchor.getBoundingClientRect();
+    const pad = 8;
+    pop.style.position = "fixed";
+    const w = pop.offsetWidth;
+    const h = pop.offsetHeight;
+    let top = r.bottom + pad;
+    let left = r.left;
+    if (top + h > window.innerHeight - pad) top = r.top - pad - h;
+    if (left + w > window.innerWidth - pad) left = Math.max(pad, r.right - w);
+    if (left < pad) left = pad;
+    if (top < pad) top = pad;
+    pop.style.top = `${top}px`;
+    pop.style.left = `${left}px`;
+  }
+
+  function openMailPop(anchor, item, e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const already = anchor.getAttribute("aria-expanded") === "true";
+    closeMailPop();
+    if (already) return;
+    const parts = mailParts(item);
+    const pop = document.createElement("div");
+    pop.id = "mail-pop";
+    pop.className = "mail-pop";
+    pop.setAttribute("role", "menu");
+
+    const gmail = document.createElement("a");
+    gmail.href = parts.gmail;
+    gmail.target = "_blank";
+    gmail.rel = "noopener noreferrer";
+    gmail.textContent = "Gmail ↗";
+    gmail.setAttribute("role", "menuitem");
+    gmail.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      closeMailPop();
+    });
+
+    const app = document.createElement("a");
+    app.href = parts.mailto;
+    app.textContent = "Mail app ↗";
+    app.setAttribute("role", "menuitem");
+    app.addEventListener("click", (ev) => ev.stopPropagation());
+    app.addEventListener("click", () => closeMailPop());
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.textContent = "Copy message";
+    copyBtn.setAttribute("role", "menuitem");
+    copyBtn.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const ok = await copyText(parts.copyText);
+      if (ok) {
+        copyBtn.textContent = "Copied";
+        copyBtn.classList.add("done");
+        setTimeout(() => closeMailPop(), 1500);
+      }
+    });
+
+    pop.append(gmail, app, copyBtn);
+    document.body.appendChild(pop);
+    anchor.setAttribute("aria-expanded", "true");
+    placeMailPop(pop, anchor);
+  }
+
+  function saleButton(item, variant) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = variant === "meta" ? "sale-btn sale-btn-meta" : "badge mark sale-btn";
+    btn.textContent = "For sale by Mark ↗";
+    btn.title = "Email Mark about this pix";
+    btn.setAttribute("aria-haspopup", "menu");
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", (e) => openMailPop(btn, item, e));
+    return btn;
+  }
+
+  function imgSrc(blockId, item, iter) {
+    const rel = item && item.images && item.images[iter];
+    return rel ? `${MEDIA_BASE}blocks/${blockId}/${rel}` : "";
+  }
+
+  function hasPreviews(block, index) {
+    if (index && Array.isArray(index.items)) {
+      return index.items.some((item) => item.images && item.images["10m"]);
+    }
+    return block && block.id === "blok01";
+  }
+
+  function fullAtRank(s) {
+    if (!s) return 80;
+    if (s.includes("niet")) return 90;
+    const m = String(s).match(/([\d.]+)\s*M/i);
+    return m ? parseFloat(m[1]) : 80;
+  }
+
+  function sortItems(items, mode) {
+    const copy = items.slice();
+    if (mode === "coverage") {
+      copy.sort((a, b) => {
+        const cov = (b.coverage ?? 0) - (a.coverage ?? 0);
+        if (cov) return cov;
+        const full = fullAtRank(a.fullAt) - fullAtRank(b.fullAt);
+        if (full) return full;
+        return (a.gasPerIter ?? 9e9) - (b.gasPerIter ?? 9e9);
+      });
+    } else if (mode === "iterations") {
+      copy.sort((a, b) => {
+        const it = (b.currentIterations ?? 0) - (a.currentIterations ?? 0);
+        if (it) return it;
+        return (a.gasPerIter ?? 9e9) - (b.gasPerIter ?? 9e9);
+      });
+    } else {
+      copy.sort((a, b) => (a.gasPerIter ?? 9e9) - (b.gasPerIter ?? 9e9));
+    }
+    return copy;
+  }
+
+  function applyFilter() {
+    const items = state.index?.items || [];
+    const next = state.filter === "all"
+      ? items
+      : items.filter((item) => item.status === state.filter);
+    state.filtered = sortItems(next, state.sort);
+    state.shown = PAGE_SIZE;
+    renderGrid();
+  }
+
+  function summaryText(block, index) {
+    const counts = (index && index.counts) || (block && block.counts) || {};
+    const total = (index && index.count) ?? (block && block.count) ?? 0;
+    const parts = [`${formatCount(total)} seeds`, `${formatCount(counts.free || 0)} free`];
+    parts.push(`${formatCount(counts.mark || 0)} for sale by Mark`);
+    if (counts.other) parts.push(`${formatCount(counts.other)} other`);
+    return parts.join("  ·  ");
+  }
+
+  function renderBlocks() {
+    els.blocks.innerHTML = "";
+    for (const block of state.blocks) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.block = block.id;
+      if (block.id === state.blockId) btn.classList.add("on");
+      const label = document.createElement("span");
+      label.textContent = blockLabel(block.id);
+      btn.appendChild(label);
+      const hint = document.createElement("span");
+      hint.className = "hint";
+      const req = requiredSquares(block.id);
+      if (block.id === "blok01") hint.textContent = "previews";
+      else if (req === 1) hint.textContent = "1+ square";
+      else hint.textContent = `${req}+ squares`;
+      btn.appendChild(hint);
+      btn.addEventListener("click", () => selectBlock(block.id));
+      els.blocks.appendChild(btn);
+    }
+  }
+
+  function updateOtherFilter() {
+    const otherBtn = els.filters.querySelector('[data-filter="other"]');
+    const count = state.index?.counts?.other || 0;
+    const hasOther = count > 0 || (state.index?.items || []).some((i) => i.status === "other");
+    otherBtn.hidden = !hasOther;
+    if (!hasOther && state.filter === "other") {
+      state.filter = "all";
+      setPressed(els.filters, "filter", "all");
+    }
+  }
+
+  function setPressed(root, attr, value) {
+    for (const btn of root.querySelectorAll(`[data-${attr}]`)) {
+      btn.classList.toggle("on", btn.dataset[attr] === value);
+    }
+  }
+
+  function renderSummary() {
+    const block = state.blocks.find((b) => b.id === state.blockId);
+    let text = summaryText(block, state.index);
+    if (block && requiredSquares(block.id) > 0 && !isGated(block.id)) {
+      text += "  ·  access via Generative Square";
+    }
+    els.summary.textContent = text;
+  }
+
+  const SQUARE_REQ = { blok01: 0, blok02: 1, blok03: 2, blok04: 3, blok05: 4 };
+
+  function requiredSquares(id) {
+    return SQUARE_REQ[id || state.blockId] ?? 0;
+  }
+
+  function previewUnlocks(req) {
+    if (chain && chain.isPreviewUnlocked && chain.isPreviewUnlocked()) return true;
+    if (!IS_LOCAL) return null;
+    const n = Number(new URLSearchParams(location.search).get("preview_squares"));
+    return Number.isFinite(n) && n >= req;
+  }
+
+  function squareBalance() {
+    return Number((chain && chain.getSnapshot && chain.getSnapshot().gsBalance) || 0);
+  }
+
+  function isUnlocked(id) {
+    const req = requiredSquares(id || state.blockId);
+    if (req <= 0) return true;
+    if (previewUnlocks(req)) return true;
+    return squareBalance() >= req;
+  }
+
+  function isGated(id) {
+    return !isUnlocked(id || state.blockId);
+  }
+
+  function gateHeading(req) {
+    if (req <= 1) return "Get early access by holding a Generative Square.";
+    return `Get early access by holding at least ${req} Generative Squares.`;
+  }
+
+  function updateGateCopy() {
+    const req = requiredSquares();
+    const h2 = els.gate && els.gate.querySelector(".gate-card > h2");
+    if (h2) h2.textContent = gateHeading(req);
+    const snap = (chain && chain.getSnapshot && chain.getSnapshot()) || {};
+    const connectBtn = document.getElementById("gate-connect");
+    const none = document.getElementById("gate-none");
+    if (connectBtn) connectBtn.hidden = !!snap.account;
+    if (!none) return;
+    const have = Number(snap.gsBalance || 0);
+    if (snap.account && have < req) {
+      const addr = chain && chain.short ? chain.short(snap.account) : snap.account;
+      const label = blockLabel(state.blockId);
+      if (have === 0) {
+        none.textContent = `No Generative Square found on ${addr} — ${label} requires ${req}.`;
+      } else if (have === 1) {
+        none.textContent = `You hold 1 Generative Square on ${addr} — ${label} requires ${req}.`;
+      } else {
+        none.textContent = `You hold ${have} Generative Squares on ${addr} — ${label} requires ${req}.`;
+      }
+      none.hidden = false;
+    } else {
+      none.hidden = true;
+      none.textContent = "";
+    }
+  }
+
+  function setGated(on) {
+    document.body.classList.toggle("gated", !!on);
+    if (els.gate) els.gate.hidden = !on;
+    if (on) {
+      updateGateCopy();
+      if (chain && typeof chain.closeGg === "function") chain.closeGg();
+    }
+  }
+
+  function renderNote() {
+    if (isGated()) {
+      els.note.hidden = true;
+      els.note.textContent = "";
+      return;
+    }
+    const ready = (state.index?.items || []).some((item) => item.images && Object.keys(item.images).length);
+    if (!ready) {
+      els.note.hidden = false;
+      els.note.textContent = "Previews for this blok will follow later. The list and filters already work.";
+    } else {
+      els.note.hidden = true;
+      els.note.textContent = "";
+    }
+  }
+
+  function fillImage(node, src, alt) {
+    if (src) {
+      node.removeAttribute("hidden");
+      node.src = src;
+      node.alt = alt || "";
+    } else {
+      node.removeAttribute("src");
+      node.alt = "";
+    }
+    node.classList.toggle("ph", !src);
+  }
+
+  function cardHtml(item) {
+    const src = imgSrc(state.blockId, item, state.iter);
+    const article = document.createElement("article");
+    article.className = "card";
+    article.tabIndex = 0;
+    article.dataset.seed = item.seed;
+    article.setAttribute("role", "button");
+    article.setAttribute("aria-label", `Seed ${item.seed}, ${statusLabel(item.status)}`);
+
+    const thumb = document.createElement("div");
+    thumb.className = src ? "thumb" : "thumb empty";
+    if (src) {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.loading = "lazy";
+      img.width = 256;
+      img.height = 256;
+      thumb.appendChild(img);
+    }
+    article.appendChild(thumb);
+
+    const cap = document.createElement("div");
+    cap.className = "cap";
+
+    const top = document.createElement("div");
+    top.className = "cap-top";
+    if (item.status === "mark") {
+      top.appendChild(saleButton(item, "card"));
+    } else {
+      const badge = document.createElement("div");
+      badge.className = `badge ${item.status || "free"}`;
+      badge.textContent = statusLabel(item.status);
+      top.appendChild(badge);
+    }
+    const slot = document.createElement("span");
+    slot.className = "refined-slot";
+    if (item.liveIters != null) fillRefinedSlot(slot, item.liveIters);
+    top.appendChild(slot);
+    cap.appendChild(top);
+
+    const metrics = document.createElement("div");
+    metrics.className = "metrics";
+    const bits = [
+      `${formatGas(item.gasPerIter)} gas/iter`,
+      formatCoverage(item.coverage),
+      formatFullAt(item.fullAt),
+    ];
+    if (item.tier) bits.push(item.tier);
+    metrics.textContent = bits.join("  ·  ");
+    cap.appendChild(metrics);
+
+    if (item.status === "mark" && item.tokenId) {
+      const links = document.createElement("div");
+      links.className = "links";
+      links.innerHTML = `
+        <a href="${tokenHref(item.tokenId)}" target="_blank" rel="noopener">Universal Everything ↗</a>
+        <a href="${HUP_PROFILE}" target="_blank" rel="noopener">Hup ↗</a>
+      `;
+      links.addEventListener("click", (e) => e.stopPropagation());
+      cap.appendChild(links);
+    } else if (item.status === "minted" && item.tokenId) {
+      const links = document.createElement("div");
+      links.className = "links";
+      const ue = document.createElement("a");
+      ue.href = tokenHref(item.tokenId);
+      ue.target = "_blank";
+      ue.rel = "noopener";
+      ue.textContent = "Universal Everything ↗";
+      links.appendChild(ue);
+      links.addEventListener("click", (e) => e.stopPropagation());
+      cap.appendChild(links);
+    } else if (item.status === "free") {
+      const links = document.createElement("div");
+      links.className = "links";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy-seed";
+      copyBtn.title = "Copy seed";
+      copyBtn.innerHTML = '<span class="copy-idle">Copy seed</span><span class="copy-done">Copied</span>';
+      copyBtn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const ok = await copyText(item.seed);
+        if (ok) flashCopied(copyBtn);
+      });
+      links.appendChild(copyBtn);
+      links.appendChild(mintButton(item));
+      links.addEventListener("click", (e) => e.stopPropagation());
+      cap.appendChild(links);
+    }
+
+    article.appendChild(cap);
+    article.addEventListener("click", () => openDetail(item));
+    article.addEventListener("keydown", (e) => {
+      if (e.target !== article) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openDetail(item);
+      }
+    });
+    return article;
+  }
+
+  function renderGrid() {
+    closeMailPop();
+    const slice = state.filtered.slice(0, state.shown);
+    els.grid.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    for (const item of slice) frag.appendChild(cardHtml(item));
+    els.grid.appendChild(frag);
+    els.empty.hidden = slice.length > 0;
+    const remaining = state.filtered.length - slice.length;
+    els.more.hidden = remaining <= 0;
+    if (remaining > 0) {
+      els.more.textContent = `Load more (${formatCount(remaining)} left)`;
+    }
+    checkVisibleMinted(slice);
+    checkVisibleIters(slice);
+  }
+
+  let mintedCheckGen = 0;
+
+  function markItemMinted(item, info) {
+    if (!item || !info) return;
+    item.status = "minted";
+    if (info.tokenId) item.tokenId = info.tokenId;
+    if (chain && chain.rememberMinted) chain.rememberMinted(item.seed, info);
+  }
+
+  function recountSummary() {
+    const items = state.index?.items;
+    if (!items) return;
+    const counts = { free: 0, mark: 0, other: 0, minted: 0 };
+    for (const item of items) {
+      if (counts[item.status] != null) counts[item.status] += 1;
+    }
+    state.index.counts = { ...state.index.counts, ...counts };
+    renderSummary();
+  }
+
+  function refreshVisible() {
+    const items = state.index?.items || [];
+    const next = state.filter === "all"
+      ? items
+      : items.filter((item) => item.status === state.filter);
+    state.filtered = sortItems(next, state.sort);
+    if (state.shown > state.filtered.length) state.shown = Math.max(state.filtered.length, 0);
+    recountSummary();
+    renderGrid();
+    const open = detailItem();
+    if (open && (open.status === "minted" || open.status === "mark" || open.status === "free")) {
+      renderDetail();
+    }
+  }
+
+  let itersCheckGen = 0;
+
+  function paintRefinedOnCard(item) {
+    const card = els.grid.querySelector(`.card[data-seed="${CSS.escape(String(item.seed))}"]`);
+    if (!card) return;
+    fillRefinedSlot(card.querySelector(".refined-slot"), item.liveIters);
+  }
+
+  async function checkVisibleIters(slice) {
+    if (!chain || typeof chain.checkIterations !== "function") return;
+    const minted = slice.filter((item) => (
+      (item.status === "mark" || item.status === "minted") && item.tokenId
+    ));
+    if (!minted.length) return;
+    const gen = ++itersCheckGen;
+    let map;
+    try {
+      map = await chain.checkIterations(minted.map((item) => item.tokenId));
+    } catch {
+      return;
+    }
+    if (gen !== itersCheckGen) return;
+    for (const item of minted) {
+      const addr = chain.fractalAddress ? chain.fractalAddress(item.tokenId) : null;
+      if (!addr || !map.has(addr)) continue;
+      item.liveIters = map.get(addr);
+      paintRefinedOnCard(item);
+    }
+    const open = detailItem();
+    if (open && open.liveIters != null) renderDetailMeta(open);
+  }
+
+  async function checkVisibleMinted(slice) {
+    if (!chain || typeof chain.checkMinted !== "function") return;
+    const frees = slice.filter((item) => item.status === "free").map((item) => item.seed);
+    if (!frees.length) return;
+    const gen = ++mintedCheckGen;
+    let map;
+    try {
+      map = await chain.checkMinted(frees);
+    } catch {
+      return;
+    }
+    if (gen !== mintedCheckGen) return;
+    let changed = false;
+    for (const item of slice) {
+      if (item.status !== "free") continue;
+      const info = map.get(String(item.seed));
+      if (info && info.tokenId) {
+        markItemMinted(item, info);
+        changed = true;
+      }
+    }
+    if (changed) refreshVisible();
+  }
+
+  function updateVisibleImages() {
+    for (const card of els.grid.querySelectorAll(".card")) {
+      const item = (state.index?.items || []).find((i) => i.seed === card.dataset.seed);
+      if (!item) continue;
+      const src = imgSrc(state.blockId, item, state.iter);
+      const thumb = card.querySelector(".thumb");
+      let img = thumb.querySelector("img");
+      if (src) {
+        thumb.classList.remove("empty");
+        if (!img) {
+          img = document.createElement("img");
+          img.alt = "";
+          img.loading = "lazy";
+          img.width = 256;
+          img.height = 256;
+          thumb.appendChild(img);
+        }
+        img.src = src;
+      } else {
+        thumb.classList.add("empty");
+        if (img) img.remove();
+      }
+    }
+  }
+
+  function detailItem() {
+    return state.filtered[state.detailIndex] || null;
+  }
+
+  function isFullscreenOpen() {
+    return !els.fs.hidden;
+  }
+
+  function renderIterSwitch(root, selected) {
+    root.innerHTML = "";
+    for (const step of STEPS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.iter = step.key;
+      btn.textContent = step.label;
+      if (step.key === selected) btn.classList.add("on");
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setDetailIter(step.key);
+      });
+      root.appendChild(btn);
+    }
+  }
+
+  function renderThumbs(item) {
+    els.thumbs.innerHTML = "";
+    for (const step of STEPS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.iter = step.key;
+      if (step.key === state.detailIter) btn.classList.add("on");
+      const src = imgSrc(state.blockId, item, step.key);
+      if (src) {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = step.label;
+        btn.appendChild(img);
+      } else {
+        const ph = document.createElement("div");
+        ph.className = "ph";
+        btn.appendChild(ph);
+      }
+      const cap = document.createElement("span");
+      cap.textContent = step.label;
+      btn.appendChild(cap);
+      btn.addEventListener("click", () => setDetailIter(step.key));
+      els.thumbs.appendChild(btn);
+    }
+  }
+
+  function updatePreviewImages() {
+    const item = detailItem();
+    if (!item) return;
+    const src = imgSrc(state.blockId, item, state.detailIter);
+    const label = STEPS.find((s) => s.key === state.detailIter)?.label || "";
+    fillImage(els.heroImg, src, src ? `${item.seed} bij ${label}` : "");
+    els.hero.classList.toggle("empty", !src);
+    fillImage(els.fsImg, src, src ? `${item.seed} bij ${label}` : "");
+    setPressed(els.dlgIters, "iter", state.detailIter);
+    setPressed(els.fsIters, "iter", state.detailIter);
+    for (const btn of els.thumbs.querySelectorAll("[data-iter]")) {
+      btn.classList.toggle("on", btn.dataset.iter === state.detailIter);
+    }
+  }
+
+  function setDetailIter(key) {
+    state.detailIter = key;
+    updatePreviewImages();
+  }
+
+  function stepIter(delta) {
+    const i = STEPS.findIndex((s) => s.key === state.detailIter);
+    const next = i + delta;
+    if (next < 0 || next >= STEPS.length) return;
+    setDetailIter(STEPS[next].key);
+  }
+
+  function renderDetailMeta(item) {
+    const seedBtn = document.createElement("button");
+    seedBtn.type = "button";
+    seedBtn.className = "seed";
+    seedBtn.id = "dlg-seed";
+    seedBtn.title = "Copy seed";
+    seedBtn.textContent = item.seed;
+    seedBtn.addEventListener("click", async () => {
+      const ok = await copyText(item.seed);
+      if (!ok) return;
+      seedBtn.textContent = "Copied";
+      seedBtn.classList.add("done");
+      clearTimeout(seedBtn._copyTimer);
+      seedBtn._copyTimer = setTimeout(() => {
+        seedBtn.textContent = item.seed;
+        seedBtn.classList.remove("done");
+      }, 1500);
+    });
+
+    const facts = document.createElement("ul");
+    facts.className = "facts";
+    const rows = [
+      ["status", statusLabel(item.status), item.status === "mark"],
+      ["coverage", `${formatCoverage(item.coverage)}  ·  ${formatFullAt(item.fullAt)}`],
+      ["gas / iter", formatGas(item.gasPerIter)],
+      ["tier", item.tier || "—"],
+    ];
+    if (item.tokenId) rows.push(["token", item.tokenId]);
+    for (const [label, value, gold] of rows) {
+      const li = document.createElement("li");
+      li.innerHTML = `${label}  <strong class="${gold ? "gold" : ""}"></strong>`;
+      li.querySelector("strong").textContent = value;
+      facts.appendChild(li);
+    }
+    const iterLi = document.createElement("li");
+    iterLi.className = "fact-iters";
+    iterLi.appendChild(document.createTextNode("on-chain iterations  "));
+    const live = item.liveIters;
+    const badge = refinedBadge(live);
+    if (badge) {
+      iterLi.appendChild(badge);
+      iterLi.appendChild(document.createTextNode("  "));
+    }
+    const iterVal = document.createElement("strong");
+    if (live != null) iterVal.textContent = en.format(live);
+    else if (item.currentIterations != null) iterVal.textContent = formatIters(item.currentIterations);
+    else iterVal.textContent = "—";
+    iterLi.appendChild(iterVal);
+    facts.appendChild(iterLi);
+
+    els.meta.innerHTML = "";
+    els.meta.appendChild(seedBtn);
+    els.meta.appendChild(facts);
+
+    if (item.status === "mark") {
+      const saleRow = document.createElement("div");
+      saleRow.className = "meta-sale";
+      saleRow.appendChild(saleButton(item, "meta"));
+      const metaSlot = document.createElement("span");
+      metaSlot.className = "refined-slot";
+      fillRefinedSlot(metaSlot, item.liveIters);
+      saleRow.appendChild(metaSlot);
+      els.meta.insertBefore(saleRow, facts);
+      const links = document.createElement("div");
+      links.className = "links";
+      if (item.tokenId) {
+        const ue = document.createElement("a");
+        ue.href = tokenHref(item.tokenId);
+        ue.target = "_blank";
+        ue.rel = "noopener";
+        ue.textContent = "Universal Everything ↗";
+        links.appendChild(ue);
+      }
+      const hup = document.createElement("a");
+      hup.href = HUP_PROFILE;
+      hup.target = "_blank";
+      hup.rel = "noopener";
+      hup.textContent = "Hup ↗";
+      links.appendChild(hup);
+      els.meta.appendChild(links);
+    } else if (item.status === "minted") {
+      const mintRow = document.createElement("div");
+      mintRow.className = "meta-sale";
+      const mintedBadge = document.createElement("div");
+      mintedBadge.className = "badge minted";
+      mintedBadge.textContent = "minted";
+      mintRow.appendChild(mintedBadge);
+      const metaSlot = document.createElement("span");
+      metaSlot.className = "refined-slot";
+      fillRefinedSlot(metaSlot, item.liveIters);
+      mintRow.appendChild(metaSlot);
+      els.meta.insertBefore(mintRow, facts);
+      const links = document.createElement("div");
+      links.className = "links";
+      if (item.tokenId) {
+        const ue = document.createElement("a");
+        ue.href = tokenHref(item.tokenId);
+        ue.target = "_blank";
+        ue.rel = "noopener";
+        ue.textContent = "Universal Everything ↗";
+        links.appendChild(ue);
+      }
+      els.meta.appendChild(links);
+    } else if (item.status === "free") {
+      const links = document.createElement("div");
+      links.className = "links";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy-seed";
+      copyBtn.innerHTML = '<span class="copy-idle">Copy seed</span><span class="copy-done">Copied</span>';
+      copyBtn.addEventListener("click", async () => {
+        const ok = await copyText(item.seed);
+        if (ok) flashCopied(copyBtn);
+      });
+      links.appendChild(copyBtn);
+      links.appendChild(mintButton(item));
+      els.meta.appendChild(links);
+    }
+  }
+
+  function renderDetail() {
+    const item = detailItem();
+    if (!item) return;
+    const total = state.filtered.length;
+    els.pos.textContent = `${formatCount(state.detailIndex + 1)} / ${formatCount(total)}`;
+    els.prev.disabled = state.detailIndex <= 0;
+    els.next.disabled = state.detailIndex >= total - 1;
+    renderIterSwitch(els.dlgIters, state.detailIter);
+    renderIterSwitch(els.fsIters, state.detailIter);
+    renderThumbs(item);
+    renderDetailMeta(item);
+    updatePreviewImages();
+  }
+
+  function openDetail(item) {
+    const idx = state.filtered.findIndex((i) => i.seed === item.seed);
+    state.detailIndex = idx >= 0 ? idx : 0;
+    state.detailIter = state.iter;
+    state.lastFocus = document.activeElement;
+    renderDetail();
+    els.overlay.hidden = false;
+    document.body.style.overflow = "hidden";
+    els.close.focus();
+  }
+
+  function shiftDetail(delta) {
+    const next = state.detailIndex + delta;
+    if (next < 0 || next >= state.filtered.length) return;
+    state.detailIndex = next;
+    renderDetail();
+  }
+
+  function openFullscreen() {
+    const item = detailItem();
+    if (!item) return;
+    renderIterSwitch(els.fsIters, state.detailIter);
+    updatePreviewImages();
+    els.fs.hidden = false;
+    els.fsClose.focus();
+  }
+
+  function closeFullscreen() {
+    if (els.fs.hidden) return;
+    els.fs.hidden = true;
+  }
+
+  function closeDetail() {
+    closeMailPop();
+    closeFullscreen();
+    if (els.overlay.hidden) return;
+    els.overlay.hidden = true;
+    document.body.style.overflow = "";
+    state.detailIndex = -1;
+    if (state.lastFocus && typeof state.lastFocus.focus === "function") {
+      state.lastFocus.focus();
+    }
+  }
+
+  async function selectBlock(id) {
+    state.blockId = id;
+    state.filter = "all";
+    const gated = isGated(id);
+    setGated(gated);
+    renderBlocks();
+    setPressed(els.filters, "filter", "all");
+    setPressed(els.blocks, "block", id);
+    const block = state.blocks.find((b) => b.id === id);
+    const path = `${MEDIA_BASE}${block?.path || `blocks/${id}/index.json`}`;
+    try {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error(`Could not load ${path} (${res.status})`);
+      state.index = await res.json();
+    } catch (err) {
+      console.error(err);
+      state.index = { id, items: [], counts: {}, count: 0 };
+      renderSummary();
+      renderNote();
+      if (gated) {
+        state.filtered = [];
+        els.grid.innerHTML = "";
+        els.empty.hidden = true;
+        els.more.hidden = true;
+      } else {
+        els.note.hidden = false;
+        els.note.textContent = "Could not load this blok.";
+        els.grid.innerHTML = "";
+        els.empty.hidden = true;
+        els.more.hidden = true;
+      }
+      return;
+    }
+    renderSummary();
+    renderNote();
+    updateOtherFilter();
+    if (gated) {
+      state.filtered = [];
+      els.grid.innerHTML = "";
+      els.empty.hidden = true;
+      els.more.hidden = true;
+    } else {
+      applyFilter();
+    }
+  }
+
+  function onWalletChange() {
+    const wasGated = document.body.classList.contains("gated");
+    const gated = isGated();
+    updateGateCopy();
+    if (wasGated !== gated) {
+      setGated(gated);
+      renderBlocks();
+      renderSummary();
+      renderNote();
+      updateOtherFilter();
+      if (gated) {
+        state.filtered = [];
+        els.grid.innerHTML = "";
+        els.empty.hidden = true;
+        els.more.hidden = true;
+        closeDetail();
+      } else if (state.index) {
+        applyFilter();
+      }
+    } else {
+      renderSummary();
+    }
+  }
+
+  els.filters.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-filter]");
+    if (!btn || btn.hidden) return;
+    state.filter = btn.dataset.filter;
+    setPressed(els.filters, "filter", state.filter);
+    applyFilter();
+  });
+
+  els.iters.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-iter]");
+    if (!btn) return;
+    state.iter = btn.dataset.iter;
+    setPressed(els.iters, "iter", state.iter);
+    updateVisibleImages();
+  });
+
+  els.sort.addEventListener("change", () => {
+    state.sort = els.sort.value;
+    applyFilter();
+  });
+
+  els.more.addEventListener("click", () => {
+    state.shown += PAGE_SIZE;
+    renderGrid();
+  });
+
+  els.close.addEventListener("click", closeDetail);
+  els.overlay.addEventListener("click", (e) => {
+    if (e.target === els.overlay) closeDetail();
+  });
+  els.hero.addEventListener("click", openFullscreen);
+  els.fsOpen.addEventListener("click", openFullscreen);
+  els.prev.addEventListener("click", () => shiftDetail(-1));
+  els.next.addEventListener("click", () => shiftDetail(1));
+  els.fsClose.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeFullscreen();
+  });
+  els.fs.addEventListener("click", (e) => {
+    if (e.target === els.fs) closeFullscreen();
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#mail-pop") && !e.target.closest(".sale-btn")) closeMailPop();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMailPop();
+  });
+  window.addEventListener("scroll", closeMailPop, { passive: true });
+  window.addEventListener("resize", closeMailPop);
+
+  document.addEventListener("keydown", (e) => {
+    if (els.overlay.hidden) return;
+    const fsOpen = isFullscreenOpen();
+    if (e.key === "Escape") {
+      if (fsOpen) closeFullscreen();
+      else closeDetail();
+      return;
+    }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (fsOpen) stepIter(-1);
+      else shiftDetail(-1);
+      return;
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      if (fsOpen) stepIter(1);
+      else shiftDetail(1);
+      return;
+    }
+    if (fsOpen && ["1", "2", "3", "4"].includes(e.key)) {
+      e.preventDefault();
+      setDetailIter(STEPS[Number(e.key) - 1].key);
+    }
+  });
+
+  async function init() {
+    if (chain && typeof chain.onChange === "function") chain.onChange(onWalletChange);
+    const res = await fetch(`${MEDIA_BASE}blocks.json`);
+    state.blocks = await res.json();
+    const first = state.blocks.find((b) => b.id === "blok01") || state.blocks[0];
+    await selectBlock(first.id);
+  }
+
+  init().catch((err) => {
+    els.summary.textContent = "Could not load the archive index.";
+    console.error(err);
+  });
+})();
