@@ -1310,6 +1310,7 @@ button.sale-btn {
 /* Owner bulk select. Hidden unless the connected wallet may use it. */
 #select-tools[hidden],
 #select-unlisted[hidden],
+#select-unrefined[hidden],
 #select-clear[hidden],
 #select-note[hidden],
 #bulk-bar[hidden],
@@ -1330,6 +1331,12 @@ body.gated .bulk-bar {
 }
 
 #select-tools button:first-child { border-left: 0; }
+
+#select-unrefined:disabled,
+#select-unrefined:disabled:hover {
+  color: var(--muted);
+  cursor: default;
+}
 
 body.selecting .card:not(.can-select) { cursor: default; }
 

@@ -49,6 +49,7 @@
     selectTools: document.getElementById("select-tools"),
     selectToggle: document.getElementById("select-toggle"),
     selectUnlisted: document.getElementById("select-unlisted"),
+    selectUnrefined: document.getElementById("select-unrefined"),
     selectClear: document.getElementById("select-clear"),
     selectNote: document.getElementById("select-note"),
     bulkBar: document.getElementById("bulk-bar"),
@@ -91,6 +92,7 @@
     bulkError: false,
     bulkHref: "",
     bulkBusy: false,
+    checkingIters: false,
     pinnedListings: new Map(),
   };
 
@@ -122,6 +124,8 @@
   }
 
   function refinedTier(n) {
+    const shared = window.RefinedPixBulk && window.RefinedPixBulk.refinedTier;
+    if (typeof shared === "function") return shared(n);
     const v = Number(n);
     if (!Number.isFinite(v)) return null;
     if (v >= 7_000_000) return "7M";
@@ -1301,6 +1305,7 @@
 
   async function selectBlock(id) {
     if (state.bulkBusy) return;
+    cancelUnrefinedCheck();
     state.blockId = id;
     state.filter = "all";
     state.selected.clear();
@@ -1402,6 +1407,7 @@
   let ownGen = 0;
   let selectNoteTimer = 0;
   let bulkHoldTimer = 0;
+  let unrefinedGen = 0;
 
   function canBulkSelect(item) {
     return !!(item && item.tokenId && item.status !== "free");
@@ -1529,15 +1535,23 @@
     if (els.selectToggle) {
       els.selectToggle.classList.toggle("on", on);
       els.selectToggle.setAttribute("aria-pressed", String(on));
-      els.selectToggle.disabled = !!state.bulkBusy;
+      els.selectToggle.disabled = !!state.bulkBusy || !!state.checkingIters;
     }
+    const locked = !!state.bulkBusy || !!state.checkingIters;
     if (els.selectUnlisted) {
       els.selectUnlisted.hidden = !on;
-      els.selectUnlisted.disabled = !!state.bulkBusy;
+      els.selectUnlisted.disabled = locked;
+    }
+    if (els.selectUnrefined) {
+      const checking = !!(on && state.checkingIters);
+      els.selectUnrefined.hidden = !on;
+      els.selectUnrefined.disabled = locked;
+      els.selectUnrefined.textContent = checking ? "Checking…" : "Select unrefined";
+      els.selectUnrefined.setAttribute("aria-busy", checking ? "true" : "false");
     }
     if (els.selectClear) {
       els.selectClear.hidden = !on;
-      els.selectClear.disabled = !!state.bulkBusy;
+      els.selectClear.disabled = locked;
     }
     if (!on) clearSelectNote();
     renderBulk();
@@ -1575,7 +1589,13 @@
     renderSelectChrome();
   }
 
+  function cancelUnrefinedCheck() {
+    unrefinedGen += 1;
+    state.checkingIters = false;
+  }
+
   function leaveSelectMode(opts = {}) {
+    cancelUnrefinedCheck();
     state.selecting = false;
     state.selected.clear();
     state.bulkMode = null;
@@ -1590,7 +1610,7 @@
   }
 
   function toggleSelected(item) {
-    if (state.bulkBusy || !canBulkSelect(item)) return;
+    if (state.bulkBusy || state.checkingIters || !canBulkSelect(item)) return;
     const key = String(item.seed);
     if (state.selected.has(key)) state.selected.delete(key);
     else state.selected.add(key);
@@ -1619,7 +1639,7 @@
   }
 
   function selectUnlisted() {
-    if (!state.selecting || state.bulkBusy) return;
+    if (!state.selecting || state.bulkBusy || state.checkingIters) return;
     const eligible = state.filtered.filter((item) => canBulkSelect(item) && !listingFor(item));
     if (!eligible.length) {
       showSelectNote("No unlisted Burnt Pix in this view.");
@@ -1630,8 +1650,81 @@
     renderGrid();
   }
 
+  async function confirmCandidateIterations(items, gen) {
+    if (!chain || typeof chain.checkIterations !== "function") return;
+    const pending = items.filter((item) => item && item.tokenId && item.liveIters == null);
+    const size = 40;
+    for (let i = 0; i < pending.length; i += size) {
+      if (gen !== unrefinedGen || !state.selecting) return;
+      const slice = pending.slice(i, i + size);
+      let map = null;
+      try {
+        map = await chain.checkIterations(slice.map((item) => item.tokenId));
+      } catch {
+        map = null;
+      }
+      if (gen !== unrefinedGen || !state.selecting) return;
+      if (!map) continue;
+      for (const item of slice) {
+        const addr = chain.fractalAddress ? chain.fractalAddress(item.tokenId) : null;
+        if (!addr || !map.has(addr)) continue;
+        item.liveIters = map.get(addr);
+        paintRefinedOnCard(item);
+      }
+    }
+  }
+
+  async function selectUnrefined() {
+    if (!state.selecting || state.bulkBusy || state.checkingIters) return;
+    const B = window.RefinedPixBulk;
+    if (!B || typeof B.pickUnrefined !== "function") return;
+    const candidates = state.filtered.filter((item) => canBulkSelect(item) && !listingFor(item));
+    if (!candidates.length) {
+      showSelectNote("No unlisted Burnt Pix in this view.");
+      return;
+    }
+    const gen = ++unrefinedGen;
+    const needsChain = candidates.some((item) => item.liveIters == null);
+    if (needsChain && chain && typeof chain.checkIterations === "function") {
+      state.checkingIters = true;
+      renderSelectChrome();
+      try {
+        await confirmCandidateIterations(candidates, gen);
+      } finally {
+        if (gen === unrefinedGen) {
+          state.checkingIters = false;
+          renderSelectChrome();
+        }
+      }
+    }
+    if (gen !== unrefinedGen || !state.selecting || state.bulkBusy) return;
+    const result = B.pickUnrefined(state.filtered, {
+      isMinted: canBulkSelect,
+      isListed: (item) => !!listingFor(item),
+    });
+    if (!result.picked.length) {
+      const onlyUnknown = result.skipped.unknown > 0
+        && result.skipped.refined === 0
+        && result.skipped.partial === 0;
+      showSelectNote(onlyUnknown
+        ? "Iteration counts are still unconfirmed."
+        : "No unrefined Burnt Pix in this view.");
+      return;
+    }
+    if (result.skipped.unknown > 0) {
+      const n = result.skipped.unknown;
+      showSelectNote(n === 1
+        ? "Skipped 1 with an unconfirmed iteration count."
+        : `Skipped ${n} with unconfirmed iteration counts.`);
+    } else {
+      clearSelectNote();
+    }
+    for (const item of result.picked) state.selected.add(String(item.seed));
+    renderGrid();
+  }
+
   function clearBulkSelection() {
-    if (state.bulkBusy) return;
+    if (state.bulkBusy || state.checkingIters) return;
     state.selected.clear();
     state.bulkMode = null;
     state.bulkHold = false;
@@ -1870,6 +1963,7 @@
     else enterSelectMode();
   });
   els.selectUnlisted?.addEventListener("click", selectUnlisted);
+  els.selectUnrefined?.addEventListener("click", selectUnrefined);
   els.selectClear?.addEventListener("click", clearBulkSelection);
   els.bulkList?.addEventListener("click", () => {
     if (state.bulkBusy) return;
