@@ -441,6 +441,53 @@ a.badge.mark.sale-btn:hover {
   background: var(--sand);
 }
 
+.hup-buy,
+.hup-price {
+  color: var(--gold);
+  border-radius: 0;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.hup-price {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+a.hup-buy {
+  display: inline-block;
+  border: 1px solid var(--gold);
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+a.hup-buy:hover {
+  color: var(--ink);
+  border-color: var(--gold);
+  background: var(--sand);
+}
+
+a.hup-buy-meta {
+  padding: 3px 9px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.links button.hup-mail {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: var(--sage-d);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.links button.hup-mail:hover { text-decoration: underline; }
+
 .badge.other { color: var(--sage); }
 
 .metrics { color: var(--muted); }

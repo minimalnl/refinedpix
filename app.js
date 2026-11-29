@@ -48,6 +48,9 @@
     gate: document.getElementById("gate"),
   };
 
+  const HUP_LISTINGS = "https://hup.refinedpix.com/";
+  const MARK_WALLET = "0x7070b7cb8fae99b6c7ddd0eabe831dcb6c3047fd";
+
   const state = {
     blocks: [],
     blockId: null,
@@ -60,6 +63,7 @@
     lastFocus: null,
     detailIndex: -1,
     detailIter: "10m",
+    listings: new Map(),
   };
 
   const en = new Intl.NumberFormat("en-US");
@@ -379,6 +383,120 @@
     return btn;
   }
 
+  function formatLyx(price, decimals = 18, symbol = "LYX") {
+    let raw;
+    try {
+      raw = BigInt(typeof price === "bigint" ? price : String(price));
+    } catch {
+      return "";
+    }
+    const places = 4;
+    const dec = Number.isFinite(Number(decimals)) && Number(decimals) >= 0 ? Math.floor(Number(decimals)) : 18;
+    const scale = 10n ** BigInt(dec);
+    const neg = raw < 0n;
+    if (neg) raw = -raw;
+    let whole = raw / scale;
+    const frac = raw % scale;
+    let fracStr = "";
+    if (frac !== 0n) {
+      let digits = frac.toString().padStart(dec, "0");
+      if (digits.length > places) {
+        let rounded = BigInt(digits.slice(0, places));
+        if ((digits[places] || "0") >= "5") rounded += 1n;
+        const limit = 10n ** BigInt(places);
+        if (rounded >= limit) {
+          whole += 1n;
+          digits = "";
+        } else {
+          digits = rounded.toString().padStart(places, "0");
+        }
+      }
+      fracStr = digits.replace(/0+$/, "");
+    }
+    const body = fracStr ? `${whole.toString()}.${fracStr}` : whole.toString();
+    return `${neg ? "-" : ""}${body} ${symbol || "LYX"}`;
+  }
+
+  function listingFor(item) {
+    if (!item || !item.tokenId) return null;
+    return state.listings.get(String(item.tokenId).toLowerCase()) || null;
+  }
+
+  function isMarkWallet() {
+    const account = chain && chain.getSnapshot && chain.getSnapshot().account;
+    return typeof account === "string" && account.toLowerCase() === MARK_WALLET;
+  }
+
+  function canQuickList(item) {
+    return !!(isMarkWallet() && item && item.status === "mark" && item.tokenId && !listingFor(item));
+  }
+
+  function hupListHref(item) {
+    return `https://hup.social/nfts/42/collection/${COLLECTION}/${String(item.tokenId).toLowerCase()}`;
+  }
+
+  function stopCardClick(el) {
+    el.addEventListener("click", (e) => e.stopPropagation());
+    return el;
+  }
+
+  function hupBuyLink(listing, variant) {
+    const price = formatLyx(listing.price, listing.decimals, listing.symbol || "LYX");
+    const a = document.createElement("a");
+    a.href = listing.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.className = variant === "meta" ? "hup-buy hup-buy-meta" : "hup-buy";
+    a.textContent = variant === "meta" ? "Buy on Hup ↗" : `${price} · Hup ↗`;
+    if (price) a.title = price;
+    return stopCardClick(a);
+  }
+
+  function hupListLink(item) {
+    const a = document.createElement("a");
+    a.href = hupListHref(item);
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.className = "hup-list";
+    a.textContent = "List on Hup ↗";
+    return stopCardClick(a);
+  }
+
+  function quietMailLink(item) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "hup-mail";
+    btn.textContent = "Email Mark";
+    btn.addEventListener("click", (e) => openMailPop(btn, item, e));
+    return btn;
+  }
+
+  function refreshMarketView() {
+    if (document.body.classList.contains("gated") || !state.index) return;
+    renderGrid();
+    if (els.overlay && !els.overlay.hidden) renderDetail();
+  }
+
+  async function loadListings() {
+    try {
+      const res = await fetch(HUP_LISTINGS);
+      if (!res.ok) return;
+      const data = await res.json();
+      const next = new Map();
+      const listings = data && data.listings;
+      if (listings && typeof listings === "object") {
+        for (const [key, value] of Object.entries(listings)) {
+          if (!key || !value || !value.url) continue;
+          next.set(String(key).toLowerCase(), value);
+        }
+      }
+      state.listings = next;
+      refreshMarketView();
+    } catch {
+      // The gallery stands on its own if the listings feed is unreachable.
+    }
+  }
+
   function imgSrc(blockId, item, iter) {
     const rel = item && item.images && item.images[iter];
     return rel ? `${MEDIA_BASE}blocks/${blockId}/${rel}` : "";
@@ -644,7 +762,12 @@
     article.tabIndex = 0;
     article.dataset.seed = item.seed;
     article.setAttribute("role", "button");
-    article.setAttribute("aria-label", `Seed ${item.seed}, ${statusLabel(item.status)}`);
+    const listing = listingFor(item);
+    const listedPrice = listing ? formatLyx(listing.price, listing.decimals, listing.symbol || "LYX") : "";
+    article.setAttribute(
+      "aria-label",
+      listedPrice ? `Seed ${item.seed}, ${listedPrice}` : `Seed ${item.seed}, ${statusLabel(item.status)}`,
+    );
 
     const thumb = document.createElement("div");
     thumb.className = src ? "thumb" : "thumb empty";
@@ -664,7 +787,9 @@
 
     const top = document.createElement("div");
     top.className = "cap-top";
-    if (item.status === "mark") {
+    if (listing) {
+      top.appendChild(hupBuyLink(listing, "card"));
+    } else if (item.status === "mark") {
       top.appendChild(saleButton(item, "card"));
     } else {
       const badge = document.createElement("div");
@@ -696,6 +821,7 @@
         <a href="${tokenHref(item.tokenId)}" target="_blank" rel="noopener">Universal Everything ↗</a>
         <a href="${HUP_PROFILE}" target="_blank" rel="noopener">Hup ↗</a>
       `;
+      if (canQuickList(item)) links.appendChild(hupListLink(item));
       links.addEventListener("click", (e) => e.stopPropagation());
       cap.appendChild(links);
     } else if (item.status === "minted" && item.tokenId) {
@@ -1005,15 +1131,31 @@
     els.meta.appendChild(seedBtn);
     els.meta.appendChild(facts);
 
-    if (item.status === "mark") {
+    const listing = listingFor(item);
+    if (listing || item.status === "mark" || item.status === "minted") {
       const saleRow = document.createElement("div");
       saleRow.className = "meta-sale";
-      saleRow.appendChild(saleButton(item, "meta"));
+      if (listing) {
+        const price = document.createElement("span");
+        price.className = "hup-price";
+        price.textContent = formatLyx(listing.price, listing.decimals, listing.symbol || "LYX");
+        saleRow.append(price, hupBuyLink(listing, "meta"));
+      } else if (item.status === "mark") {
+        saleRow.appendChild(saleButton(item, "meta"));
+      } else {
+        const mintedBadge = document.createElement("div");
+        mintedBadge.className = "badge minted";
+        mintedBadge.textContent = "minted";
+        saleRow.appendChild(mintedBadge);
+      }
       const metaSlot = document.createElement("span");
       metaSlot.className = "refined-slot";
       fillRefinedSlot(metaSlot, item.liveIters);
       saleRow.appendChild(metaSlot);
       els.meta.insertBefore(saleRow, facts);
+    }
+
+    if (item.status === "mark" || item.status === "minted" || (listing && item.tokenId)) {
       const links = document.createElement("div");
       links.className = "links";
       if (item.tokenId) {
@@ -1024,36 +1166,17 @@
         ue.textContent = "Universal Everything ↗";
         links.appendChild(ue);
       }
-      const hup = document.createElement("a");
-      hup.href = HUP_PROFILE;
-      hup.target = "_blank";
-      hup.rel = "noopener";
-      hup.textContent = "Hup ↗";
-      links.appendChild(hup);
-      els.meta.appendChild(links);
-    } else if (item.status === "minted") {
-      const mintRow = document.createElement("div");
-      mintRow.className = "meta-sale";
-      const mintedBadge = document.createElement("div");
-      mintedBadge.className = "badge minted";
-      mintedBadge.textContent = "minted";
-      mintRow.appendChild(mintedBadge);
-      const metaSlot = document.createElement("span");
-      metaSlot.className = "refined-slot";
-      fillRefinedSlot(metaSlot, item.liveIters);
-      mintRow.appendChild(metaSlot);
-      els.meta.insertBefore(mintRow, facts);
-      const links = document.createElement("div");
-      links.className = "links";
-      if (item.tokenId) {
-        const ue = document.createElement("a");
-        ue.href = tokenHref(item.tokenId);
-        ue.target = "_blank";
-        ue.rel = "noopener";
-        ue.textContent = "Universal Everything ↗";
-        links.appendChild(ue);
+      if (item.status === "mark") {
+        const hup = document.createElement("a");
+        hup.href = HUP_PROFILE;
+        hup.target = "_blank";
+        hup.rel = "noopener";
+        hup.textContent = "Hup ↗";
+        links.appendChild(hup);
+        if (listing) links.appendChild(quietMailLink(item));
+        else if (canQuickList(item)) links.appendChild(hupListLink(item));
       }
-      els.meta.appendChild(links);
+      if (links.childNodes.length) els.meta.appendChild(links);
     } else if (item.status === "free") {
       const links = document.createElement("div");
       links.className = "links";
@@ -1186,9 +1309,14 @@
     }
   }
 
+  let sawMark = false;
+
   function onWalletChange() {
     const wasGated = document.body.classList.contains("gated");
     const gated = isGated();
+    const mark = isMarkWallet();
+    const ownerChanged = mark !== sawMark;
+    sawMark = mark;
     updateGateCopy();
     if (wasGated !== gated) {
       setGated(gated);
@@ -1207,6 +1335,10 @@
       }
     } else {
       renderSummary();
+      if (ownerChanged && !gated && state.index) {
+        renderGrid();
+        if (els.overlay && !els.overlay.hidden) renderDetail();
+      }
     }
   }
 
@@ -1288,6 +1420,7 @@
 
   async function init() {
     if (chain && typeof chain.onChange === "function") chain.onChange(onWalletChange);
+    loadListings();
     const res = await fetch(`${MEDIA_BASE}blocks.json`);
     state.blocks = await res.json();
     const first = state.blocks.find((b) => b.id === "blok01") || state.blocks[0];
