@@ -452,7 +452,8 @@
       const hint = document.createElement("span");
       hint.className = "hint";
       const req = requiredSquares(block.id);
-      if (block.id === "blok01") hint.textContent = "wallet";
+      if (isSoon(block.id)) hint.textContent = "soon";
+      else if (block.id === "blok01") hint.textContent = "wallet";
       else if (req === 1) hint.textContent = "1+ square";
       else if (req > 1) hint.textContent = `${req}+ squares`;
       else hint.textContent = "previews";
@@ -481,6 +482,10 @@
 
   function renderSummary() {
     const block = state.blocks.find((b) => b.id === state.blockId);
+    if (block && isSoon(block.id) && isGated(block.id)) {
+      els.summary.textContent = "Coming soon.";
+      return;
+    }
     let text = summaryText(block, state.index);
     if (block && requiredSquares(block.id) > 0 && !isGated(block.id)) {
       text += "  ·  access via Generative Square";
@@ -492,6 +497,17 @@
 
   function requiredSquares(id) {
     return SQUARE_REQ[id || state.blockId] ?? 0;
+  }
+
+  function isReleased(id) {
+    return Object.prototype.hasOwnProperty.call(SQUARE_REQ, id || state.blockId);
+  }
+
+  function isSoon(id) {
+    const blockId = id || state.blockId;
+    const block = state.blocks.find((b) => b.id === blockId);
+    if (block && (block.soon === true || block.status === "soon")) return true;
+    return !isReleased(blockId);
   }
 
   function requiresWallet(id) {
@@ -516,6 +532,9 @@
 
   function isUnlocked(id) {
     const blockId = id || state.blockId;
+    if (isSoon(blockId)) {
+      return !!(chain && chain.isPreviewUnlocked && chain.isPreviewUnlocked());
+    }
     const req = requiredSquares(blockId);
     if (req > 0) {
       if (previewUnlocks(req)) return true;
@@ -531,6 +550,7 @@
   }
 
   function gateHeading(req) {
+    if (isSoon()) return "Coming soon.";
     if (requiresWallet() && req <= 0) return "Connect your wallet to enter the Schatkamer.";
     if (req <= 1) return "Get early access by holding a Generative Square.";
     return `Get early access by holding at least ${req} Generative Squares.`;
@@ -538,7 +558,8 @@
 
   function updateGateCopy() {
     const req = requiredSquares();
-    const walletOnly = requiresWallet() && req <= 0;
+    const soon = isSoon();
+    const walletOnly = !soon && requiresWallet() && req <= 0;
     const h2 = els.gate && els.gate.querySelector(".gate-card > h2");
     if (h2) h2.textContent = gateHeading(req);
     const snap = (chain && chain.getSnapshot && chain.getSnapshot()) || {};
@@ -546,9 +567,9 @@
     const none = document.getElementById("gate-none");
     const hint = document.getElementById("ggHint");
     const drawer = document.getElementById("gg");
-    if (connectBtn) connectBtn.hidden = !!snap.account;
+    if (connectBtn) connectBtn.hidden = soon || !!snap.account;
     if (hint) {
-      if (walletOnly) {
+      if (soon || walletOnly) {
         if (drawer && !drawer.hidden && chain && typeof chain.closeGg === "function") chain.closeGg();
         hint.hidden = true;
       } else if (!drawer || drawer.hidden) {
@@ -556,7 +577,7 @@
       }
     }
     if (!none) return;
-    if (walletOnly) {
+    if (soon || walletOnly) {
       none.hidden = true;
       none.textContent = "";
       return;
@@ -1117,6 +1138,17 @@
     setPressed(els.filters, "filter", "all");
     setPressed(els.blocks, "block", id);
     const block = state.blocks.find((b) => b.id === id);
+    if (isSoon(id) && gated) {
+      state.index = null;
+      state.filtered = [];
+      els.grid.innerHTML = "";
+      els.empty.hidden = true;
+      els.more.hidden = true;
+      closeDetail();
+      renderSummary();
+      renderNote();
+      return;
+    }
     const path = `${MEDIA_BASE}${block?.path || `blocks/${id}/index.json`}`;
     try {
       const res = await fetch(path);
