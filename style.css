@@ -1532,3 +1532,87 @@ body.has-bulk .theme-switch {
   .bulk-fields label:first-child input,
   .bulk-fields label:last-child input { width: 100%; }
 }
+
+/* ---------- My Pix ---------- */
+.pix-page .controls[hidden],
+.pix-page .more[hidden],
+.pix-page .note[hidden],
+.pix-page .empty[hidden],
+.pix-page #pix-bar[hidden] {
+  display: none !important;
+}
+.pix-page .more-wrap:not(:has(button:not([hidden]))) { display: none; }
+.pix-page h1 { white-space: nowrap; }
+.pix-card { cursor: default; }
+.pix-art { display: block; height: 100%; }
+.pix-id {
+  margin-top: 2px;
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+.pix-price {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.pix-field {
+  display: flex;
+  align-items: center;
+  flex: 1 1 120px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.pix-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+}
+.pix-field input::placeholder { color: var(--muted); }
+.pix-unit {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding-right: 8px;
+}
+.pix-field.is-invalid { border-color: var(--gold); }
+.pix-delist {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.pix-delist:hover { color: var(--ink); text-decoration: underline; }
+.pix-pending {
+  margin: 4px 0 0;
+  min-height: 1.2em;
+  color: var(--gold);
+  font-size: 11px;
+}
+.pix-pending:empty { display: none; }
+.pix-card.is-pending .thumb { border-color: var(--gold); }
+.pix-field input:focus-visible,
+.pix-delist:focus-visible,
+#retry:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+body.pix-busy .pix-field input,
+body.pix-busy .pix-delist { opacity: 0.6; }
+@media (max-width: 640px) {
+  .pix-page .bar { flex-wrap: wrap; align-items: flex-start; }
+  .pix-page .bar-end { width: 100%; justify-content: flex-start; }
+}

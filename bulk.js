@@ -1,6 +1,7 @@
 // Pure calldata helpers for owner bulk actions.
-// Listing and transfers are encoded here so tests can check them without a wallet.
-// The page sends the bytes only through the connected provider.
+// Listing, price updates, delists, and transfers are encoded here so tests can
+// check them without a wallet. The page sends the bytes only through the
+// connected provider.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -11,12 +12,22 @@
   const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
   const LIST_CHUNK = 10;
   const SEND_CHUNK = 25;
+  // Operations inside one Universal Profile executeBatch, not listings.
+  // authorizeOperator + list stay in the same batch, so a pair is never split.
+  const PRICE_OPS = 12;
+  // IHupTrade.ListingStatus. Active is 1: live listing 1825 returns 1, an empty id returns 0.
+  const LISTING_ACTIVE = 1;
   const SEL = {
     tokenOwnerOf: "0x217b2270",
+    tokenIdsOf: "0xa3b261f2",
     isOperatorFor: "0x2a3654a4",
     authorizeOperator: "0x86a10ddd",
     transferBatch: "0x7e87632c",
     list: "0x42932a06",
+    updateListing: "0xa95ee876",
+    cancelListing: "0x305a67a8",
+    getListing: "0x107a274a",
+    image: "0xf3ccaac0",
     executeBatch: "0x31858452",
     supportsInterface: "0x01ffc9a7",
   };
@@ -107,6 +118,10 @@
     return withSelector(SEL.tokenOwnerOf, bytes32Word(tokenId));
   }
 
+  function encodeTokenIdsOf(owner) {
+    return withSelector(SEL.tokenIdsOf, addrWord(owner));
+  }
+
   function encodeIsOperatorFor(operator, tokenId) {
     return withSelector(SEL.isOperatorFor, addrWord(operator) + bytes32Word(tokenId));
   }
@@ -115,6 +130,28 @@
     const tail = encodeBytes(data == null ? "0x" : data);
     const head = addrWord(operator) + bytes32Word(tokenId) + word(96);
     return withSelector(SEL.authorizeOperator, head + tail);
+  }
+
+  function encodeUpdateListing(opts) {
+    const price = BigInt(opts.price);
+    const bps = BigInt(opts.referralBps || 0);
+    if (price <= 0n) throw new Error("Enter a price above 0.");
+    if (bps < 0n || bps > 5000n) throw new Error("Referral bps cannot exceed 5000.");
+    return withSelector(SEL.updateListing, [
+      word(opts.listingId),
+      addrWord(opts.token == null ? ZERO_ADDRESS : opts.token),
+      word(opts.isTokenLsp7 ? 1 : 0),
+      word(price),
+      word(bps),
+    ].join(""));
+  }
+
+  function encodeCancelListing(listingId) {
+    return withSelector(SEL.cancelListing, word(listingId));
+  }
+
+  function encodeGetListing(listingId) {
+    return withSelector(SEL.getListing, word(listingId));
   }
 
   function encodeList(opts) {
@@ -191,6 +228,163 @@
 
   function decodeBool(raw) {
     try { return BigInt(raw || "0x0") !== 0n; } catch { return false; }
+  }
+
+  function hexWords(raw) {
+    const hex = String(raw || "").replace(/^0x/i, "").toLowerCase();
+    const out = [];
+    for (let i = 0; i + 64 <= hex.length; i += 64) out.push(hex.slice(i, i + 64));
+    return out;
+  }
+
+  function decodeBytes32Array(raw) {
+    const words = hexWords(raw);
+    if (!words.length) return [];
+    let offset = 0;
+    try { offset = Number(BigInt("0x" + words[0]) / 32n); } catch { return []; }
+    if (!Number.isFinite(offset) || offset < 0 || offset >= words.length) return [];
+    let len = 0;
+    try { len = Number(BigInt("0x" + words[offset])); } catch { return []; }
+    const ids = [];
+    for (let i = 0; i < len; i++) {
+      const wordHex = words[offset + 1 + i];
+      if (!wordHex) break;
+      ids.push("0x" + wordHex);
+    }
+    return ids;
+  }
+
+  function decodeAbiString(raw) {
+    const hex = String(raw || "").replace(/^0x/i, "");
+    if (hex.length < 128) return "";
+    const len = parseInt(hex.slice(64, 128), 16) || 0;
+    if (!Number.isFinite(len) || len < 0) return "";
+    const body = hex.slice(128, 128 + len * 2);
+    const bytes = Uint8Array.from((body.match(/../g) || []), (pair) => parseInt(pair, 16));
+    return new TextDecoder().decode(bytes);
+  }
+
+  function decodeListing(raw) {
+    const words = hexWords(raw);
+    if (words.length < 10) return null;
+    const addr = (value) => {
+      const address = "0x" + value.slice(24);
+      return BigInt(address) === 0n ? ZERO_ADDRESS : address;
+    };
+    try {
+      return {
+        seller: addr(words[0]),
+        collection: addr(words[1]),
+        tokenId: "0x" + words[2],
+        isLsp8: BigInt("0x" + words[3]) !== 0n,
+        token: addr(words[4]),
+        isTokenLsp7: BigInt("0x" + words[5]) !== 0n,
+        price: BigInt("0x" + words[6]),
+        referralBps: BigInt("0x" + words[7]),
+        listedAt: BigInt("0x" + words[8]),
+        status: Number(BigInt("0x" + words[9])),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function parseLyxInput(input) {
+    const text = String(input == null ? "" : input).trim();
+    if (text === "") return { empty: true };
+    try {
+      return { wei: lyxToWei(text) };
+    } catch (error) {
+      return { error: error.message || "Enter a price in LYX." };
+    }
+  }
+
+  function draftChange(item, edit) {
+    if (!item || !edit || !item.tokenId) return null;
+    const id = tokenKey(item.tokenId);
+    const base = { id, tokenId: item.tokenId, seed: item.seed };
+    if (edit.delist || (edit.text != null && String(edit.text).trim() === "" && item.listing)) {
+      if (!item.listing) return null;
+      return { ...base, kind: "cancel", listingId: item.listing.listingId, label: "Delist" };
+    }
+    const parsed = parseLyxInput(edit.text);
+    if (parsed.empty) return null;
+    if (parsed.error) return { ...base, kind: "invalid", label: parsed.error };
+    if (item.listing) {
+      const current = BigInt(item.listing.price);
+      if (parsed.wei === current) return null;
+      return {
+        ...base,
+        kind: "update",
+        listingId: item.listing.listingId,
+        wei: parsed.wei,
+        referralBps: item.listing.referralBps == null ? 0n : BigInt(item.listing.referralBps),
+        label: `${formatLyxAmount(current)} → ${formatLyxAmount(parsed.wei)} LYX`,
+      };
+    }
+    return {
+      ...base,
+      kind: "list",
+      wei: parsed.wei,
+      referralBps: 0n,
+      label: `New · ${formatLyxAmount(parsed.wei)} LYX`,
+    };
+  }
+
+  function describePending(changes) {
+    const rows = changes || [];
+    const real = rows.filter((row) => row && (row.kind === "update" || row.kind === "list" || row.kind === "cancel"));
+    const invalid = rows.filter((row) => row && row.kind === "invalid").length;
+    const updates = real.filter((row) => row.kind === "update").length;
+    const lists = real.filter((row) => row.kind === "list").length;
+    const cancels = real.filter((row) => row.kind === "cancel").length;
+    const parts = [];
+    if (updates) parts.push(`${updates} price update${updates === 1 ? "" : "s"}`);
+    if (lists) parts.push(`${lists} new listing${lists === 1 ? "" : "s"}`);
+    if (cancels) parts.push(`${cancels} delist${cancels === 1 ? "" : "s"}`);
+    const count = real.length;
+    const text = count ? `${count} ${count === 1 ? "change" : "changes"} pending: ${parts.join(", ")}` : "";
+    return { count, invalid, updates, lists, cancels, text };
+  }
+
+  function tierRank(n) {
+    const tier = refinedTier(n);
+    if (tier === "7M") return 4;
+    if (tier === "4M") return 3;
+    if (tier === "2M") return 2;
+    if (tier === "1M") return 1;
+    return 0;
+  }
+
+  function sortWalletPix(items) {
+    return (items || []).slice().sort((a, b) => {
+      const rank = tierRank(b && b.liveIters) - tierRank(a && a.liveIters);
+      if (rank) return rank;
+      const iters = (Number(b && b.liveIters) || 0) - (Number(a && a.liveIters) || 0);
+      if (iters) return iters;
+      return tokenKey(a && a.tokenId).localeCompare(tokenKey(b && b.tokenId));
+    });
+  }
+
+  function filterWalletPix(items, mode) {
+    const list = items || [];
+    if (mode === "refined") return list.filter((item) => tierRank(item && item.liveIters) > 0);
+    if (mode === "listed") return list.filter((item) => !!(item && item.listing));
+    if (mode === "unlisted") return list.filter((item) => !(item && item.listing));
+    return list.slice();
+  }
+
+  function previewKeysFor(iters) {
+    const n = Number(iters) || 0;
+    if (n >= 7_000_000) return ["10m", "5m", "2m", "1m"];
+    if (n >= 4_000_000) return ["5m", "10m", "2m", "1m"];
+    if (n >= 2_000_000) return ["2m", "5m", "1m", "10m"];
+    return ["1m", "2m", "5m", "10m"];
+  }
+
+  function priceStepLabel(kind, index, total) {
+    const noun = kind === "update" ? "Updating price" : kind === "cancel" ? "Delisting" : "Listing";
+    return `${noun} ${index} of ${total}…`;
   }
 
   function isEmptyCode(code) {
@@ -564,6 +758,123 @@
     return { ready, skipped, batches, recipient };
   }
 
+  function callsForPrice(row) {
+    return row.calls || [];
+  }
+
+  function preparePriceChanges(changes, opts) {
+    const account = String(opts.account || "");
+    if (!isAddr(account)) throw new Error("Connect a wallet first.");
+    const operators = opts.operators || new Map();
+    const ready = [];
+    for (const change of changes || []) {
+      if (!change || !change.tokenId) continue;
+      if (change.kind === "update") {
+        const referralBps = change.referralBps == null ? 0n : BigInt(change.referralBps);
+        ready.push({
+          id: change.id || tokenKey(change.tokenId),
+          tokenId: change.tokenId,
+          seed: change.seed,
+          kind: "update",
+          calls: [{
+            kind: "update",
+            to: HUP_TRADE,
+            data: encodeUpdateListing({
+              listingId: change.listingId,
+              token: ZERO_ADDRESS,
+              isTokenLsp7: false,
+              price: change.wei,
+              referralBps,
+            }),
+            tokenId: change.tokenId,
+          }],
+        });
+      } else if (change.kind === "cancel") {
+        ready.push({
+          id: change.id || tokenKey(change.tokenId),
+          tokenId: change.tokenId,
+          seed: change.seed,
+          kind: "cancel",
+          calls: [{
+            kind: "cancel",
+            to: HUP_TRADE,
+            data: encodeCancelListing(change.listingId),
+            tokenId: change.tokenId,
+          }],
+        });
+      } else if (change.kind === "list") {
+        const needsAuth = operators.get(tokenKey(change.tokenId)) !== true;
+        const calls = [];
+        if (needsAuth) {
+          calls.push({
+            kind: "auth",
+            to: BURNT_PIX,
+            data: encodeAuthorizeOperator(HUP_TRADE, change.tokenId, "0x"),
+            tokenId: change.tokenId,
+          });
+        }
+        calls.push({
+          kind: "list",
+          to: HUP_TRADE,
+          data: encodeList({
+            seller: account,
+            collection: BURNT_PIX,
+            tokenId: change.tokenId,
+            isLsp8: true,
+            token: ZERO_ADDRESS,
+            isTokenLsp7: false,
+            price: change.wei,
+            referralBps: change.referralBps || 0,
+          }),
+          tokenId: change.tokenId,
+        });
+        ready.push({
+          id: change.id || tokenKey(change.tokenId),
+          tokenId: change.tokenId,
+          seed: change.seed,
+          kind: "list",
+          needsAuth,
+          calls,
+        });
+      }
+    }
+    const batches = [];
+    let group = [];
+    let calls = [];
+    const flush = () => {
+      if (!group.length) return;
+      batches.push({
+        index: batches.length,
+        items: group,
+        calls,
+        data: encodeExecuteBatch({
+          operationsType: calls.map(() => 0),
+          targets: calls.map((call) => call.to),
+          values: calls.map(() => 0),
+          datas: calls.map((call) => call.data),
+        }),
+      });
+      group = [];
+      calls = [];
+    };
+    for (const row of ready) {
+      const next = callsForPrice(row);
+      if (calls.length && calls.length + next.length > PRICE_OPS) flush();
+      group.push(row);
+      calls.push(...next);
+    }
+    flush();
+    const steps = ready.flatMap((row, index) => {
+      const label = priceStepLabel(row.kind, index + 1, ready.length);
+      return callsForPrice(row).map((call) => ({
+        ...call,
+        label,
+        completes: call.kind !== "auth",
+      }));
+    });
+    return { ready, batches, steps };
+  }
+
   function skipSummary(skipped) {
     const counts = new Map();
     for (const row of skipped || []) counts.set(row.reason, (counts.get(row.reason) || 0) + 1);
@@ -583,20 +894,35 @@
     ZERO_ADDRESS,
     LIST_CHUNK,
     SEND_CHUNK,
+    PRICE_OPS,
+    LISTING_ACTIVE,
     SEL,
     EXECUTE_BATCH_SELECTOR,
     LSP0_INTERFACE_IDS,
     ADDR_RE,
     isAddr,
     encodeTokenOwnerOf,
+    encodeTokenIdsOf,
     encodeIsOperatorFor,
     encodeAuthorizeOperator,
     encodeList,
+    encodeUpdateListing,
+    encodeCancelListing,
+    encodeGetListing,
     encodeTransferBatch,
     encodeExecuteBatch,
     encodeSupportsInterface,
     decodeAddress,
     decodeBool,
+    decodeBytes32Array,
+    decodeAbiString,
+    decodeListing,
+    parseLyxInput,
+    draftChange,
+    describePending,
+    sortWalletPix,
+    filterWalletPix,
+    previewKeysFor,
     isEmptyCode,
     eip1167Implementation,
     codeHasSelector,
@@ -617,6 +943,7 @@
     explainTxError,
     prepareList,
     prepareSend,
+    preparePriceChanges,
     skipSummary,
   };
 });
