@@ -452,7 +452,8 @@
       const hint = document.createElement("span");
       hint.className = "hint";
       const req = requiredSquares(block.id);
-      if (req === 1) hint.textContent = "1+ square";
+      if (block.id === "blok01") hint.textContent = "wallet";
+      else if (req === 1) hint.textContent = "1+ square";
       else if (req > 1) hint.textContent = `${req}+ squares`;
       else hint.textContent = "previews";
       btn.appendChild(hint);
@@ -487,10 +488,19 @@
     els.summary.textContent = text;
   }
 
-  const SQUARE_REQ = { blok01: 1, blok02: 1, blok03: 2, blok04: 3, blok05: 4 };
+  const SQUARE_REQ = { blok01: 0, blok02: 1, blok03: 2, blok04: 3, blok05: 4 };
 
   function requiredSquares(id) {
     return SQUARE_REQ[id || state.blockId] ?? 0;
+  }
+
+  function requiresWallet(id) {
+    return (id || state.blockId) === "blok01";
+  }
+
+  function walletConnected() {
+    const snap = (chain && chain.getSnapshot && chain.getSnapshot()) || {};
+    return !!snap.account;
   }
 
   function previewUnlocks(req) {
@@ -505,10 +515,15 @@
   }
 
   function isUnlocked(id) {
-    const req = requiredSquares(id || state.blockId);
-    if (req <= 0) return true;
-    if (previewUnlocks(req)) return true;
-    return squareBalance() >= req;
+    const blockId = id || state.blockId;
+    const req = requiredSquares(blockId);
+    if (req > 0) {
+      if (previewUnlocks(req)) return true;
+      return squareBalance() >= req;
+    }
+    if (chain && chain.isPreviewUnlocked && chain.isPreviewUnlocked()) return true;
+    if (requiresWallet(blockId)) return walletConnected();
+    return true;
   }
 
   function isGated(id) {
@@ -516,19 +531,36 @@
   }
 
   function gateHeading(req) {
+    if (requiresWallet() && req <= 0) return "Connect your wallet to enter the Schatkamer.";
     if (req <= 1) return "Get early access by holding a Generative Square.";
     return `Get early access by holding at least ${req} Generative Squares.`;
   }
 
   function updateGateCopy() {
     const req = requiredSquares();
+    const walletOnly = requiresWallet() && req <= 0;
     const h2 = els.gate && els.gate.querySelector(".gate-card > h2");
     if (h2) h2.textContent = gateHeading(req);
     const snap = (chain && chain.getSnapshot && chain.getSnapshot()) || {};
     const connectBtn = document.getElementById("gate-connect");
     const none = document.getElementById("gate-none");
+    const hint = document.getElementById("ggHint");
+    const drawer = document.getElementById("gg");
     if (connectBtn) connectBtn.hidden = !!snap.account;
+    if (hint) {
+      if (walletOnly) {
+        if (drawer && !drawer.hidden && chain && typeof chain.closeGg === "function") chain.closeGg();
+        hint.hidden = true;
+      } else if (!drawer || drawer.hidden) {
+        hint.hidden = false;
+      }
+    }
     if (!none) return;
+    if (walletOnly) {
+      none.hidden = true;
+      none.textContent = "";
+      return;
+    }
     const have = Number(snap.gsBalance || 0);
     if (snap.account && have < req) {
       const addr = chain && chain.short ? chain.short(snap.account) : snap.account;
@@ -548,12 +580,12 @@
   }
 
   function setGated(on) {
+    if (on) {
+      if (chain && typeof chain.closeGg === "function") chain.closeGg();
+      updateGateCopy();
+    }
     document.body.classList.toggle("gated", !!on);
     if (els.gate) els.gate.hidden = !on;
-    if (on) {
-      updateGateCopy();
-      if (chain && typeof chain.closeGg === "function") chain.closeGg();
-    }
   }
 
   function renderNote() {
