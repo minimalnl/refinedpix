@@ -277,6 +277,109 @@
     return !!(item && item.tokenId && item.status !== "free");
   }
 
+  // Same tiers as the on-chain refined badge in app.js.
+  // A badge appears only once iterations() reaches 1M, 2M, 4M, or 7M.
+  function refinedTier(n) {
+    const v = Number(n);
+    if (!Number.isFinite(v)) return null;
+    if (v >= 7_000_000) return "7M";
+    if (v >= 4_000_000) return "4M";
+    if (v >= 2_000_000) return "2M";
+    if (v >= 1_000_000) return "1M";
+    return null;
+  }
+
+  function readCount(value) {
+    if (typeof value === "boolean" || value == null || value === "") return null;
+    if (typeof value === "bigint") {
+      if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+      return Number(value);
+    }
+    if (typeof value === "number") {
+      return Number.isFinite(value) && value >= 0 ? value : null;
+    }
+    if (typeof value === "string") {
+      const text = value.trim();
+      if (!/^\d+(\.\d+)?$/.test(text)) return null;
+      const n = Number(text);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    }
+    return null;
+  }
+
+  function tierCount(label) {
+    const key = String(label || "").trim().toLowerCase();
+    if (key === "1m") return 1_000_000;
+    if (key === "2m") return 2_000_000;
+    if (key === "4m") return 4_000_000;
+    if (key === "7m") return 7_000_000;
+    return null;
+  }
+
+  function kindFromCount(n) {
+    if (n === 0) return { kind: "unrefined", iterations: 0 };
+    if (refinedTier(n)) return { kind: "refined", iterations: n };
+    return { kind: "partial", iterations: n };
+  }
+
+  // Explicit index fields. currentIterations is what blok indexes store today.
+  // A boolean `refined: false` is not a confirmed count of 0.
+  function indexIteration(item) {
+    for (const key of ["iters", "iterations", "currentIterations"]) {
+      if (item[key] == null || item[key] === "") continue;
+      const n = readCount(item[key]);
+      return n == null ? null : { iterations: n };
+    }
+    const refined = item.refined;
+    if (refined == null || refined === "" || refined === false) return null;
+    if (refined === true) return { refined: true };
+    if (typeof refined === "string" && /^true$/i.test(refined.trim())) return { refined: true };
+    if (typeof refined === "string" && /^false$/i.test(refined.trim())) return null;
+    const fromTier = tierCount(refined);
+    if (fromTier != null) return { iterations: fromTier };
+    const n = readCount(refined);
+    return n == null ? null : { iterations: n };
+  }
+
+  // On-chain liveIters wins, because that is the value the badge paints.
+  // A missing count stays unknown: an in-flight iterations() call is not 0.
+  function refinementOf(item) {
+    if (!item || typeof item !== "object") return { kind: "unknown", iterations: null };
+    if (item.liveIters != null && item.liveIters !== "") {
+      const n = readCount(item.liveIters);
+      return n == null ? { kind: "unknown", iterations: null } : kindFromCount(n);
+    }
+    const hint = indexIteration(item);
+    if (!hint) return { kind: "unknown", iterations: null };
+    if (hint.iterations == null) {
+      return hint.refined ? { kind: "refined", iterations: null } : { kind: "unknown", iterations: null };
+    }
+    return kindFromCount(hint.iterations);
+  }
+
+  function pickUnrefined(items, opts) {
+    const isMinted = (opts && opts.isMinted) || isMintedItem;
+    const isListed = (opts && opts.isListed) || (() => false);
+    const picked = [];
+    const skipped = { unminted: 0, listed: 0, refined: 0, partial: 0, unknown: 0 };
+    for (const item of items || []) {
+      if (!isMinted(item)) {
+        skipped.unminted += 1;
+        continue;
+      }
+      if (isListed(item)) {
+        skipped.listed += 1;
+        continue;
+      }
+      const info = refinementOf(item);
+      if (info.kind === "unrefined") picked.push(item);
+      else if (info.kind === "refined") skipped.refined += 1;
+      else if (info.kind === "partial") skipped.partial += 1;
+      else skipped.unknown += 1;
+    }
+    return { picked, skipped };
+  }
+
   function revertDataOf(error) {
     if (!error) return "";
     const candidates = [
@@ -507,6 +610,9 @@
     chunk,
     tokenKey,
     isMintedItem,
+    refinedTier,
+    refinementOf,
+    pickUnrefined,
     decodeRevert,
     explainTxError,
     prepareList,
