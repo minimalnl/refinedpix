@@ -17,6 +17,8 @@
   const PRICE_OPS = 12;
   // IHupTrade.ListingStatus. Active is 1: live listing 1825 returns 1, an empty id returns 0.
   const LISTING_ACTIVE = 1;
+  // HupTrade.MAX_REFERRAL_BPS. 100 bps = 1%, so 5000 is 50%.
+  const MAX_REFERRAL_BPS = 5000;
   const SEL = {
     tokenOwnerOf: "0x217b2270",
     tokenIdsOf: "0xa3b261f2",
@@ -299,6 +301,65 @@
     }
   }
 
+  // Percent the seller types (0–50, up to 2 decimal places) → basis points.
+  // Two decimal places convert as Math.round(pct * 100), done in integers so
+  // 1.15% is 115 and 3.55% is 355, then capped at MAX_REFERRAL_BPS.
+  function parseRefPercent(input) {
+    const text = String(input == null ? "" : input).trim().replace(/%$/, "").trim();
+    if (text === "") return { bps: 0n };
+    if (!/^(?:\d+\.\d{1,2}|\d+|\.\d{1,2})$/.test(text)) {
+      return { error: "Enter a referral from 0 to 50%." };
+    }
+    const [wholeRaw, frac = ""] = text.split(".");
+    const whole = wholeRaw === "" ? "0" : wholeRaw;
+    if (whole.length > 4) return { error: "Enter a referral from 0 to 50%." };
+    const pct = Number(`${Number(whole)}.${frac}`);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 50) {
+      return { error: "Enter a referral from 0 to 50%." };
+    }
+    const padded = (frac + "00").slice(0, 2);
+    let bps = BigInt(whole) * 100n + BigInt(padded || "0");
+    if (bps > BigInt(MAX_REFERRAL_BPS)) bps = BigInt(MAX_REFERRAL_BPS);
+    if (bps < 0n) bps = 0n;
+    return { bps };
+  }
+
+  function percentToBps(input) {
+    const parsed = parseRefPercent(input);
+    if (parsed.error) throw new Error(parsed.error);
+    return parsed.bps;
+  }
+
+  function formatRefPercent(bps) {
+    const n = BigInt(bps);
+    if (n < 0n || n > BigInt(MAX_REFERRAL_BPS)) throw new Error("Enter a referral from 0 to 50%.");
+    const whole = n / 100n;
+    const frac = (n % 100n).toString().padStart(2, "0").replace(/0+$/, "");
+    return frac ? `${whole.toString()}.${frac}` : whole.toString();
+  }
+
+  function listingReferralBps(item) {
+    if (!item || !item.listing || item.listing.referralBps == null || item.listing.referralBps === "") return null;
+    try { return BigInt(item.listing.referralBps); } catch { return null; }
+  }
+
+  function priceReferralLabel(info) {
+    const pricePart = !info.listed
+      ? `New · ${info.toText} LYX`
+      : info.priceChanged
+        ? `${info.fromText} → ${info.toText} LYX`
+        : `${info.toText} LYX`;
+    if (!info.referralChanged) return pricePart;
+    const to = formatRefPercent(info.toBps);
+    if (info.fromBps != null && info.fromBps !== 0n) {
+      const refPart = `ref ${formatRefPercent(info.fromBps)}% → ${to}%`;
+      if (info.listed && !info.priceChanged) return refPart;
+      return `${pricePart} · ${refPart}`;
+    }
+    if (info.listed && !info.priceChanged) return `${info.toText} LYX · ${to}% ref`;
+    return `${pricePart} · ${to}% ref`;
+  }
+
   function draftChange(item, edit) {
     if (!item || !edit || !item.tokenId) return null;
     const id = tokenKey(item.tokenId);
@@ -308,43 +369,91 @@
       return { ...base, kind: "cancel", listingId: item.listing.listingId, label: "Delist" };
     }
     const parsed = parseLyxInput(edit.text);
-    if (parsed.empty) return null;
-    if (parsed.error) return { ...base, kind: "invalid", label: parsed.error };
+    const touched = !!edit.refTouched;
+    const ref = edit.ref == null ? null : parseRefPercent(edit.ref);
+    const refError = ref && ref.error ? ref.error : "";
+    if (parsed.empty) {
+      if (touched && refError) return { ...base, kind: "invalid", label: refError, invalidField: "ref" };
+      return null;
+    }
+    if (parsed.error && refError) return { ...base, kind: "invalid", label: parsed.error, invalidField: "both" };
+    if (parsed.error) return { ...base, kind: "invalid", label: parsed.error, invalidField: "price" };
+    if (refError && (touched || !item.listing)) {
+      return { ...base, kind: "invalid", label: refError, invalidField: "ref" };
+    }
     if (item.listing) {
       const current = BigInt(item.listing.price);
-      if (parsed.wei === current) return null;
+      const currentBps = listingReferralBps(item);
+      let nextBps = currentBps == null ? 0n : currentBps;
+      let referralChanged = false;
+      if (touched && ref) {
+        nextBps = ref.bps;
+        referralChanged = currentBps == null || nextBps !== currentBps;
+      }
+      const priceChanged = parsed.wei !== current;
+      if (!priceChanged && !referralChanged) return null;
+      const fromText = formatLyxAmount(current);
+      const toText = formatLyxAmount(parsed.wei);
       return {
         ...base,
         kind: "update",
         listingId: item.listing.listingId,
         wei: parsed.wei,
-        referralBps: item.listing.referralBps == null ? 0n : BigInt(item.listing.referralBps),
-        label: `${formatLyxAmount(current)} → ${formatLyxAmount(parsed.wei)} LYX`,
+        referralBps: nextBps,
+        referralChanged,
+        priceChanged,
+        label: priceReferralLabel({
+          listed: true,
+          priceChanged,
+          fromText,
+          toText,
+          fromBps: currentBps,
+          toBps: nextBps,
+          referralChanged,
+        }),
       };
     }
+    const nextBps = ref ? ref.bps : 0n;
+    const referralChanged = nextBps !== 0n;
     return {
       ...base,
       kind: "list",
       wei: parsed.wei,
-      referralBps: 0n,
-      label: `New · ${formatLyxAmount(parsed.wei)} LYX`,
+      referralBps: nextBps,
+      referralChanged,
+      priceChanged: true,
+      label: priceReferralLabel({
+        listed: false,
+        priceChanged: true,
+        fromText: "",
+        toText: formatLyxAmount(parsed.wei),
+        fromBps: 0n,
+        toBps: nextBps,
+        referralChanged,
+      }),
     };
+  }
+
+  function isReferralOnly(row) {
+    return !!(row && row.kind === "update" && row.referralChanged && row.priceChanged === false);
   }
 
   function describePending(changes) {
     const rows = changes || [];
     const real = rows.filter((row) => row && (row.kind === "update" || row.kind === "list" || row.kind === "cancel"));
     const invalid = rows.filter((row) => row && row.kind === "invalid").length;
-    const updates = real.filter((row) => row.kind === "update").length;
+    const referrals = real.filter(isReferralOnly).length;
+    const updates = real.filter((row) => row.kind === "update" && !isReferralOnly(row)).length;
     const lists = real.filter((row) => row.kind === "list").length;
     const cancels = real.filter((row) => row.kind === "cancel").length;
     const parts = [];
     if (updates) parts.push(`${updates} price update${updates === 1 ? "" : "s"}`);
+    if (referrals) parts.push(`${referrals} referral update${referrals === 1 ? "" : "s"}`);
     if (lists) parts.push(`${lists} new listing${lists === 1 ? "" : "s"}`);
     if (cancels) parts.push(`${cancels} delist${cancels === 1 ? "" : "s"}`);
     const count = real.length;
     const text = count ? `${count} ${count === 1 ? "change" : "changes"} pending: ${parts.join(", ")}` : "";
-    return { count, invalid, updates, lists, cancels, text };
+    return { count, invalid, updates, referrals, lists, cancels, text };
   }
 
   function tierRank(n) {
@@ -896,6 +1005,7 @@
     SEND_CHUNK,
     PRICE_OPS,
     LISTING_ACTIVE,
+    MAX_REFERRAL_BPS,
     SEL,
     EXECUTE_BATCH_SELECTOR,
     LSP0_INTERFACE_IDS,
@@ -928,6 +1038,9 @@
     codeHasSelector,
     lyxToWei,
     formatLyxAmount,
+    parseRefPercent,
+    percentToBps,
+    formatRefPercent,
     parseBps,
     parseRecipient,
     shortAddress,

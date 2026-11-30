@@ -117,6 +117,116 @@ test("inline drafts describe price updates, new listings, and delists", () => {
   assert.equal(bulk.describePending([{ kind: "cancel" }]).text, "1 change pending: 1 delist");
 });
 
+test("referral percent converts to basis points inside 0–50%", () => {
+  assert.equal(bulk.MAX_REFERRAL_BPS, 5000);
+  assert.equal(bulk.percentToBps(""), 0n);
+  assert.equal(bulk.percentToBps("0"), 0n);
+  assert.equal(bulk.percentToBps("3"), 300n);
+  assert.equal(bulk.percentToBps("5"), 500n);
+  assert.equal(bulk.percentToBps("3.5"), 350n);
+  assert.equal(bulk.percentToBps("0.02"), 2n);
+  assert.equal(bulk.percentToBps("  3% "), 300n);
+  assert.equal(bulk.percentToBps("50"), 5000n);
+  assert.equal(bulk.formatRefPercent(0n), "0");
+  assert.equal(bulk.formatRefPercent(300n), "3");
+  assert.equal(bulk.formatRefPercent(350n), "3.5");
+  assert.equal(bulk.formatRefPercent(2n), "0.02");
+  assert.equal(bulk.formatRefPercent(5000n), "50");
+  for (const sample of ["0", "0.01", "0.02", "1.15", "2.5", "3", "5", "10", "33.33", "49.99", "50"]) {
+    assert.equal(bulk.percentToBps(sample), BigInt(Math.round(Number(sample) * 100)));
+  }
+  for (const bad of ["-1", "50.01", "51", "100", "3.555", "abc", "5.", "1e2"]) {
+    assert.throws(() => bulk.percentToBps(bad), /0 to 50/);
+  }
+  assert.throws(() => bulk.encodeUpdateListing({
+    listingId: 1,
+    price: 10n ** 18n,
+    referralBps: 5001n,
+  }), /5000/);
+});
+
+test("changing only the referral stages updateListing at the same price", () => {
+  const token = id(9);
+  const listed = {
+    tokenId: token,
+    seed: "9",
+    listing: { listingId: 1825, price: 75n * 10n ** 18n, referralBps: 300n },
+  };
+  assert.equal(bulk.draftChange(listed, { text: "75", ref: "3", refTouched: true }), null);
+  const change = bulk.draftChange(listed, { text: "75", ref: "5", refTouched: true });
+  assert.equal(change.kind, "update");
+  assert.equal(change.priceChanged, false);
+  assert.equal(change.referralChanged, true);
+  assert.equal(change.wei, 75n * 10n ** 18n);
+  assert.equal(change.referralBps, 500n);
+  assert.equal(change.label, "ref 3% → 5%");
+  const fromZero = {
+    tokenId: token,
+    seed: "9",
+    listing: { listingId: 1825, price: 75n * 10n ** 18n, referralBps: 0n },
+  };
+  assert.equal(bulk.draftChange(fromZero, { text: "75", ref: "5", refTouched: true }).label, "75 LYX · 5% ref");
+  const both = bulk.draftChange(listed, { text: "90", ref: "5", refTouched: true });
+  assert.equal(both.label, "75 → 90 LYX · ref 3% → 5%");
+  assert.equal(both.priceChanged, true);
+  assert.equal(both.referralBps, 500n);
+  assert.equal(bulk.draftChange(listed, { text: "90" }).referralBps, 300n);
+  assert.equal(bulk.draftChange(listed, { text: "90" }).label, "75 → 90 LYX");
+  const cleared = bulk.draftChange(listed, { text: "75", ref: "0", refTouched: true });
+  assert.equal(cleared.label, "ref 3% → 0%");
+  assert.equal(cleared.referralBps, 0n);
+  const bad = bulk.draftChange(listed, { text: "75", ref: "80", refTouched: true });
+  assert.equal(bad.kind, "invalid");
+  assert.equal(bad.invalidField, "ref");
+  assert.equal(bulk.draftChange(listed, { text: "75", ref: "50", refTouched: true }).referralBps, 5000n);
+  const prepared = bulk.preparePriceChanges([change], { account: SELLER, operators: new Map() });
+  const data = prepared.batches[0].calls[0].data;
+  assert.equal(prepared.batches[0].calls[0].kind, "update");
+  assert.equal(data, bulk.encodeUpdateListing({
+    listingId: 1825,
+    token: bulk.ZERO_ADDRESS,
+    isTokenLsp7: false,
+    price: 75n * 10n ** 18n,
+    referralBps: 500n,
+  }));
+  assert.equal(data.slice(-64), (500n).toString(16).padStart(64, "0"));
+  assert.equal(bulk.describePending([change]).text, "1 change pending: 1 referral update");
+});
+
+test("a new listing uses a custom referral once a price is entered", () => {
+  const open = { tokenId: TOKEN, seed: "9" };
+  assert.equal(bulk.draftChange(open, { text: "", ref: "5", refTouched: true }), null);
+  assert.equal(bulk.draftChange(open, { text: "", ref: "80", refTouched: true }).kind, "invalid");
+  const change = bulk.draftChange(open, { text: "50", ref: "3" });
+  assert.equal(change.kind, "list");
+  assert.equal(change.wei, 50n * 10n ** 18n);
+  assert.equal(change.referralBps, 300n);
+  assert.equal(change.label, "New · 50 LYX · 3% ref");
+  assert.equal(bulk.draftChange(open, { text: "50", ref: "0" }).label, "New · 50 LYX");
+  assert.equal(bulk.draftChange(open, { text: "50", ref: "0" }).referralBps, 0n);
+  assert.equal(bulk.draftChange(open, { text: "50", ref: "51" }).kind, "invalid");
+  assert.equal(bulk.draftChange(open, { text: "50", ref: "-1" }).invalidField, "ref");
+  assert.equal(bulk.draftChange(open, { text: "0", ref: "5" }).kind, "invalid");
+  const prepared = bulk.preparePriceChanges([change], {
+    account: SELLER,
+    operators: new Map([[bulk.tokenKey(TOKEN), true]]),
+  });
+  assert.deepEqual(prepared.batches[0].calls.map((call) => call.kind), ["list"]);
+  const data = prepared.batches[0].calls[0].data;
+  assert.equal(data, bulk.encodeList({
+    seller: SELLER,
+    collection: PIX,
+    tokenId: TOKEN,
+    isLsp8: true,
+    token: bulk.ZERO_ADDRESS,
+    isTokenLsp7: false,
+    price: 50n * 10n ** 18n,
+    referralBps: 300n,
+  }));
+  assert.equal(data.slice(-64), (300n).toString(16).padStart(64, "0"));
+  assert.equal(data.slice(0, 10), bulk.SEL.list);
+});
+
 test("wallet sort puts 7M ahead of 4M, 2M, and 1M", () => {
   const items = [
     { tokenId: id(1), liveIters: 1_000_000 },
