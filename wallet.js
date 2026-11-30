@@ -26,6 +26,8 @@
     status: document.getElementById("pix-status"),
     reset: document.getElementById("pix-reset"),
     apply: document.getElementById("pix-apply"),
+    refDefault: document.getElementById("pix-ref-default"),
+    refApply: document.getElementById("pix-ref-apply"),
   };
 
   const state = {
@@ -42,6 +44,7 @@
     statusError: false,
     statusHref: "",
     preview: false,
+    defaultRef: "0",
   };
 
   let generation = 0;
@@ -131,8 +134,42 @@
     return state.edits.get(keyOf(item.tokenId)) || null;
   }
 
+  function originalPrice(item) {
+    if (item.listing && item.listing.price != null) {
+      try { return bulk.formatLyxAmount(item.listing.price); } catch { return ""; }
+    }
+    return "";
+  }
+
+  function refBaseline(item) {
+    if (item.listing && item.listing.referralBps != null) {
+      try { return bulk.formatRefPercent(item.listing.referralBps); } catch { return "0"; }
+    }
+    if (item.listing) return "0";
+    return state.defaultRef;
+  }
+
+  function refValue(item) {
+    const edit = editFor(item);
+    if (edit && edit.refTouched && !edit.delist) return edit.ref;
+    return refBaseline(item);
+  }
+
+  function sameRef(item, ref) {
+    const parsed = bulk.parseRefPercent(ref);
+    const base = bulk.parseRefPercent(refBaseline(item));
+    if (parsed.error || base.error) return String(ref == null ? "" : ref).trim() === String(refBaseline(item)).trim();
+    return parsed.bps === base.bps;
+  }
+
   function changeFor(item) {
-    return bulk.draftChange(item, editFor(item));
+    const edit = editFor(item);
+    if (!edit) return null;
+    if (edit.delist) return bulk.draftChange(item, edit);
+    if (!item.listing && !edit.refTouched) {
+      return bulk.draftChange(item, { ...edit, ref: state.defaultRef });
+    }
+    return bulk.draftChange(item, edit);
   }
 
   function collectChanges() {
@@ -151,10 +188,7 @@
   function inputValue(item) {
     const edit = editFor(item);
     if (edit) return edit.delist ? "" : edit.text;
-    if (item.listing && item.listing.price != null) {
-      try { return bulk.formatLyxAmount(item.listing.price); } catch { return ""; }
-    }
-    return "";
+    return originalPrice(item);
   }
 
   function setConnected(on) {
@@ -222,14 +256,27 @@
         els.status.append(link);
       }
     } else if (info.invalid) {
-      els.status.textContent = info.invalid === 1
-        ? "Enter a LYX price before applying."
-        : "Enter a LYX price on each highlighted piece.";
+      const bad = collectChanges().filter((change) => change.kind === "invalid");
+      const refBad = bad.filter((change) => change.invalidField === "ref" || change.invalidField === "both").length;
+      const priceBad = bad.length - bad.filter((change) => change.invalidField === "ref").length;
+      if (refBad && !priceBad) {
+        els.status.textContent = refBad === 1
+          ? "Enter a referral from 0 to 50%."
+          : "Enter a referral from 0 to 50% on each highlighted piece.";
+      } else if (refBad && priceBad) {
+        els.status.textContent = "Check the highlighted price and referral fields.";
+      } else {
+        els.status.textContent = info.invalid === 1
+          ? "Enter a LYX price before applying."
+          : "Enter a LYX price on each highlighted piece.";
+      }
     } else {
       els.status.textContent = "";
     }
     els.apply.disabled = state.busy || info.count === 0 || info.invalid > 0;
     els.reset.disabled = state.busy || (info.count === 0 && info.invalid === 0 && !state.status);
+    if (els.refDefault) els.refDefault.disabled = state.busy;
+    if (els.refApply) els.refApply.disabled = state.busy;
     document.body.classList.toggle("pix-busy", state.busy);
   }
 
@@ -258,8 +305,12 @@
     card.classList.toggle("is-pending", !!(change && change.kind !== "invalid"));
     const pending = card.querySelector(".pix-pending");
     if (pending) pending.textContent = change ? change.label : "";
-    const field = card.querySelector(".pix-field");
-    if (field) field.classList.toggle("is-invalid", !!(change && change.kind === "invalid"));
+    const field = card.querySelector(".pix-field:not(.pix-ref)");
+    const refField = card.querySelector(".pix-ref");
+    const invalid = !!(change && change.kind === "invalid");
+    const where = change && change.invalidField;
+    if (field) field.classList.toggle("is-invalid", invalid && where !== "ref");
+    if (refField) refField.classList.toggle("is-invalid", invalid && where !== "price");
     const slot = card.querySelector(".refined-slot");
     if (slot) {
       slot.replaceChildren();
@@ -355,6 +406,7 @@
     input.spellcheck = false;
     input.placeholder = "Price LYX";
     input.dataset.token = item.tokenId;
+    input.dataset.field = "price";
     input.value = inputValue(item);
     input.disabled = state.busy;
     const unit = document.createElement("span");
@@ -362,6 +414,29 @@
     unit.textContent = "LYX";
     field.append(sr, input, unit);
     row.append(field);
+
+    const refField = document.createElement("label");
+    refField.className = "pix-field pix-ref";
+    const refSr = document.createElement("span");
+    refSr.className = "sr";
+    refSr.textContent = `Referral percent for ${labelFor(item)}`;
+    const refTag = document.createElement("span");
+    refTag.className = "pix-ref-tag";
+    refTag.textContent = "Ref %";
+    const refInput = document.createElement("input");
+    refInput.type = "text";
+    refInput.inputMode = "decimal";
+    refInput.autocomplete = "off";
+    refInput.spellcheck = false;
+    refInput.placeholder = "0";
+    refInput.setAttribute("aria-label", `Ref % for ${labelFor(item)}`);
+    refInput.dataset.token = item.tokenId;
+    refInput.dataset.field = "ref";
+    refInput.value = refValue(item);
+    refInput.disabled = state.busy;
+    refField.append(refSr, refTag, refInput);
+    row.append(refField);
+
     if (item.listing) {
       const delist = document.createElement("button");
       delist.type = "button";
@@ -380,18 +455,12 @@
     article.append(cap);
 
     input.addEventListener("input", () => onPriceInput(item, input));
+    refInput.addEventListener("input", () => onRefInput(item, refInput));
     paintCard(article, item);
     return article;
   }
 
-  function onPriceInput(item, input) {
-    const text = input.value;
-    const original = item.listing ? (() => {
-      try { return bulk.formatLyxAmount(item.listing.price); } catch { return ""; }
-    })() : "";
-    const id = keyOf(item.tokenId);
-    if (text.trim() === original) state.edits.delete(id);
-    else state.edits.set(id, { text, delist: false });
+  function syncCard(input, item) {
     if (state.status && !state.busy) setStatus("");
     const card = input.closest(".pix-card");
     if (card) {
@@ -401,6 +470,31 @@
       if (button) button.textContent = change && change.kind === "cancel" ? "Undo" : "Delist";
     }
     renderBar();
+  }
+
+  function onPriceInput(item, input) {
+    const text = input.value;
+    const id = keyOf(item.tokenId);
+    const existing = state.edits.get(id);
+    const refTouched = !!(existing && existing.refTouched && !existing.delist);
+    const ref = refTouched ? existing.ref : undefined;
+    const samePrice = text.trim() === originalPrice(item);
+    const refOk = !refTouched || sameRef(item, ref);
+    if (samePrice && refOk) state.edits.delete(id);
+    else state.edits.set(id, { text, delist: false, refTouched, ref });
+    syncCard(input, item);
+  }
+
+  function onRefInput(item, input) {
+    const ref = input.value;
+    const id = keyOf(item.tokenId);
+    const existing = state.edits.get(id);
+    const text = existing && !existing.delist ? existing.text : originalPrice(item);
+    const samePrice = text.trim() === originalPrice(item);
+    const parsed = bulk.parseRefPercent(ref);
+    if (samePrice && !parsed.error && sameRef(item, ref)) state.edits.delete(id);
+    else state.edits.set(id, { text, ref, delist: false, refTouched: true });
+    syncCard(input, item);
   }
 
   function toggleDelist(item) {
@@ -415,6 +509,7 @@
   function renderGrid() {
     const active = document.activeElement;
     const focusId = active && active.dataset ? active.dataset.token || "" : "";
+    const focusField = active && active.dataset && active.dataset.field ? active.dataset.field : "";
     const caret = active && typeof active.selectionStart === "number" ? active.selectionStart : null;
     const filtered = visibleItems();
     const slice = filtered.slice(0, state.shown);
@@ -428,7 +523,9 @@
     els.more.hidden = left <= 0;
     if (left > 0) els.more.textContent = `Load more (${en.format(left)} left)`;
     if (focusId) {
-      const match = [...els.grid.querySelectorAll("input[data-token]")].find((input) => input.dataset.token === focusId);
+      const match = [...els.grid.querySelectorAll("input[data-token]")].find((input) => {
+        return input.dataset.token === focusId && (input.dataset.field || "price") === (focusField || "price");
+      });
       if (match) {
         match.focus();
         if (caret != null) {
@@ -503,8 +600,9 @@
       const id = keyOf(item.tokenId);
       const next = listingFromFeed(feed, item.tokenId, account);
       const overlay = state.overlays.get(id);
+      const prevBps = item.listing && item.listing.referralBps != null ? item.listing.referralBps : null;
       if (!overlay) {
-        item.listing = next;
+        item.listing = keepReferral(next, prevBps);
         continue;
       }
       if (overlay.kind === "cancel") {
@@ -515,12 +613,18 @@
       if (next) {
         try {
           if (BigInt(next.price) === overlay.wei) {
-            state.overlays.delete(id);
-            item.listing = next;
+            const overlayBps = overlay.referralBps == null ? null : BigInt(overlay.referralBps);
+            const feedBps = next.referralBps == null ? null : BigInt(next.referralBps);
+            if (feedBps != null && overlayBps != null && feedBps === overlayBps) state.overlays.delete(id);
+            const kept = overlayBps != null ? overlay.referralBps : prevBps;
+            item.listing = keepReferral(next, kept);
             continue;
           }
         } catch {}
       }
+      const keptBps = overlay.referralBps == null
+        ? ((next && next.referralBps != null) ? next.referralBps : prevBps)
+        : overlay.referralBps;
       item.listing = {
         listingId: (next && next.listingId) || overlay.listingId || "",
         price: overlay.wei.toString(),
@@ -528,9 +632,57 @@
         symbol: "LYX",
         url: (next && next.url) || "",
         seller: account,
-        referralBps: overlay.referralBps == null ? (next && next.referralBps) : overlay.referralBps,
+        referralBps: keptBps,
+        referralKnown: keptBps != null,
       };
     }
+  }
+
+  function keepReferral(next, prevBps) {
+    if (!next) return null;
+    if (next.referralBps != null) return next;
+    if (prevBps == null) return next;
+    return { ...next, referralBps: prevBps, referralKnown: true };
+  }
+
+  async function hydrateReferrals(gen) {
+    const ids = [];
+    for (const item of state.items) {
+      if (item.listing && item.listing.listingId != null && item.listing.listingId !== "") {
+        ids.push(item.listing.listingId);
+      }
+    }
+    if (!ids.length || !chain.readHupListings) return;
+    let map;
+    try { map = await chain.readHupListings(ids); } catch { return; }
+    if (gen !== generation) return;
+    let changed = false;
+    for (const item of state.items) {
+      if (!item.listing || item.listing.listingId == null || item.listing.listingId === "") continue;
+      let key = "";
+      try { key = BigInt(item.listing.listingId).toString(); } catch { continue; }
+      const row = map.get(key);
+      if (!row) continue;
+      const id = keyOf(item.tokenId);
+      const overlay = state.overlays.get(id);
+      if (overlay && overlay.kind !== "cancel" && overlay.referralBps != null) {
+        try {
+          const sameBps = BigInt(overlay.referralBps) === row.referralBps;
+          const samePrice = overlay.wei != null && row.price === BigInt(overlay.wei);
+          if (sameBps && samePrice) state.overlays.delete(id);
+          else continue;
+        } catch {
+          continue;
+        }
+      }
+      const prev = item.listing.referralBps == null ? null : (() => {
+        try { return BigInt(item.listing.referralBps); } catch { return null; }
+      })();
+      if (prev !== row.referralBps) changed = true;
+      item.listing.referralBps = row.referralBps;
+      item.listing.referralKnown = true;
+    }
+    if (changed && gen === generation) scheduleRender();
   }
 
   async function loadMedia(gen) {
@@ -666,6 +818,7 @@
     }
     scheduleRender();
     loadMedia(gen);
+    hydrateReferrals(gen);
   }
 
   async function applyChanges() {
@@ -690,7 +843,13 @@
           if (row.token.toLowerCase() !== bulk.ZERO_ADDRESS) {
             throw new Error("A listing is not priced in LYX.");
           }
-          if (change.kind === "update") change.referralBps = row.referralBps;
+          if (change.kind === "update" && !change.referralChanged) change.referralBps = row.referralBps;
+          if (change.kind === "update" && change.referralChanged) {
+            const bps = BigInt(change.referralBps);
+            if (bps < 0n || bps > BigInt(bulk.MAX_REFERRAL_BPS)) {
+              throw new Error("Enter a referral from 0 to 50%.");
+            }
+          }
         }
       }
       const lists = changes.filter((change) => change.kind === "list");
@@ -720,6 +879,7 @@
           }
         }
         await refreshFeed(account);
+        await hydrateReferrals(generation);
       }
       setStatus(result.message || "", {
         error: !!result.error && !result.cancelled,
@@ -748,6 +908,58 @@
     scheduleRender();
   }
 
+  async function applyDefaultRef() {
+    if (state.busy) return;
+    const gen = generation;
+    const parsed = bulk.parseRefPercent(state.defaultRef);
+    if (parsed.error) {
+      if (els.refDefault) els.refDefault.classList.add("is-invalid");
+      setStatus(parsed.error, { error: true });
+      renderBar();
+      return;
+    }
+    const text = bulk.formatRefPercent(parsed.bps);
+    state.defaultRef = text;
+    if (els.refDefault) {
+      els.refDefault.value = text;
+      els.refDefault.classList.remove("is-invalid");
+    }
+    const unknown = state.items.some((item) => item.listing && item.listing.referralBps == null);
+    if (unknown && !state.preview) {
+      setStatus("Reading referrals…");
+      renderBar();
+      await hydrateReferrals(gen);
+      if (gen !== generation || state.busy) return;
+    }
+    let skipped = 0;
+    for (const item of state.items) {
+      const id = keyOf(item.tokenId);
+      const existing = state.edits.get(id);
+      if (existing && existing.delist) continue;
+      if (!item.listing) {
+        if (existing && existing.refTouched) {
+          if (String(existing.text || "").trim() === "") state.edits.delete(id);
+          else state.edits.set(id, { text: existing.text, delist: false, refTouched: false });
+        }
+        continue;
+      }
+      if (item.listing.referralBps == null) {
+        skipped += 1;
+        continue;
+      }
+      const priceText = existing && !existing.delist ? existing.text : originalPrice(item);
+      const known = bulk.formatRefPercent(item.listing.referralBps);
+      if (priceText.trim() === originalPrice(item) && text === known) {
+        state.edits.delete(id);
+        continue;
+      }
+      state.edits.set(id, { text: priceText, ref: text, delist: false, refTouched: true });
+    }
+    if (skipped) setStatus("Referral is still unknown on some listings.");
+    else if (state.status && !state.busy) setStatus("");
+    scheduleRender();
+  }
+
   function showPreview() {
     state.preview = true;
     state.account = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
@@ -755,12 +967,14 @@
     state.overlays = new Map();
     state.items = [];
     state.byId = new Map();
+    state.defaultRef = "0";
+    if (els.refDefault) els.refDefault.value = "0";
     const samples = [
-      { n: 1, iters: 7000000, price: "75", id: 11, color: "#B3A07A" },
-      { n: 2, iters: 4000000, price: "75", id: 12, color: "#6B5A7A", edit: "90" },
-      { n: 3, iters: 4000000, price: "40", id: 13, color: "#8d7aa0", edit: "55" },
-      { n: 4, iters: 2000000, price: "", id: 14, color: "#4A6678", edit: "50" },
-      { n: 5, iters: 1000000, price: "30", id: 15, color: "#5F7556" },
+      { n: 1, iters: 7000000, price: "75", id: 11, color: "#B3A07A", bps: 500 },
+      { n: 2, iters: 4000000, price: "75", id: 12, color: "#6B5A7A", bps: 300, edit: "90" },
+      { n: 3, iters: 4000000, price: "40", id: 13, color: "#8d7aa0", bps: 300, ref: "5" },
+      { n: 4, iters: 2000000, price: "", id: 14, color: "#4A6678", edit: "50", ref: "3" },
+      { n: 5, iters: 1000000, price: "30", id: 15, color: "#5F7556", bps: 0 },
       { n: 6, iters: 0, price: "", id: 16, color: "#696F6A" },
     ];
     for (const sample of samples) {
@@ -781,10 +995,18 @@
           symbol: "LYX",
           url: `https://hup.social/nfts/42/${sample.id}`,
           seller: state.account,
-          referralBps: 0n,
+          referralBps: BigInt(sample.bps || 0),
+          referralKnown: true,
         } : null,
       };
-      if (sample.edit) state.edits.set(keyOf(tokenId), { text: sample.edit, delist: false });
+      if (sample.edit || sample.ref) {
+        state.edits.set(keyOf(tokenId), {
+          text: sample.edit || sample.price || "",
+          ref: sample.ref,
+          delist: false,
+          refTouched: sample.ref != null,
+        });
+      }
       state.items.push(item);
       state.byId.set(keyOf(tokenId), item);
     }
@@ -821,6 +1043,16 @@
     });
     els.reset.addEventListener("click", resetEdits);
     els.apply.addEventListener("click", () => { applyChanges(); });
+    if (els.refDefault) {
+      els.refDefault.addEventListener("input", () => {
+        state.defaultRef = els.refDefault.value;
+        const parsed = bulk.parseRefPercent(state.defaultRef);
+        els.refDefault.classList.toggle("is-invalid", !!parsed.error);
+        if (state.status && !state.busy) setStatus("");
+        scheduleRender();
+      });
+    }
+    if (els.refApply) els.refApply.addEventListener("click", () => { applyDefaultRef(); });
     window.addEventListener("resize", () => {
       if (!els.bar.hidden) syncBar(true);
     });
