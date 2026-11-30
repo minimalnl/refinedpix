@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listed · RefinedPix</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23b8a472'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://hup.refinedpix.com" crossorigin>
+  <link rel="preconnect" href="https://media.refinedpix.com" crossorigin>
+  <link rel="preconnect" href="https://rpc.mainnet.lukso.network" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+</head>
+<body class="listed-page">
+  <header class="site">
+    <div class="bar">
+      <h1>Listed</h1>
+      <div class="bar-end">
+        <a class="back" href="index.html">Schatkamer</a>
+        <a class="back" href="wallet.html">My Pix</a>
+        <a class="back" href="listed.html" aria-current="page">Listed</a>
+        <div class="wallet" id="wallet">
+          <button type="button" class="wallet-btn" id="wallet-btn">Connect wallet</button>
+          <span class="wallet-gs" id="wallet-gs" hidden></span>
+          <div class="wallet-menu" id="wallet-menu" hidden>
+            <button type="button" data-wallet-act="switch">Switch wallet</button>
+            <button type="button" data-wallet-act="disconnect">Disconnect</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="summary" id="summary">Loading listings…</p>
+  </header>
+
+  <section class="controls" aria-label="Filters">
+    <div class="group" id="filters" role="group" aria-label="Seller">
+      <button type="button" data-filter="all" class="on">All</button>
+      <button type="button" data-filter="mark">Mark</button>
+      <button type="button" data-filter="mine" hidden>Mine</button>
+    </div>
+    <label class="sort">
+      <span class="sr">Sort</span>
+      <select id="sort">
+        <option value="price-asc">Price low → high</option>
+        <option value="price-desc">Price high → low</option>
+        <option value="newest">Newest</option>
+      </select>
+    </label>
+  </section>
+
+  <main>
+    <p class="note" id="note" hidden></p>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>No listings in this view.</p>
+    <div class="more-wrap">
+      <button type="button" class="more" id="retry" hidden>Try again</button>
+    </div>
+  </main>
+
+  <div class="theme-switch">
+    <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themeMenu" aria-label="Theme">
+      <span class="theme-swatch" aria-hidden="true"></span>
+    </button>
+    <div id="themeMenu" class="theme-menu" hidden>
+      <button type="button" data-theme="zwart" aria-label="Black theme" class="active">Black</button>
+      <button type="button" data-theme="wit" aria-label="White theme">White</button>
+      <button type="button" data-theme="kunstobject" aria-label="Art theme">Art</button>
+    </div>
+  </div>
+
+  <script src="bulk.js"></script>
+  <script src="chain.js"></script>
+  <script src="listed.js"></script>
+</body>
+</html>
