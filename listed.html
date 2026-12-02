@@ -16,8 +16,9 @@
     <div class="bar">
       <h1>Listed</h1>
       <div class="bar-end">
-        <a class="back" href="index.html">Schatkamer</a>
-        <a class="back" href="wallet.html">My Pix</a>
+        <a class="back" href="index.html">RefinedPix</a>
+        <a class="back" id="schatkamer-link" href="schatkamer.html" hidden>Schatkamer</a>
+        <a class="back my-pix" id="my-pix" href="wallet.html" hidden>My Pix</a>
         <a class="back" href="listed.html" aria-current="page">Listed</a>
         <div class="wallet" id="wallet">
           <button type="button" class="wallet-btn" id="wallet-btn">Connect wallet</button>
@@ -34,8 +35,8 @@
 
   <section class="controls" aria-label="Filters">
     <div class="group" id="filters" role="group" aria-label="Seller">
-      <button type="button" data-filter="all" class="on">All</button>
-      <button type="button" data-filter="mark">Mark</button>
+      <button type="button" data-filter="all">All</button>
+      <button type="button" data-filter="mark" class="on">Mark</button>
       <button type="button" data-filter="mine" hidden>Mine</button>
     </div>
     <label class="sort">
@@ -53,6 +54,7 @@
     <div class="grid" id="grid"></div>
     <p class="empty" id="empty" hidden>No listings in this view.</p>
     <div class="more-wrap">
+      <button type="button" class="more" id="more" hidden>Load more</button>
       <button type="button" class="more" id="retry" hidden>Try again</button>
     </div>
   </main>

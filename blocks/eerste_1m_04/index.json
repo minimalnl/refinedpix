@@ -1,0 +1,7518 @@
+{
+  "id": "eerste_1m_04",
+  "title": "Eerste 1M — deel 4",
+  "count": 500,
+  "counts": {
+    "free": 500,
+    "mark": 0,
+    "other": 0
+  },
+  "updatedAt": "2026-12-01T16:00:49+01:00",
+  "sources": [
+    "blok00_eerste_miljoen_003_1720seeds"
+  ],
+  "page": 4,
+  "pageSize": 500,
+  "items": [
+    {
+      "seed": "453758",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3252,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/453758_1m.webp",
+        "2m": "img/453758_2m.webp",
+        "5m": "img/453758_5m.webp",
+        "10m": "img/453758_10m.webp"
+      }
+    },
+    {
+      "seed": "640774",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3399,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/640774_1m.webp",
+        "2m": "img/640774_2m.webp",
+        "5m": "img/640774_5m.webp",
+        "10m": "img/640774_10m.webp"
+      }
+    },
+    {
+      "seed": "771374",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3285,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/771374_1m.webp",
+        "2m": "img/771374_2m.webp",
+        "5m": "img/771374_5m.webp",
+        "10m": "img/771374_10m.webp"
+      }
+    },
+    {
+      "seed": "677879",
+      "coverage": 98.73,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3673,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/677879_1m.webp",
+        "2m": "img/677879_2m.webp",
+        "5m": "img/677879_5m.webp",
+        "10m": "img/677879_10m.webp"
+      }
+    },
+    {
+      "seed": "821175",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4493,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/821175_1m.webp",
+        "2m": "img/821175_2m.webp",
+        "5m": "img/821175_5m.webp",
+        "10m": "img/821175_10m.webp"
+      }
+    },
+    {
+      "seed": "969382",
+      "coverage": 99.93,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3366,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/969382_1m.webp",
+        "2m": "img/969382_2m.webp",
+        "5m": "img/969382_5m.webp",
+        "10m": "img/969382_10m.webp"
+      }
+    },
+    {
+      "seed": "929047",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4804,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/929047_1m.webp",
+        "2m": "img/929047_2m.webp",
+        "5m": "img/929047_5m.webp",
+        "10m": "img/929047_10m.webp"
+      }
+    },
+    {
+      "seed": "633307",
+      "coverage": 90.53,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4462,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/633307_1m.webp",
+        "2m": "img/633307_2m.webp",
+        "5m": "img/633307_5m.webp",
+        "10m": "img/633307_10m.webp"
+      }
+    },
+    {
+      "seed": "681799",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4787,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/681799_1m.webp",
+        "2m": "img/681799_2m.webp",
+        "5m": "img/681799_5m.webp",
+        "10m": "img/681799_10m.webp"
+      }
+    },
+    {
+      "seed": "711938",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3423,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/711938_1m.webp",
+        "2m": "img/711938_2m.webp",
+        "5m": "img/711938_5m.webp",
+        "10m": "img/711938_10m.webp"
+      }
+    },
+    {
+      "seed": "523799",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3082,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/523799_1m.webp",
+        "2m": "img/523799_2m.webp",
+        "5m": "img/523799_5m.webp",
+        "10m": "img/523799_10m.webp"
+      }
+    },
+    {
+      "seed": "652284",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4783,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/652284_1m.webp",
+        "2m": "img/652284_2m.webp",
+        "5m": "img/652284_5m.webp",
+        "10m": "img/652284_10m.webp"
+      }
+    },
+    {
+      "seed": "790401",
+      "coverage": 97.19,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4552,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/790401_1m.webp",
+        "2m": "img/790401_2m.webp",
+        "5m": "img/790401_5m.webp",
+        "10m": "img/790401_10m.webp"
+      }
+    },
+    {
+      "seed": "955607",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3348,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/955607_1m.webp",
+        "2m": "img/955607_2m.webp",
+        "5m": "img/955607_5m.webp",
+        "10m": "img/955607_10m.webp"
+      }
+    },
+    {
+      "seed": "717365",
+      "coverage": 99.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3667,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/717365_1m.webp",
+        "2m": "img/717365_2m.webp",
+        "5m": "img/717365_5m.webp",
+        "10m": "img/717365_10m.webp"
+      }
+    },
+    {
+      "seed": "927014",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4434,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/927014_1m.webp",
+        "2m": "img/927014_2m.webp",
+        "5m": "img/927014_5m.webp",
+        "10m": "img/927014_10m.webp"
+      }
+    },
+    {
+      "seed": "439276",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4769,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/439276_1m.webp",
+        "2m": "img/439276_2m.webp",
+        "5m": "img/439276_5m.webp",
+        "10m": "img/439276_10m.webp"
+      }
+    },
+    {
+      "seed": "939221",
+      "coverage": 94.56,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4423,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/939221_1m.webp",
+        "2m": "img/939221_2m.webp",
+        "5m": "img/939221_5m.webp",
+        "10m": "img/939221_10m.webp"
+      }
+    },
+    {
+      "seed": "570723",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4785,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/570723_1m.webp",
+        "2m": "img/570723_2m.webp",
+        "5m": "img/570723_5m.webp",
+        "10m": "img/570723_10m.webp"
+      }
+    },
+    {
+      "seed": "699963",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4786,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/699963_1m.webp",
+        "2m": "img/699963_2m.webp",
+        "5m": "img/699963_5m.webp",
+        "10m": "img/699963_10m.webp"
+      }
+    },
+    {
+      "seed": "517439",
+      "coverage": 99.93,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3278,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/517439_1m.webp",
+        "2m": "img/517439_2m.webp",
+        "5m": "img/517439_5m.webp",
+        "10m": "img/517439_10m.webp"
+      }
+    },
+    {
+      "seed": "393869",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3286,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/393869_1m.webp",
+        "2m": "img/393869_2m.webp",
+        "5m": "img/393869_5m.webp",
+        "10m": "img/393869_10m.webp"
+      }
+    },
+    {
+      "seed": "525990",
+      "coverage": 96.58,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4428,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/525990_1m.webp",
+        "2m": "img/525990_2m.webp",
+        "5m": "img/525990_5m.webp",
+        "10m": "img/525990_10m.webp"
+      }
+    },
+    {
+      "seed": "750392",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3403,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/750392_1m.webp",
+        "2m": "img/750392_2m.webp",
+        "5m": "img/750392_5m.webp",
+        "10m": "img/750392_10m.webp"
+      }
+    },
+    {
+      "seed": "571281",
+      "coverage": 97.14,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4376,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/571281_1m.webp",
+        "2m": "img/571281_2m.webp",
+        "5m": "img/571281_5m.webp",
+        "10m": "img/571281_10m.webp"
+      }
+    },
+    {
+      "seed": "814973",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4789,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/814973_1m.webp",
+        "2m": "img/814973_2m.webp",
+        "5m": "img/814973_5m.webp",
+        "10m": "img/814973_10m.webp"
+      }
+    },
+    {
+      "seed": "780617",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4457,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/780617_1m.webp",
+        "2m": "img/780617_2m.webp",
+        "5m": "img/780617_5m.webp",
+        "10m": "img/780617_10m.webp"
+      }
+    },
+    {
+      "seed": "417497",
+      "coverage": 91.09,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4371,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/417497_1m.webp",
+        "2m": "img/417497_2m.webp",
+        "5m": "img/417497_5m.webp",
+        "10m": "img/417497_10m.webp"
+      }
+    },
+    {
+      "seed": "788507",
+      "coverage": 91.41,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3640,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/788507_1m.webp",
+        "2m": "img/788507_2m.webp",
+        "5m": "img/788507_5m.webp",
+        "10m": "img/788507_10m.webp"
+      }
+    },
+    {
+      "seed": "900832",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3227,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/900832_1m.webp",
+        "2m": "img/900832_2m.webp",
+        "5m": "img/900832_5m.webp",
+        "10m": "img/900832_10m.webp"
+      }
+    },
+    {
+      "seed": "965975",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3483,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/965975_1m.webp",
+        "2m": "img/965975_2m.webp",
+        "5m": "img/965975_5m.webp",
+        "10m": "img/965975_10m.webp"
+      }
+    },
+    {
+      "seed": "974599",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4505,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/974599_1m.webp",
+        "2m": "img/974599_2m.webp",
+        "5m": "img/974599_5m.webp",
+        "10m": "img/974599_10m.webp"
+      }
+    },
+    {
+      "seed": "753280",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3646,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/753280_1m.webp",
+        "2m": "img/753280_2m.webp",
+        "5m": "img/753280_5m.webp",
+        "10m": "img/753280_10m.webp"
+      }
+    },
+    {
+      "seed": "773670",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4423,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/773670_1m.webp",
+        "2m": "img/773670_2m.webp",
+        "5m": "img/773670_5m.webp",
+        "10m": "img/773670_10m.webp"
+      }
+    },
+    {
+      "seed": "468043",
+      "coverage": 98.97,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4526,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/468043_1m.webp",
+        "2m": "img/468043_2m.webp",
+        "5m": "img/468043_5m.webp",
+        "10m": "img/468043_10m.webp"
+      }
+    },
+    {
+      "seed": "840539",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3647,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/840539_1m.webp",
+        "2m": "img/840539_2m.webp",
+        "5m": "img/840539_5m.webp",
+        "10m": "img/840539_10m.webp"
+      }
+    },
+    {
+      "seed": "693694",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3296,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/693694_1m.webp",
+        "2m": "img/693694_2m.webp",
+        "5m": "img/693694_5m.webp",
+        "10m": "img/693694_10m.webp"
+      }
+    },
+    {
+      "seed": "755051",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4443,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/755051_1m.webp",
+        "2m": "img/755051_2m.webp",
+        "5m": "img/755051_5m.webp",
+        "10m": "img/755051_10m.webp"
+      }
+    },
+    {
+      "seed": "651529",
+      "coverage": 99.44,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3436,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/651529_1m.webp",
+        "2m": "img/651529_2m.webp",
+        "5m": "img/651529_5m.webp",
+        "10m": "img/651529_10m.webp"
+      }
+    },
+    {
+      "seed": "901390",
+      "coverage": 97.27,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4458,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/901390_1m.webp",
+        "2m": "img/901390_2m.webp",
+        "5m": "img/901390_5m.webp",
+        "10m": "img/901390_10m.webp"
+      }
+    },
+    {
+      "seed": "689411",
+      "coverage": 94.17,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3774,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/689411_1m.webp",
+        "2m": "img/689411_2m.webp",
+        "5m": "img/689411_5m.webp",
+        "10m": "img/689411_10m.webp"
+      }
+    },
+    {
+      "seed": "625760",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3511,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/625760_1m.webp",
+        "2m": "img/625760_2m.webp",
+        "5m": "img/625760_5m.webp",
+        "10m": "img/625760_10m.webp"
+      }
+    },
+    {
+      "seed": "498775",
+      "coverage": 99.17,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4590,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/498775_1m.webp",
+        "2m": "img/498775_2m.webp",
+        "5m": "img/498775_5m.webp",
+        "10m": "img/498775_10m.webp"
+      }
+    },
+    {
+      "seed": "786482",
+      "coverage": 96.48,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4412,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/786482_1m.webp",
+        "2m": "img/786482_2m.webp",
+        "5m": "img/786482_5m.webp",
+        "10m": "img/786482_10m.webp"
+      }
+    },
+    {
+      "seed": "760582",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4818,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/760582_1m.webp",
+        "2m": "img/760582_2m.webp",
+        "5m": "img/760582_5m.webp",
+        "10m": "img/760582_10m.webp"
+      }
+    },
+    {
+      "seed": "918408",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3566,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/918408_1m.webp",
+        "2m": "img/918408_2m.webp",
+        "5m": "img/918408_5m.webp",
+        "10m": "img/918408_10m.webp"
+      }
+    },
+    {
+      "seed": "954090",
+      "coverage": 90.53,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4480,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/954090_1m.webp",
+        "2m": "img/954090_2m.webp",
+        "5m": "img/954090_5m.webp",
+        "10m": "img/954090_10m.webp"
+      }
+    },
+    {
+      "seed": "811264",
+      "coverage": 99.56,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4360,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/811264_1m.webp",
+        "2m": "img/811264_2m.webp",
+        "5m": "img/811264_5m.webp",
+        "10m": "img/811264_10m.webp"
+      }
+    },
+    {
+      "seed": "910970",
+      "coverage": 96,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4009,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/910970_1m.webp",
+        "2m": "img/910970_2m.webp",
+        "5m": "img/910970_5m.webp",
+        "10m": "img/910970_10m.webp"
+      }
+    },
+    {
+      "seed": "842891",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4790,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/842891_1m.webp",
+        "2m": "img/842891_2m.webp",
+        "5m": "img/842891_5m.webp",
+        "10m": "img/842891_10m.webp"
+      }
+    },
+    {
+      "seed": "512151",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3803,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/512151_1m.webp",
+        "2m": "img/512151_2m.webp",
+        "5m": "img/512151_5m.webp",
+        "10m": "img/512151_10m.webp"
+      }
+    },
+    {
+      "seed": "652371",
+      "coverage": 95,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4481,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/652371_1m.webp",
+        "2m": "img/652371_2m.webp",
+        "5m": "img/652371_5m.webp",
+        "10m": "img/652371_10m.webp"
+      }
+    },
+    {
+      "seed": "836012",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3712,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/836012_1m.webp",
+        "2m": "img/836012_2m.webp",
+        "5m": "img/836012_5m.webp",
+        "10m": "img/836012_10m.webp"
+      }
+    },
+    {
+      "seed": "821584",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3524,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/821584_1m.webp",
+        "2m": "img/821584_2m.webp",
+        "5m": "img/821584_5m.webp",
+        "10m": "img/821584_10m.webp"
+      }
+    },
+    {
+      "seed": "873923",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3696,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/873923_1m.webp",
+        "2m": "img/873923_2m.webp",
+        "5m": "img/873923_5m.webp",
+        "10m": "img/873923_10m.webp"
+      }
+    },
+    {
+      "seed": "692997",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3700,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/692997_1m.webp",
+        "2m": "img/692997_2m.webp",
+        "5m": "img/692997_5m.webp",
+        "10m": "img/692997_10m.webp"
+      }
+    },
+    {
+      "seed": "483522",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3353,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/483522_1m.webp",
+        "2m": "img/483522_2m.webp",
+        "5m": "img/483522_5m.webp",
+        "10m": "img/483522_10m.webp"
+      }
+    },
+    {
+      "seed": "588183",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4819,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/588183_1m.webp",
+        "2m": "img/588183_2m.webp",
+        "5m": "img/588183_5m.webp",
+        "10m": "img/588183_10m.webp"
+      }
+    },
+    {
+      "seed": "820720",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3686,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/820720_1m.webp",
+        "2m": "img/820720_2m.webp",
+        "5m": "img/820720_5m.webp",
+        "10m": "img/820720_10m.webp"
+      }
+    },
+    {
+      "seed": "885911",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3461,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/885911_1m.webp",
+        "2m": "img/885911_2m.webp",
+        "5m": "img/885911_5m.webp",
+        "10m": "img/885911_10m.webp"
+      }
+    },
+    {
+      "seed": "654091",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4455,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/654091_1m.webp",
+        "2m": "img/654091_2m.webp",
+        "5m": "img/654091_5m.webp",
+        "10m": "img/654091_10m.webp"
+      }
+    },
+    {
+      "seed": "391590",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3608,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/391590_1m.webp",
+        "2m": "img/391590_2m.webp",
+        "5m": "img/391590_5m.webp",
+        "10m": "img/391590_10m.webp"
+      }
+    },
+    {
+      "seed": "955412",
+      "coverage": 99.85,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3826,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/955412_1m.webp",
+        "2m": "img/955412_2m.webp",
+        "5m": "img/955412_5m.webp",
+        "10m": "img/955412_10m.webp"
+      }
+    },
+    {
+      "seed": "400706",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3343,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/400706_1m.webp",
+        "2m": "img/400706_2m.webp",
+        "5m": "img/400706_5m.webp",
+        "10m": "img/400706_10m.webp"
+      }
+    },
+    {
+      "seed": "903297",
+      "coverage": 96.51,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4520,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/903297_1m.webp",
+        "2m": "img/903297_2m.webp",
+        "5m": "img/903297_5m.webp",
+        "10m": "img/903297_10m.webp"
+      }
+    },
+    {
+      "seed": "750858",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3324,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/750858_1m.webp",
+        "2m": "img/750858_2m.webp",
+        "5m": "img/750858_5m.webp",
+        "10m": "img/750858_10m.webp"
+      }
+    },
+    {
+      "seed": "731024",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4851,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/731024_1m.webp",
+        "2m": "img/731024_2m.webp",
+        "5m": "img/731024_5m.webp",
+        "10m": "img/731024_10m.webp"
+      }
+    },
+    {
+      "seed": "775625",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4534,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/775625_1m.webp",
+        "2m": "img/775625_2m.webp",
+        "5m": "img/775625_5m.webp",
+        "10m": "img/775625_10m.webp"
+      }
+    },
+    {
+      "seed": "712540",
+      "coverage": 99.15,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3830,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/712540_1m.webp",
+        "2m": "img/712540_2m.webp",
+        "5m": "img/712540_5m.webp",
+        "10m": "img/712540_10m.webp"
+      }
+    },
+    {
+      "seed": "828681",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3953,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/828681_1m.webp",
+        "2m": "img/828681_2m.webp",
+        "5m": "img/828681_5m.webp",
+        "10m": "img/828681_10m.webp"
+      }
+    },
+    {
+      "seed": "971363",
+      "coverage": 93.87,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3605,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/971363_1m.webp",
+        "2m": "img/971363_2m.webp",
+        "5m": "img/971363_5m.webp",
+        "10m": "img/971363_10m.webp"
+      }
+    },
+    {
+      "seed": "392555",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4599,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/392555_1m.webp",
+        "2m": "img/392555_2m.webp",
+        "5m": "img/392555_5m.webp",
+        "10m": "img/392555_10m.webp"
+      }
+    },
+    {
+      "seed": "589542",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3967,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/589542_1m.webp",
+        "2m": "img/589542_2m.webp",
+        "5m": "img/589542_5m.webp",
+        "10m": "img/589542_10m.webp"
+      }
+    },
+    {
+      "seed": "619135",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4798,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/619135_1m.webp",
+        "2m": "img/619135_2m.webp",
+        "5m": "img/619135_5m.webp",
+        "10m": "img/619135_10m.webp"
+      }
+    },
+    {
+      "seed": "740502",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3793,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/740502_1m.webp",
+        "2m": "img/740502_2m.webp",
+        "5m": "img/740502_5m.webp",
+        "10m": "img/740502_10m.webp"
+      }
+    },
+    {
+      "seed": "757294",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3275,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/757294_1m.webp",
+        "2m": "img/757294_2m.webp",
+        "5m": "img/757294_5m.webp",
+        "10m": "img/757294_10m.webp"
+      }
+    },
+    {
+      "seed": "859480",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4842,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/859480_1m.webp",
+        "2m": "img/859480_2m.webp",
+        "5m": "img/859480_5m.webp",
+        "10m": "img/859480_10m.webp"
+      }
+    },
+    {
+      "seed": "617850",
+      "coverage": 95.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4525,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/617850_1m.webp",
+        "2m": "img/617850_2m.webp",
+        "5m": "img/617850_5m.webp",
+        "10m": "img/617850_10m.webp"
+      }
+    },
+    {
+      "seed": "762431",
+      "coverage": 98.44,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3564,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/762431_1m.webp",
+        "2m": "img/762431_2m.webp",
+        "5m": "img/762431_5m.webp",
+        "10m": "img/762431_10m.webp"
+      }
+    },
+    {
+      "seed": "675572",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3656,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/675572_1m.webp",
+        "2m": "img/675572_2m.webp",
+        "5m": "img/675572_5m.webp",
+        "10m": "img/675572_10m.webp"
+      }
+    },
+    {
+      "seed": "403323",
+      "coverage": 98.73,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3355,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/403323_1m.webp",
+        "2m": "img/403323_2m.webp",
+        "5m": "img/403323_5m.webp",
+        "10m": "img/403323_10m.webp"
+      }
+    },
+    {
+      "seed": "476483",
+      "coverage": 98.24,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4433,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/476483_1m.webp",
+        "2m": "img/476483_2m.webp",
+        "5m": "img/476483_5m.webp",
+        "10m": "img/476483_10m.webp"
+      }
+    },
+    {
+      "seed": "824052",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3336,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/824052_1m.webp",
+        "2m": "img/824052_2m.webp",
+        "5m": "img/824052_5m.webp",
+        "10m": "img/824052_10m.webp"
+      }
+    },
+    {
+      "seed": "713622",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3430,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/713622_1m.webp",
+        "2m": "img/713622_2m.webp",
+        "5m": "img/713622_5m.webp",
+        "10m": "img/713622_10m.webp"
+      }
+    },
+    {
+      "seed": "796054",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3283,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/796054_1m.webp",
+        "2m": "img/796054_2m.webp",
+        "5m": "img/796054_5m.webp",
+        "10m": "img/796054_10m.webp"
+      }
+    },
+    {
+      "seed": "501437",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3290,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/501437_1m.webp",
+        "2m": "img/501437_2m.webp",
+        "5m": "img/501437_5m.webp",
+        "10m": "img/501437_10m.webp"
+      }
+    },
+    {
+      "seed": "582987",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4094,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/582987_1m.webp",
+        "2m": "img/582987_2m.webp",
+        "5m": "img/582987_5m.webp",
+        "10m": "img/582987_10m.webp"
+      }
+    },
+    {
+      "seed": "826215",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3253,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/826215_1m.webp",
+        "2m": "img/826215_2m.webp",
+        "5m": "img/826215_5m.webp",
+        "10m": "img/826215_10m.webp"
+      }
+    },
+    {
+      "seed": "729311",
+      "coverage": 97.71,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4426,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/729311_1m.webp",
+        "2m": "img/729311_2m.webp",
+        "5m": "img/729311_5m.webp",
+        "10m": "img/729311_10m.webp"
+      }
+    },
+    {
+      "seed": "413768",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3512,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/413768_1m.webp",
+        "2m": "img/413768_2m.webp",
+        "5m": "img/413768_5m.webp",
+        "10m": "img/413768_10m.webp"
+      }
+    },
+    {
+      "seed": "471830",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 4104,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/471830_1m.webp",
+        "2m": "img/471830_2m.webp",
+        "5m": "img/471830_5m.webp",
+        "10m": "img/471830_10m.webp"
+      }
+    },
+    {
+      "seed": "761008",
+      "coverage": 98.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3400,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/761008_1m.webp",
+        "2m": "img/761008_2m.webp",
+        "5m": "img/761008_5m.webp",
+        "10m": "img/761008_10m.webp"
+      }
+    },
+    {
+      "seed": "393042",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4881,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/393042_1m.webp",
+        "2m": "img/393042_2m.webp",
+        "5m": "img/393042_5m.webp",
+        "10m": "img/393042_10m.webp"
+      }
+    },
+    {
+      "seed": "431867",
+      "coverage": 96.17,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4566,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/431867_1m.webp",
+        "2m": "img/431867_2m.webp",
+        "5m": "img/431867_5m.webp",
+        "10m": "img/431867_10m.webp"
+      }
+    },
+    {
+      "seed": "644180",
+      "coverage": 99.8,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4232,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/644180_1m.webp",
+        "2m": "img/644180_2m.webp",
+        "5m": "img/644180_5m.webp",
+        "10m": "img/644180_10m.webp"
+      }
+    },
+    {
+      "seed": "704079",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3318,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/704079_1m.webp",
+        "2m": "img/704079_2m.webp",
+        "5m": "img/704079_5m.webp",
+        "10m": "img/704079_10m.webp"
+      }
+    },
+    {
+      "seed": "880722",
+      "coverage": 96.02,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4507,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/880722_1m.webp",
+        "2m": "img/880722_2m.webp",
+        "5m": "img/880722_5m.webp",
+        "10m": "img/880722_10m.webp"
+      }
+    },
+    {
+      "seed": "744435",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3300,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/744435_1m.webp",
+        "2m": "img/744435_2m.webp",
+        "5m": "img/744435_5m.webp",
+        "10m": "img/744435_10m.webp"
+      }
+    },
+    {
+      "seed": "961850",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4005,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/961850_1m.webp",
+        "2m": "img/961850_2m.webp",
+        "5m": "img/961850_5m.webp",
+        "10m": "img/961850_10m.webp"
+      }
+    },
+    {
+      "seed": "469198",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4087,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/469198_1m.webp",
+        "2m": "img/469198_2m.webp",
+        "5m": "img/469198_5m.webp",
+        "10m": "img/469198_10m.webp"
+      }
+    },
+    {
+      "seed": "954487",
+      "coverage": 97.92,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3558,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/954487_1m.webp",
+        "2m": "img/954487_2m.webp",
+        "5m": "img/954487_5m.webp",
+        "10m": "img/954487_10m.webp"
+      }
+    },
+    {
+      "seed": "771813",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4211,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/771813_1m.webp",
+        "2m": "img/771813_2m.webp",
+        "5m": "img/771813_5m.webp",
+        "10m": "img/771813_10m.webp"
+      }
+    },
+    {
+      "seed": "706762",
+      "coverage": 99.32,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3880,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/706762_1m.webp",
+        "2m": "img/706762_2m.webp",
+        "5m": "img/706762_5m.webp",
+        "10m": "img/706762_10m.webp"
+      }
+    },
+    {
+      "seed": "919344",
+      "coverage": 98.75,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4675,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/919344_1m.webp",
+        "2m": "img/919344_2m.webp",
+        "5m": "img/919344_5m.webp",
+        "10m": "img/919344_10m.webp"
+      }
+    },
+    {
+      "seed": "946246",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3300,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/946246_1m.webp",
+        "2m": "img/946246_2m.webp",
+        "5m": "img/946246_5m.webp",
+        "10m": "img/946246_10m.webp"
+      }
+    },
+    {
+      "seed": "967885",
+      "coverage": 96.04,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3310,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/967885_1m.webp",
+        "2m": "img/967885_2m.webp",
+        "5m": "img/967885_5m.webp",
+        "10m": "img/967885_10m.webp"
+      }
+    },
+    {
+      "seed": "829842",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4593,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/829842_1m.webp",
+        "2m": "img/829842_2m.webp",
+        "5m": "img/829842_5m.webp",
+        "10m": "img/829842_10m.webp"
+      }
+    },
+    {
+      "seed": "493509",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3204,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/493509_1m.webp",
+        "2m": "img/493509_2m.webp",
+        "5m": "img/493509_5m.webp",
+        "10m": "img/493509_10m.webp"
+      }
+    },
+    {
+      "seed": "828448",
+      "coverage": 93.04,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4543,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/828448_1m.webp",
+        "2m": "img/828448_2m.webp",
+        "5m": "img/828448_5m.webp",
+        "10m": "img/828448_10m.webp"
+      }
+    },
+    {
+      "seed": "897347",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4437,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/897347_1m.webp",
+        "2m": "img/897347_2m.webp",
+        "5m": "img/897347_5m.webp",
+        "10m": "img/897347_10m.webp"
+      }
+    },
+    {
+      "seed": "440380",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3423,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/440380_1m.webp",
+        "2m": "img/440380_2m.webp",
+        "5m": "img/440380_5m.webp",
+        "10m": "img/440380_10m.webp"
+      }
+    },
+    {
+      "seed": "828245",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3531,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/828245_1m.webp",
+        "2m": "img/828245_2m.webp",
+        "5m": "img/828245_5m.webp",
+        "10m": "img/828245_10m.webp"
+      }
+    },
+    {
+      "seed": "438986",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3383,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/438986_1m.webp",
+        "2m": "img/438986_2m.webp",
+        "5m": "img/438986_5m.webp",
+        "10m": "img/438986_10m.webp"
+      }
+    },
+    {
+      "seed": "631458",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3486,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/631458_1m.webp",
+        "2m": "img/631458_2m.webp",
+        "5m": "img/631458_5m.webp",
+        "10m": "img/631458_10m.webp"
+      }
+    },
+    {
+      "seed": "414439",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3544,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/414439_1m.webp",
+        "2m": "img/414439_2m.webp",
+        "5m": "img/414439_5m.webp",
+        "10m": "img/414439_10m.webp"
+      }
+    },
+    {
+      "seed": "910222",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3292,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/910222_1m.webp",
+        "2m": "img/910222_2m.webp",
+        "5m": "img/910222_5m.webp",
+        "10m": "img/910222_10m.webp"
+      }
+    },
+    {
+      "seed": "457172",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3316,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/457172_1m.webp",
+        "2m": "img/457172_2m.webp",
+        "5m": "img/457172_5m.webp",
+        "10m": "img/457172_10m.webp"
+      }
+    },
+    {
+      "seed": "767447",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4173,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/767447_1m.webp",
+        "2m": "img/767447_2m.webp",
+        "5m": "img/767447_5m.webp",
+        "10m": "img/767447_10m.webp"
+      }
+    },
+    {
+      "seed": "838093",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3615,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/838093_1m.webp",
+        "2m": "img/838093_2m.webp",
+        "5m": "img/838093_5m.webp",
+        "10m": "img/838093_10m.webp"
+      }
+    },
+    {
+      "seed": "439436",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3869,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/439436_1m.webp",
+        "2m": "img/439436_2m.webp",
+        "5m": "img/439436_5m.webp",
+        "10m": "img/439436_10m.webp"
+      }
+    },
+    {
+      "seed": "713745",
+      "coverage": 99.66,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3464,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/713745_1m.webp",
+        "2m": "img/713745_2m.webp",
+        "5m": "img/713745_5m.webp",
+        "10m": "img/713745_10m.webp"
+      }
+    },
+    {
+      "seed": "825547",
+      "coverage": 99.68,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3522,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/825547_1m.webp",
+        "2m": "img/825547_2m.webp",
+        "5m": "img/825547_5m.webp",
+        "10m": "img/825547_10m.webp"
+      }
+    },
+    {
+      "seed": "889176",
+      "coverage": 90.89,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3720,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/889176_1m.webp",
+        "2m": "img/889176_2m.webp",
+        "5m": "img/889176_5m.webp",
+        "10m": "img/889176_10m.webp"
+      }
+    },
+    {
+      "seed": "869771",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3335,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/869771_1m.webp",
+        "2m": "img/869771_2m.webp",
+        "5m": "img/869771_5m.webp",
+        "10m": "img/869771_10m.webp"
+      }
+    },
+    {
+      "seed": "467891",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4902,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/467891_1m.webp",
+        "2m": "img/467891_2m.webp",
+        "5m": "img/467891_5m.webp",
+        "10m": "img/467891_10m.webp"
+      }
+    },
+    {
+      "seed": "538145",
+      "coverage": 91.31,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4570,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/538145_1m.webp",
+        "2m": "img/538145_2m.webp",
+        "5m": "img/538145_5m.webp",
+        "10m": "img/538145_10m.webp"
+      }
+    },
+    {
+      "seed": "713012",
+      "coverage": 94.8,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4575,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/713012_1m.webp",
+        "2m": "img/713012_2m.webp",
+        "5m": "img/713012_5m.webp",
+        "10m": "img/713012_10m.webp"
+      }
+    },
+    {
+      "seed": "716610",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4656,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/716610_1m.webp",
+        "2m": "img/716610_2m.webp",
+        "5m": "img/716610_5m.webp",
+        "10m": "img/716610_10m.webp"
+      }
+    },
+    {
+      "seed": "983438",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4909,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/983438_1m.webp",
+        "2m": "img/983438_2m.webp",
+        "5m": "img/983438_5m.webp",
+        "10m": "img/983438_10m.webp"
+      }
+    },
+    {
+      "seed": "973851",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4528,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/973851_1m.webp",
+        "2m": "img/973851_2m.webp",
+        "5m": "img/973851_5m.webp",
+        "10m": "img/973851_10m.webp"
+      }
+    },
+    {
+      "seed": "842804",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4905,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/842804_1m.webp",
+        "2m": "img/842804_2m.webp",
+        "5m": "img/842804_5m.webp",
+        "10m": "img/842804_10m.webp"
+      }
+    },
+    {
+      "seed": "926049",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3772,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/926049_1m.webp",
+        "2m": "img/926049_2m.webp",
+        "5m": "img/926049_5m.webp",
+        "10m": "img/926049_10m.webp"
+      }
+    },
+    {
+      "seed": "870083",
+      "coverage": 93.38,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4644,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/870083_1m.webp",
+        "2m": "img/870083_2m.webp",
+        "5m": "img/870083_5m.webp",
+        "10m": "img/870083_10m.webp"
+      }
+    },
+    {
+      "seed": "913145",
+      "coverage": 96.39,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4721,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/913145_1m.webp",
+        "2m": "img/913145_2m.webp",
+        "5m": "img/913145_5m.webp",
+        "10m": "img/913145_10m.webp"
+      }
+    },
+    {
+      "seed": "773289",
+      "coverage": 95.43,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4532,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/773289_1m.webp",
+        "2m": "img/773289_2m.webp",
+        "5m": "img/773289_5m.webp",
+        "10m": "img/773289_10m.webp"
+      }
+    },
+    {
+      "seed": "796845",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3677,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/796845_1m.webp",
+        "2m": "img/796845_2m.webp",
+        "5m": "img/796845_5m.webp",
+        "10m": "img/796845_10m.webp"
+      }
+    },
+    {
+      "seed": "695458",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3708,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/695458_1m.webp",
+        "2m": "img/695458_2m.webp",
+        "5m": "img/695458_5m.webp",
+        "10m": "img/695458_10m.webp"
+      }
+    },
+    {
+      "seed": "714521",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3449,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/714521_1m.webp",
+        "2m": "img/714521_2m.webp",
+        "5m": "img/714521_5m.webp",
+        "10m": "img/714521_10m.webp"
+      }
+    },
+    {
+      "seed": "419930",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3462,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/419930_1m.webp",
+        "2m": "img/419930_2m.webp",
+        "5m": "img/419930_5m.webp",
+        "10m": "img/419930_10m.webp"
+      }
+    },
+    {
+      "seed": "807896",
+      "coverage": 97.53,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3795,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/807896_1m.webp",
+        "2m": "img/807896_2m.webp",
+        "5m": "img/807896_5m.webp",
+        "10m": "img/807896_10m.webp"
+      }
+    },
+    {
+      "seed": "795212",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4895,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/795212_1m.webp",
+        "2m": "img/795212_2m.webp",
+        "5m": "img/795212_5m.webp",
+        "10m": "img/795212_10m.webp"
+      }
+    },
+    {
+      "seed": "919047",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 4092,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/919047_1m.webp",
+        "2m": "img/919047_2m.webp",
+        "5m": "img/919047_5m.webp",
+        "10m": "img/919047_10m.webp"
+      }
+    },
+    {
+      "seed": "531150",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3423,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/531150_1m.webp",
+        "2m": "img/531150_2m.webp",
+        "5m": "img/531150_5m.webp",
+        "10m": "img/531150_10m.webp"
+      }
+    },
+    {
+      "seed": "955578",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3714,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/955578_1m.webp",
+        "2m": "img/955578_2m.webp",
+        "5m": "img/955578_5m.webp",
+        "10m": "img/955578_10m.webp"
+      }
+    },
+    {
+      "seed": "578206",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4240,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/578206_1m.webp",
+        "2m": "img/578206_2m.webp",
+        "5m": "img/578206_5m.webp",
+        "10m": "img/578206_10m.webp"
+      }
+    },
+    {
+      "seed": "981747",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3360,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/981747_1m.webp",
+        "2m": "img/981747_2m.webp",
+        "5m": "img/981747_5m.webp",
+        "10m": "img/981747_10m.webp"
+      }
+    },
+    {
+      "seed": "691509",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4883,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/691509_1m.webp",
+        "2m": "img/691509_2m.webp",
+        "5m": "img/691509_5m.webp",
+        "10m": "img/691509_10m.webp"
+      }
+    },
+    {
+      "seed": "440060",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4310,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/440060_1m.webp",
+        "2m": "img/440060_2m.webp",
+        "5m": "img/440060_5m.webp",
+        "10m": "img/440060_10m.webp"
+      }
+    },
+    {
+      "seed": "786119",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4912,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/786119_1m.webp",
+        "2m": "img/786119_2m.webp",
+        "5m": "img/786119_5m.webp",
+        "10m": "img/786119_10m.webp"
+      }
+    },
+    {
+      "seed": "791842",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3993,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/791842_1m.webp",
+        "2m": "img/791842_2m.webp",
+        "5m": "img/791842_5m.webp",
+        "10m": "img/791842_10m.webp"
+      }
+    },
+    {
+      "seed": "774057",
+      "coverage": 97.75,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4617,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/774057_1m.webp",
+        "2m": "img/774057_2m.webp",
+        "5m": "img/774057_5m.webp",
+        "10m": "img/774057_10m.webp"
+      }
+    },
+    {
+      "seed": "956268",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4923,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/956268_1m.webp",
+        "2m": "img/956268_2m.webp",
+        "5m": "img/956268_5m.webp",
+        "10m": "img/956268_10m.webp"
+      }
+    },
+    {
+      "seed": "887434",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4878,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/887434_1m.webp",
+        "2m": "img/887434_2m.webp",
+        "5m": "img/887434_5m.webp",
+        "10m": "img/887434_10m.webp"
+      }
+    },
+    {
+      "seed": "414920",
+      "coverage": 99.22,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4683,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/414920_1m.webp",
+        "2m": "img/414920_2m.webp",
+        "5m": "img/414920_5m.webp",
+        "10m": "img/414920_10m.webp"
+      }
+    },
+    {
+      "seed": "572175",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3520,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/572175_1m.webp",
+        "2m": "img/572175_2m.webp",
+        "5m": "img/572175_5m.webp",
+        "10m": "img/572175_10m.webp"
+      }
+    },
+    {
+      "seed": "925209",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3442,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/925209_1m.webp",
+        "2m": "img/925209_2m.webp",
+        "5m": "img/925209_5m.webp",
+        "10m": "img/925209_10m.webp"
+      }
+    },
+    {
+      "seed": "788536",
+      "coverage": 95.24,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3651,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/788536_1m.webp",
+        "2m": "img/788536_2m.webp",
+        "5m": "img/788536_5m.webp",
+        "10m": "img/788536_10m.webp"
+      }
+    },
+    {
+      "seed": "817100",
+      "coverage": 99.29,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3325,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/817100_1m.webp",
+        "2m": "img/817100_2m.webp",
+        "5m": "img/817100_5m.webp",
+        "10m": "img/817100_10m.webp"
+      }
+    },
+    {
+      "seed": "761947",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3794,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/761947_1m.webp",
+        "2m": "img/761947_2m.webp",
+        "5m": "img/761947_5m.webp",
+        "10m": "img/761947_10m.webp"
+      }
+    },
+    {
+      "seed": "510837",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4922,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/510837_1m.webp",
+        "2m": "img/510837_2m.webp",
+        "5m": "img/510837_5m.webp",
+        "10m": "img/510837_10m.webp"
+      }
+    },
+    {
+      "seed": "825525",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4626,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/825525_1m.webp",
+        "2m": "img/825525_2m.webp",
+        "5m": "img/825525_5m.webp",
+        "10m": "img/825525_10m.webp"
+      }
+    },
+    {
+      "seed": "980029",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3945,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/980029_1m.webp",
+        "2m": "img/980029_2m.webp",
+        "5m": "img/980029_5m.webp",
+        "10m": "img/980029_10m.webp"
+      }
+    },
+    {
+      "seed": "703164",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4910,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/703164_1m.webp",
+        "2m": "img/703164_2m.webp",
+        "5m": "img/703164_5m.webp",
+        "10m": "img/703164_10m.webp"
+      }
+    },
+    {
+      "seed": "559481",
+      "coverage": 99.27,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4603,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/559481_1m.webp",
+        "2m": "img/559481_2m.webp",
+        "5m": "img/559481_5m.webp",
+        "10m": "img/559481_10m.webp"
+      }
+    },
+    {
+      "seed": "868515",
+      "coverage": 98.24,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4313,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/868515_1m.webp",
+        "2m": "img/868515_2m.webp",
+        "5m": "img/868515_5m.webp",
+        "10m": "img/868515_10m.webp"
+      }
+    },
+    {
+      "seed": "941322",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3395,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/941322_1m.webp",
+        "2m": "img/941322_2m.webp",
+        "5m": "img/941322_5m.webp",
+        "10m": "img/941322_10m.webp"
+      }
+    },
+    {
+      "seed": "854720",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3925,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/854720_1m.webp",
+        "2m": "img/854720_2m.webp",
+        "5m": "img/854720_5m.webp",
+        "10m": "img/854720_10m.webp"
+      }
+    },
+    {
+      "seed": "500824",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3429,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/500824_1m.webp",
+        "2m": "img/500824_2m.webp",
+        "5m": "img/500824_5m.webp",
+        "10m": "img/500824_10m.webp"
+      }
+    },
+    {
+      "seed": "600394",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4140,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/600394_1m.webp",
+        "2m": "img/600394_2m.webp",
+        "5m": "img/600394_5m.webp",
+        "10m": "img/600394_10m.webp"
+      }
+    },
+    {
+      "seed": "545128",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3281,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/545128_1m.webp",
+        "2m": "img/545128_2m.webp",
+        "5m": "img/545128_5m.webp",
+        "10m": "img/545128_10m.webp"
+      }
+    },
+    {
+      "seed": "476004",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3327,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/476004_1m.webp",
+        "2m": "img/476004_2m.webp",
+        "5m": "img/476004_5m.webp",
+        "10m": "img/476004_10m.webp"
+      }
+    },
+    {
+      "seed": "478298",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3981,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/478298_1m.webp",
+        "2m": "img/478298_2m.webp",
+        "5m": "img/478298_5m.webp",
+        "10m": "img/478298_10m.webp"
+      }
+    },
+    {
+      "seed": "501127",
+      "coverage": 97.58,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4615,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/501127_1m.webp",
+        "2m": "img/501127_2m.webp",
+        "5m": "img/501127_5m.webp",
+        "10m": "img/501127_10m.webp"
+      }
+    },
+    {
+      "seed": "933516",
+      "coverage": 94.92,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3782,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/933516_1m.webp",
+        "2m": "img/933516_2m.webp",
+        "5m": "img/933516_5m.webp",
+        "10m": "img/933516_10m.webp"
+      }
+    },
+    {
+      "seed": "557224",
+      "coverage": 99.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3792,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/557224_1m.webp",
+        "2m": "img/557224_2m.webp",
+        "5m": "img/557224_5m.webp",
+        "10m": "img/557224_10m.webp"
+      }
+    },
+    {
+      "seed": "848616",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3407,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/848616_1m.webp",
+        "2m": "img/848616_2m.webp",
+        "5m": "img/848616_5m.webp",
+        "10m": "img/848616_10m.webp"
+      }
+    },
+    {
+      "seed": "665972",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4956,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/665972_1m.webp",
+        "2m": "img/665972_2m.webp",
+        "5m": "img/665972_5m.webp",
+        "10m": "img/665972_10m.webp"
+      }
+    },
+    {
+      "seed": "815460",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3317,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/815460_1m.webp",
+        "2m": "img/815460_2m.webp",
+        "5m": "img/815460_5m.webp",
+        "10m": "img/815460_10m.webp"
+      }
+    },
+    {
+      "seed": "935049",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3309,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/935049_1m.webp",
+        "2m": "img/935049_2m.webp",
+        "5m": "img/935049_5m.webp",
+        "10m": "img/935049_10m.webp"
+      }
+    },
+    {
+      "seed": "746074",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4738,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/746074_1m.webp",
+        "2m": "img/746074_2m.webp",
+        "5m": "img/746074_5m.webp",
+        "10m": "img/746074_10m.webp"
+      }
+    },
+    {
+      "seed": "598677",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4969,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/598677_1m.webp",
+        "2m": "img/598677_2m.webp",
+        "5m": "img/598677_5m.webp",
+        "10m": "img/598677_10m.webp"
+      }
+    },
+    {
+      "seed": "430473",
+      "coverage": 92.94,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4597,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/430473_1m.webp",
+        "2m": "img/430473_2m.webp",
+        "5m": "img/430473_5m.webp",
+        "10m": "img/430473_10m.webp"
+      }
+    },
+    {
+      "seed": "495119",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4612,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/495119_1m.webp",
+        "2m": "img/495119_2m.webp",
+        "5m": "img/495119_5m.webp",
+        "10m": "img/495119_10m.webp"
+      }
+    },
+    {
+      "seed": "465826",
+      "coverage": 98.19,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4205,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/465826_1m.webp",
+        "2m": "img/465826_2m.webp",
+        "5m": "img/465826_5m.webp",
+        "10m": "img/465826_10m.webp"
+      }
+    },
+    {
+      "seed": "709300",
+      "coverage": 97.51,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3652,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/709300_1m.webp",
+        "2m": "img/709300_2m.webp",
+        "5m": "img/709300_5m.webp",
+        "10m": "img/709300_10m.webp"
+      }
+    },
+    {
+      "seed": "757555",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4608,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/757555_1m.webp",
+        "2m": "img/757555_2m.webp",
+        "5m": "img/757555_5m.webp",
+        "10m": "img/757555_10m.webp"
+      }
+    },
+    {
+      "seed": "848051",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4506,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/848051_1m.webp",
+        "2m": "img/848051_2m.webp",
+        "5m": "img/848051_5m.webp",
+        "10m": "img/848051_10m.webp"
+      }
+    },
+    {
+      "seed": "871716",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4579,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/871716_1m.webp",
+        "2m": "img/871716_2m.webp",
+        "5m": "img/871716_5m.webp",
+        "10m": "img/871716_10m.webp"
+      }
+    },
+    {
+      "seed": "511200",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3911,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/511200_1m.webp",
+        "2m": "img/511200_2m.webp",
+        "5m": "img/511200_5m.webp",
+        "10m": "img/511200_10m.webp"
+      }
+    },
+    {
+      "seed": "568683",
+      "coverage": 97.36,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4596,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/568683_1m.webp",
+        "2m": "img/568683_2m.webp",
+        "5m": "img/568683_5m.webp",
+        "10m": "img/568683_10m.webp"
+      }
+    },
+    {
+      "seed": "546461",
+      "coverage": 95.92,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3576,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/546461_1m.webp",
+        "2m": "img/546461_2m.webp",
+        "5m": "img/546461_5m.webp",
+        "10m": "img/546461_10m.webp"
+      }
+    },
+    {
+      "seed": "647263",
+      "coverage": 94.63,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4564,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/647263_1m.webp",
+        "2m": "img/647263_2m.webp",
+        "5m": "img/647263_5m.webp",
+        "10m": "img/647263_10m.webp"
+      }
+    },
+    {
+      "seed": "753195",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3402,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/753195_1m.webp",
+        "2m": "img/753195_2m.webp",
+        "5m": "img/753195_5m.webp",
+        "10m": "img/753195_10m.webp"
+      }
+    },
+    {
+      "seed": "399231",
+      "coverage": 99.93,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4731,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/399231_1m.webp",
+        "2m": "img/399231_2m.webp",
+        "5m": "img/399231_5m.webp",
+        "10m": "img/399231_10m.webp"
+      }
+    },
+    {
+      "seed": "435594",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3649,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/435594_1m.webp",
+        "2m": "img/435594_2m.webp",
+        "5m": "img/435594_5m.webp",
+        "10m": "img/435594_10m.webp"
+      }
+    },
+    {
+      "seed": "803623",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4203,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/803623_1m.webp",
+        "2m": "img/803623_2m.webp",
+        "5m": "img/803623_5m.webp",
+        "10m": "img/803623_10m.webp"
+      }
+    },
+    {
+      "seed": "979976",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4041,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/979976_1m.webp",
+        "2m": "img/979976_2m.webp",
+        "5m": "img/979976_5m.webp",
+        "10m": "img/979976_10m.webp"
+      }
+    },
+    {
+      "seed": "644643",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4432,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/644643_1m.webp",
+        "2m": "img/644643_2m.webp",
+        "5m": "img/644643_5m.webp",
+        "10m": "img/644643_10m.webp"
+      }
+    },
+    {
+      "seed": "788994",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4216,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/788994_1m.webp",
+        "2m": "img/788994_2m.webp",
+        "5m": "img/788994_5m.webp",
+        "10m": "img/788994_10m.webp"
+      }
+    },
+    {
+      "seed": "990847",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4971,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/990847_1m.webp",
+        "2m": "img/990847_2m.webp",
+        "5m": "img/990847_5m.webp",
+        "10m": "img/990847_10m.webp"
+      }
+    },
+    {
+      "seed": "925949",
+      "coverage": 99.17,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3821,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/925949_1m.webp",
+        "2m": "img/925949_2m.webp",
+        "5m": "img/925949_5m.webp",
+        "10m": "img/925949_10m.webp"
+      }
+    },
+    {
+      "seed": "445299",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4234,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/445299_1m.webp",
+        "2m": "img/445299_2m.webp",
+        "5m": "img/445299_5m.webp",
+        "10m": "img/445299_10m.webp"
+      }
+    },
+    {
+      "seed": "560323",
+      "coverage": 100,
+      "fullAt": "<= 8M",
+      "gasPerIter": 3758,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/560323_1m.webp",
+        "2m": "img/560323_2m.webp",
+        "5m": "img/560323_5m.webp",
+        "10m": "img/560323_10m.webp"
+      }
+    },
+    {
+      "seed": "985058",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3942,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/985058_1m.webp",
+        "2m": "img/985058_2m.webp",
+        "5m": "img/985058_5m.webp",
+        "10m": "img/985058_10m.webp"
+      }
+    },
+    {
+      "seed": "805873",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4615,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/805873_1m.webp",
+        "2m": "img/805873_2m.webp",
+        "5m": "img/805873_5m.webp",
+        "10m": "img/805873_10m.webp"
+      }
+    },
+    {
+      "seed": "714703",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4737,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/714703_1m.webp",
+        "2m": "img/714703_2m.webp",
+        "5m": "img/714703_5m.webp",
+        "10m": "img/714703_10m.webp"
+      }
+    },
+    {
+      "seed": "402897",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4719,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/402897_1m.webp",
+        "2m": "img/402897_2m.webp",
+        "5m": "img/402897_5m.webp",
+        "10m": "img/402897_10m.webp"
+      }
+    },
+    {
+      "seed": "986668",
+      "coverage": 94.26,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3605,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/986668_1m.webp",
+        "2m": "img/986668_2m.webp",
+        "5m": "img/986668_5m.webp",
+        "10m": "img/986668_10m.webp"
+      }
+    },
+    {
+      "seed": "503980",
+      "coverage": 99.61,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3553,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/503980_1m.webp",
+        "2m": "img/503980_2m.webp",
+        "5m": "img/503980_5m.webp",
+        "10m": "img/503980_10m.webp"
+      }
+    },
+    {
+      "seed": "935113",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4956,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/935113_1m.webp",
+        "2m": "img/935113_2m.webp",
+        "5m": "img/935113_5m.webp",
+        "10m": "img/935113_10m.webp"
+      }
+    },
+    {
+      "seed": "520679",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3960,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/520679_1m.webp",
+        "2m": "img/520679_2m.webp",
+        "5m": "img/520679_5m.webp",
+        "10m": "img/520679_10m.webp"
+      }
+    },
+    {
+      "seed": "857057",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3559,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/857057_1m.webp",
+        "2m": "img/857057_2m.webp",
+        "5m": "img/857057_5m.webp",
+        "10m": "img/857057_10m.webp"
+      }
+    },
+    {
+      "seed": "883038",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3438,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/883038_1m.webp",
+        "2m": "img/883038_2m.webp",
+        "5m": "img/883038_5m.webp",
+        "10m": "img/883038_10m.webp"
+      }
+    },
+    {
+      "seed": "408027",
+      "coverage": 97.27,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3453,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/408027_1m.webp",
+        "2m": "img/408027_2m.webp",
+        "5m": "img/408027_5m.webp",
+        "10m": "img/408027_10m.webp"
+      }
+    },
+    {
+      "seed": "729703",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3417,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/729703_1m.webp",
+        "2m": "img/729703_2m.webp",
+        "5m": "img/729703_5m.webp",
+        "10m": "img/729703_10m.webp"
+      }
+    },
+    {
+      "seed": "994890",
+      "coverage": 96.58,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4768,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/994890_1m.webp",
+        "2m": "img/994890_2m.webp",
+        "5m": "img/994890_5m.webp",
+        "10m": "img/994890_10m.webp"
+      }
+    },
+    {
+      "seed": "468537",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3990,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/468537_1m.webp",
+        "2m": "img/468537_2m.webp",
+        "5m": "img/468537_5m.webp",
+        "10m": "img/468537_10m.webp"
+      }
+    },
+    {
+      "seed": "597987",
+      "coverage": 91.46,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4266,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/597987_1m.webp",
+        "2m": "img/597987_2m.webp",
+        "5m": "img/597987_5m.webp",
+        "10m": "img/597987_10m.webp"
+      }
+    },
+    {
+      "seed": "938321",
+      "coverage": 96.14,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4717,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/938321_1m.webp",
+        "2m": "img/938321_2m.webp",
+        "5m": "img/938321_5m.webp",
+        "10m": "img/938321_10m.webp"
+      }
+    },
+    {
+      "seed": "683113",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3451,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/683113_1m.webp",
+        "2m": "img/683113_2m.webp",
+        "5m": "img/683113_5m.webp",
+        "10m": "img/683113_10m.webp"
+      }
+    },
+    {
+      "seed": "543328",
+      "coverage": 96.9,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3814,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/543328_1m.webp",
+        "2m": "img/543328_2m.webp",
+        "5m": "img/543328_5m.webp",
+        "10m": "img/543328_10m.webp"
+      }
+    },
+    {
+      "seed": "972234",
+      "coverage": 100,
+      "fullAt": "<= 10M",
+      "gasPerIter": 3954,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/972234_1m.webp",
+        "2m": "img/972234_2m.webp",
+        "5m": "img/972234_5m.webp",
+        "10m": "img/972234_10m.webp"
+      }
+    },
+    {
+      "seed": "530765",
+      "coverage": 96.12,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4559,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/530765_1m.webp",
+        "2m": "img/530765_2m.webp",
+        "5m": "img/530765_5m.webp",
+        "10m": "img/530765_10m.webp"
+      }
+    },
+    {
+      "seed": "597247",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4657,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/597247_1m.webp",
+        "2m": "img/597247_2m.webp",
+        "5m": "img/597247_5m.webp",
+        "10m": "img/597247_10m.webp"
+      }
+    },
+    {
+      "seed": "704994",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3885,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/704994_1m.webp",
+        "2m": "img/704994_2m.webp",
+        "5m": "img/704994_5m.webp",
+        "10m": "img/704994_10m.webp"
+      }
+    },
+    {
+      "seed": "498966",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3472,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/498966_1m.webp",
+        "2m": "img/498966_2m.webp",
+        "5m": "img/498966_5m.webp",
+        "10m": "img/498966_10m.webp"
+      }
+    },
+    {
+      "seed": "873059",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3307,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/873059_1m.webp",
+        "2m": "img/873059_2m.webp",
+        "5m": "img/873059_5m.webp",
+        "10m": "img/873059_10m.webp"
+      }
+    },
+    {
+      "seed": "978279",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4048,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/978279_1m.webp",
+        "2m": "img/978279_2m.webp",
+        "5m": "img/978279_5m.webp",
+        "10m": "img/978279_10m.webp"
+      }
+    },
+    {
+      "seed": "582139",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3533,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/582139_1m.webp",
+        "2m": "img/582139_2m.webp",
+        "5m": "img/582139_5m.webp",
+        "10m": "img/582139_10m.webp"
+      }
+    },
+    {
+      "seed": "598735",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4785,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/598735_1m.webp",
+        "2m": "img/598735_2m.webp",
+        "5m": "img/598735_5m.webp",
+        "10m": "img/598735_10m.webp"
+      }
+    },
+    {
+      "seed": "821649",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4990,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/821649_1m.webp",
+        "2m": "img/821649_2m.webp",
+        "5m": "img/821649_5m.webp",
+        "10m": "img/821649_10m.webp"
+      }
+    },
+    {
+      "seed": "769406",
+      "coverage": 100,
+      "fullAt": "<= 9M",
+      "gasPerIter": 4079,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/769406_1m.webp",
+        "2m": "img/769406_2m.webp",
+        "5m": "img/769406_5m.webp",
+        "10m": "img/769406_10m.webp"
+      }
+    },
+    {
+      "seed": "988807",
+      "coverage": 92.94,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3955,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/988807_1m.webp",
+        "2m": "img/988807_2m.webp",
+        "5m": "img/988807_5m.webp",
+        "10m": "img/988807_10m.webp"
+      }
+    },
+    {
+      "seed": "668549",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3479,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/668549_1m.webp",
+        "2m": "img/668549_2m.webp",
+        "5m": "img/668549_5m.webp",
+        "10m": "img/668549_10m.webp"
+      }
+    },
+    {
+      "seed": "737983",
+      "coverage": 95.8,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3426,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/737983_1m.webp",
+        "2m": "img/737983_2m.webp",
+        "5m": "img/737983_5m.webp",
+        "10m": "img/737983_10m.webp"
+      }
+    },
+    {
+      "seed": "774009",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3984,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/774009_1m.webp",
+        "2m": "img/774009_2m.webp",
+        "5m": "img/774009_5m.webp",
+        "10m": "img/774009_10m.webp"
+      }
+    },
+    {
+      "seed": "915952",
+      "coverage": 98.63,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4343,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/915952_1m.webp",
+        "2m": "img/915952_2m.webp",
+        "5m": "img/915952_5m.webp",
+        "10m": "img/915952_10m.webp"
+      }
+    },
+    {
+      "seed": "436327",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 4181,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/436327_1m.webp",
+        "2m": "img/436327_2m.webp",
+        "5m": "img/436327_5m.webp",
+        "10m": "img/436327_10m.webp"
+      }
+    },
+    {
+      "seed": "778565",
+      "coverage": 96.58,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4715,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/778565_1m.webp",
+        "2m": "img/778565_2m.webp",
+        "5m": "img/778565_5m.webp",
+        "10m": "img/778565_10m.webp"
+      }
+    },
+    {
+      "seed": "874866",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3750,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/874866_1m.webp",
+        "2m": "img/874866_2m.webp",
+        "5m": "img/874866_5m.webp",
+        "10m": "img/874866_10m.webp"
+      }
+    },
+    {
+      "seed": "394036",
+      "coverage": 93.21,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3800,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/394036_1m.webp",
+        "2m": "img/394036_2m.webp",
+        "5m": "img/394036_5m.webp",
+        "10m": "img/394036_10m.webp"
+      }
+    },
+    {
+      "seed": "624163",
+      "coverage": 100,
+      "fullAt": "<= 10M",
+      "gasPerIter": 4882,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/624163_1m.webp",
+        "2m": "img/624163_2m.webp",
+        "5m": "img/624163_5m.webp",
+        "10m": "img/624163_10m.webp"
+      }
+    },
+    {
+      "seed": "536064",
+      "coverage": 97.14,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4759,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/536064_1m.webp",
+        "2m": "img/536064_2m.webp",
+        "5m": "img/536064_5m.webp",
+        "10m": "img/536064_10m.webp"
+      }
+    },
+    {
+      "seed": "840307",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4819,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/840307_1m.webp",
+        "2m": "img/840307_2m.webp",
+        "5m": "img/840307_5m.webp",
+        "10m": "img/840307_10m.webp"
+      }
+    },
+    {
+      "seed": "589000",
+      "coverage": 99.93,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4082,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/589000_1m.webp",
+        "2m": "img/589000_2m.webp",
+        "5m": "img/589000_5m.webp",
+        "10m": "img/589000_10m.webp"
+      }
+    },
+    {
+      "seed": "679891",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3496,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/679891_1m.webp",
+        "2m": "img/679891_2m.webp",
+        "5m": "img/679891_5m.webp",
+        "10m": "img/679891_10m.webp"
+      }
+    },
+    {
+      "seed": "533770",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3659,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/533770_1m.webp",
+        "2m": "img/533770_2m.webp",
+        "5m": "img/533770_5m.webp",
+        "10m": "img/533770_10m.webp"
+      }
+    },
+    {
+      "seed": "739369",
+      "coverage": 95.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3641,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/739369_1m.webp",
+        "2m": "img/739369_2m.webp",
+        "5m": "img/739369_5m.webp",
+        "10m": "img/739369_10m.webp"
+      }
+    },
+    {
+      "seed": "916235",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3769,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/916235_1m.webp",
+        "2m": "img/916235_2m.webp",
+        "5m": "img/916235_5m.webp",
+        "10m": "img/916235_10m.webp"
+      }
+    },
+    {
+      "seed": "754180",
+      "coverage": 97.49,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4669,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/754180_1m.webp",
+        "2m": "img/754180_2m.webp",
+        "5m": "img/754180_5m.webp",
+        "10m": "img/754180_10m.webp"
+      }
+    },
+    {
+      "seed": "617059",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4731,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/617059_1m.webp",
+        "2m": "img/617059_2m.webp",
+        "5m": "img/617059_5m.webp",
+        "10m": "img/617059_10m.webp"
+      }
+    },
+    {
+      "seed": "614756",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3953,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/614756_1m.webp",
+        "2m": "img/614756_2m.webp",
+        "5m": "img/614756_5m.webp",
+        "10m": "img/614756_10m.webp"
+      }
+    },
+    {
+      "seed": "889638",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3683,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/889638_1m.webp",
+        "2m": "img/889638_2m.webp",
+        "5m": "img/889638_5m.webp",
+        "10m": "img/889638_10m.webp"
+      }
+    },
+    {
+      "seed": "908705",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4633,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/908705_1m.webp",
+        "2m": "img/908705_2m.webp",
+        "5m": "img/908705_5m.webp",
+        "10m": "img/908705_10m.webp"
+      }
+    },
+    {
+      "seed": "475565",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4343,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/475565_1m.webp",
+        "2m": "img/475565_2m.webp",
+        "5m": "img/475565_5m.webp",
+        "10m": "img/475565_10m.webp"
+      }
+    },
+    {
+      "seed": "526710",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3949,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/526710_1m.webp",
+        "2m": "img/526710_2m.webp",
+        "5m": "img/526710_5m.webp",
+        "10m": "img/526710_10m.webp"
+      }
+    },
+    {
+      "seed": "394911",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4344,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/394911_1m.webp",
+        "2m": "img/394911_2m.webp",
+        "5m": "img/394911_5m.webp",
+        "10m": "img/394911_10m.webp"
+      }
+    },
+    {
+      "seed": "927007",
+      "coverage": 98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4596,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/927007_1m.webp",
+        "2m": "img/927007_2m.webp",
+        "5m": "img/927007_5m.webp",
+        "10m": "img/927007_10m.webp"
+      }
+    },
+    {
+      "seed": "571478",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3990,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/571478_1m.webp",
+        "2m": "img/571478_2m.webp",
+        "5m": "img/571478_5m.webp",
+        "10m": "img/571478_10m.webp"
+      }
+    },
+    {
+      "seed": "632097",
+      "coverage": 100,
+      "fullAt": "<= 9M",
+      "gasPerIter": 3266,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/632097_1m.webp",
+        "2m": "img/632097_2m.webp",
+        "5m": "img/632097_5m.webp",
+        "10m": "img/632097_10m.webp"
+      }
+    },
+    {
+      "seed": "844546",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4671,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/844546_1m.webp",
+        "2m": "img/844546_2m.webp",
+        "5m": "img/844546_5m.webp",
+        "10m": "img/844546_10m.webp"
+      }
+    },
+    {
+      "seed": "522979",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3589,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/522979_1m.webp",
+        "2m": "img/522979_2m.webp",
+        "5m": "img/522979_5m.webp",
+        "10m": "img/522979_10m.webp"
+      }
+    },
+    {
+      "seed": "586586",
+      "coverage": 99.51,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3814,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/586586_1m.webp",
+        "2m": "img/586586_2m.webp",
+        "5m": "img/586586_5m.webp",
+        "10m": "img/586586_10m.webp"
+      }
+    },
+    {
+      "seed": "544815",
+      "coverage": 96.7,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3458,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/544815_1m.webp",
+        "2m": "img/544815_2m.webp",
+        "5m": "img/544815_5m.webp",
+        "10m": "img/544815_10m.webp"
+      }
+    },
+    {
+      "seed": "600484",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4601,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/600484_1m.webp",
+        "2m": "img/600484_2m.webp",
+        "5m": "img/600484_5m.webp",
+        "10m": "img/600484_10m.webp"
+      }
+    },
+    {
+      "seed": "952080",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3487,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/952080_1m.webp",
+        "2m": "img/952080_2m.webp",
+        "5m": "img/952080_5m.webp",
+        "10m": "img/952080_10m.webp"
+      }
+    },
+    {
+      "seed": "508691",
+      "coverage": 100,
+      "fullAt": "<= 9M",
+      "gasPerIter": 3994,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/508691_1m.webp",
+        "2m": "img/508691_2m.webp",
+        "5m": "img/508691_5m.webp",
+        "10m": "img/508691_10m.webp"
+      }
+    },
+    {
+      "seed": "628177",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4061,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/628177_1m.webp",
+        "2m": "img/628177_2m.webp",
+        "5m": "img/628177_5m.webp",
+        "10m": "img/628177_10m.webp"
+      }
+    },
+    {
+      "seed": "795234",
+      "coverage": 91.67,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3719,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/795234_1m.webp",
+        "2m": "img/795234_2m.webp",
+        "5m": "img/795234_5m.webp",
+        "10m": "img/795234_10m.webp"
+      }
+    },
+    {
+      "seed": "469760",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4138,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/469760_1m.webp",
+        "2m": "img/469760_2m.webp",
+        "5m": "img/469760_5m.webp",
+        "10m": "img/469760_10m.webp"
+      }
+    },
+    {
+      "seed": "407521",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3845,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/407521_1m.webp",
+        "2m": "img/407521_2m.webp",
+        "5m": "img/407521_5m.webp",
+        "10m": "img/407521_10m.webp"
+      }
+    },
+    {
+      "seed": "659831",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4710,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/659831_1m.webp",
+        "2m": "img/659831_2m.webp",
+        "5m": "img/659831_5m.webp",
+        "10m": "img/659831_10m.webp"
+      }
+    },
+    {
+      "seed": "725580",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3727,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/725580_1m.webp",
+        "2m": "img/725580_2m.webp",
+        "5m": "img/725580_5m.webp",
+        "10m": "img/725580_10m.webp"
+      }
+    },
+    {
+      "seed": "477107",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 5024,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/477107_1m.webp",
+        "2m": "img/477107_2m.webp",
+        "5m": "img/477107_5m.webp",
+        "10m": "img/477107_10m.webp"
+      }
+    },
+    {
+      "seed": "569590",
+      "coverage": 92.87,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3927,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/569590_1m.webp",
+        "2m": "img/569590_2m.webp",
+        "5m": "img/569590_5m.webp",
+        "10m": "img/569590_10m.webp"
+      }
+    },
+    {
+      "seed": "775429",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3553,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/775429_1m.webp",
+        "2m": "img/775429_2m.webp",
+        "5m": "img/775429_5m.webp",
+        "10m": "img/775429_10m.webp"
+      }
+    },
+    {
+      "seed": "404107",
+      "coverage": 99.88,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3689,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/404107_1m.webp",
+        "2m": "img/404107_2m.webp",
+        "5m": "img/404107_5m.webp",
+        "10m": "img/404107_10m.webp"
+      }
+    },
+    {
+      "seed": "407011",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4803,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/407011_1m.webp",
+        "2m": "img/407011_2m.webp",
+        "5m": "img/407011_5m.webp",
+        "10m": "img/407011_10m.webp"
+      }
+    },
+    {
+      "seed": "752237",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3886,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/752237_1m.webp",
+        "2m": "img/752237_2m.webp",
+        "5m": "img/752237_5m.webp",
+        "10m": "img/752237_10m.webp"
+      }
+    },
+    {
+      "seed": "432090",
+      "coverage": 92.04,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3769,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/432090_1m.webp",
+        "2m": "img/432090_2m.webp",
+        "5m": "img/432090_5m.webp",
+        "10m": "img/432090_10m.webp"
+      }
+    },
+    {
+      "seed": "750950",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4110,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/750950_1m.webp",
+        "2m": "img/750950_2m.webp",
+        "5m": "img/750950_5m.webp",
+        "10m": "img/750950_10m.webp"
+      }
+    },
+    {
+      "seed": "535861",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3924,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/535861_1m.webp",
+        "2m": "img/535861_2m.webp",
+        "5m": "img/535861_5m.webp",
+        "10m": "img/535861_10m.webp"
+      }
+    },
+    {
+      "seed": "926281",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4208,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/926281_1m.webp",
+        "2m": "img/926281_2m.webp",
+        "5m": "img/926281_5m.webp",
+        "10m": "img/926281_10m.webp"
+      }
+    },
+    {
+      "seed": "889351",
+      "coverage": 99.95,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3870,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/889351_1m.webp",
+        "2m": "img/889351_2m.webp",
+        "5m": "img/889351_5m.webp",
+        "10m": "img/889351_10m.webp"
+      }
+    },
+    {
+      "seed": "397702",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4039,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/397702_1m.webp",
+        "2m": "img/397702_2m.webp",
+        "5m": "img/397702_5m.webp",
+        "10m": "img/397702_10m.webp"
+      }
+    },
+    {
+      "seed": "706771",
+      "coverage": 100,
+      "fullAt": "<= 10M",
+      "gasPerIter": 3650,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/706771_1m.webp",
+        "2m": "img/706771_2m.webp",
+        "5m": "img/706771_5m.webp",
+        "10m": "img/706771_10m.webp"
+      }
+    },
+    {
+      "seed": "716859",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3508,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/716859_1m.webp",
+        "2m": "img/716859_2m.webp",
+        "5m": "img/716859_5m.webp",
+        "10m": "img/716859_10m.webp"
+      }
+    },
+    {
+      "seed": "843261",
+      "coverage": 91.41,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4539,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/843261_1m.webp",
+        "2m": "img/843261_2m.webp",
+        "5m": "img/843261_5m.webp",
+        "10m": "img/843261_10m.webp"
+      }
+    },
+    {
+      "seed": "635601",
+      "coverage": 99.95,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3338,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/635601_1m.webp",
+        "2m": "img/635601_2m.webp",
+        "5m": "img/635601_5m.webp",
+        "10m": "img/635601_10m.webp"
+      }
+    },
+    {
+      "seed": "554082",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3859,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/554082_1m.webp",
+        "2m": "img/554082_2m.webp",
+        "5m": "img/554082_5m.webp",
+        "10m": "img/554082_10m.webp"
+      }
+    },
+    {
+      "seed": "729050",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 4062,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/729050_1m.webp",
+        "2m": "img/729050_2m.webp",
+        "5m": "img/729050_5m.webp",
+        "10m": "img/729050_10m.webp"
+      }
+    },
+    {
+      "seed": "691641",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3418,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/691641_1m.webp",
+        "2m": "img/691641_2m.webp",
+        "5m": "img/691641_5m.webp",
+        "10m": "img/691641_10m.webp"
+      }
+    },
+    {
+      "seed": "595476",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3640,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/595476_1m.webp",
+        "2m": "img/595476_2m.webp",
+        "5m": "img/595476_5m.webp",
+        "10m": "img/595476_10m.webp"
+      }
+    },
+    {
+      "seed": "604714",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4013,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/604714_1m.webp",
+        "2m": "img/604714_2m.webp",
+        "5m": "img/604714_5m.webp",
+        "10m": "img/604714_10m.webp"
+      }
+    },
+    {
+      "seed": "864358",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4082,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/864358_1m.webp",
+        "2m": "img/864358_2m.webp",
+        "5m": "img/864358_5m.webp",
+        "10m": "img/864358_10m.webp"
+      }
+    },
+    {
+      "seed": "771004",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4119,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/771004_1m.webp",
+        "2m": "img/771004_2m.webp",
+        "5m": "img/771004_5m.webp",
+        "10m": "img/771004_10m.webp"
+      }
+    },
+    {
+      "seed": "542798",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4652,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/542798_1m.webp",
+        "2m": "img/542798_2m.webp",
+        "5m": "img/542798_5m.webp",
+        "10m": "img/542798_10m.webp"
+      }
+    },
+    {
+      "seed": "645837",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4294,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/645837_1m.webp",
+        "2m": "img/645837_2m.webp",
+        "5m": "img/645837_5m.webp",
+        "10m": "img/645837_10m.webp"
+      }
+    },
+    {
+      "seed": "533502",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3884,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/533502_1m.webp",
+        "2m": "img/533502_2m.webp",
+        "5m": "img/533502_5m.webp",
+        "10m": "img/533502_10m.webp"
+      }
+    },
+    {
+      "seed": "986900",
+      "coverage": 99.56,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3573,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/986900_1m.webp",
+        "2m": "img/986900_2m.webp",
+        "5m": "img/986900_5m.webp",
+        "10m": "img/986900_10m.webp"
+      }
+    },
+    {
+      "seed": "531027",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3985,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/531027_1m.webp",
+        "2m": "img/531027_2m.webp",
+        "5m": "img/531027_5m.webp",
+        "10m": "img/531027_10m.webp"
+      }
+    },
+    {
+      "seed": "985064",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4780,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/985064_1m.webp",
+        "2m": "img/985064_2m.webp",
+        "5m": "img/985064_5m.webp",
+        "10m": "img/985064_10m.webp"
+      }
+    },
+    {
+      "seed": "720211",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4892,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/720211_1m.webp",
+        "2m": "img/720211_2m.webp",
+        "5m": "img/720211_5m.webp",
+        "10m": "img/720211_10m.webp"
+      }
+    },
+    {
+      "seed": "833998",
+      "coverage": 99.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4171,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/833998_1m.webp",
+        "2m": "img/833998_2m.webp",
+        "5m": "img/833998_5m.webp",
+        "10m": "img/833998_10m.webp"
+      }
+    },
+    {
+      "seed": "709257",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4143,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/709257_1m.webp",
+        "2m": "img/709257_2m.webp",
+        "5m": "img/709257_5m.webp",
+        "10m": "img/709257_10m.webp"
+      }
+    },
+    {
+      "seed": "754783",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4106,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/754783_1m.webp",
+        "2m": "img/754783_2m.webp",
+        "5m": "img/754783_5m.webp",
+        "10m": "img/754783_10m.webp"
+      }
+    },
+    {
+      "seed": "844274",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4331,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/844274_1m.webp",
+        "2m": "img/844274_2m.webp",
+        "5m": "img/844274_5m.webp",
+        "10m": "img/844274_10m.webp"
+      }
+    },
+    {
+      "seed": "992292",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4935,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/992292_1m.webp",
+        "2m": "img/992292_2m.webp",
+        "5m": "img/992292_5m.webp",
+        "10m": "img/992292_10m.webp"
+      }
+    },
+    {
+      "seed": "721670",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4022,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/721670_1m.webp",
+        "2m": "img/721670_2m.webp",
+        "5m": "img/721670_5m.webp",
+        "10m": "img/721670_10m.webp"
+      }
+    },
+    {
+      "seed": "439667",
+      "coverage": 99.85,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3745,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/439667_1m.webp",
+        "2m": "img/439667_2m.webp",
+        "5m": "img/439667_5m.webp",
+        "10m": "img/439667_10m.webp"
+      }
+    },
+    {
+      "seed": "448811",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3859,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/448811_1m.webp",
+        "2m": "img/448811_2m.webp",
+        "5m": "img/448811_5m.webp",
+        "10m": "img/448811_10m.webp"
+      }
+    },
+    {
+      "seed": "789400",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4087,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/789400_1m.webp",
+        "2m": "img/789400_2m.webp",
+        "5m": "img/789400_5m.webp",
+        "10m": "img/789400_10m.webp"
+      }
+    },
+    {
+      "seed": "422622",
+      "coverage": 100,
+      "fullAt": "<= 10M",
+      "gasPerIter": 3902,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/422622_1m.webp",
+        "2m": "img/422622_2m.webp",
+        "5m": "img/422622_5m.webp",
+        "10m": "img/422622_10m.webp"
+      }
+    },
+    {
+      "seed": "706465",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3635,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/706465_1m.webp",
+        "2m": "img/706465_2m.webp",
+        "5m": "img/706465_5m.webp",
+        "10m": "img/706465_10m.webp"
+      }
+    },
+    {
+      "seed": "482986",
+      "coverage": 96.46,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3741,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/482986_1m.webp",
+        "2m": "img/482986_2m.webp",
+        "5m": "img/482986_5m.webp",
+        "10m": "img/482986_10m.webp"
+      }
+    },
+    {
+      "seed": "799517",
+      "coverage": 100,
+      "fullAt": "<= 8M",
+      "gasPerIter": 4034,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/799517_1m.webp",
+        "2m": "img/799517_2m.webp",
+        "5m": "img/799517_5m.webp",
+        "10m": "img/799517_10m.webp"
+      }
+    },
+    {
+      "seed": "871890",
+      "coverage": 94.07,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4059,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/871890_1m.webp",
+        "2m": "img/871890_2m.webp",
+        "5m": "img/871890_5m.webp",
+        "10m": "img/871890_10m.webp"
+      }
+    },
+    {
+      "seed": "403917",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3498,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/403917_1m.webp",
+        "2m": "img/403917_2m.webp",
+        "5m": "img/403917_5m.webp",
+        "10m": "img/403917_10m.webp"
+      }
+    },
+    {
+      "seed": "396968",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4399,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/396968_1m.webp",
+        "2m": "img/396968_2m.webp",
+        "5m": "img/396968_5m.webp",
+        "10m": "img/396968_10m.webp"
+      }
+    },
+    {
+      "seed": "941363",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 3647,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/941363_1m.webp",
+        "2m": "img/941363_2m.webp",
+        "5m": "img/941363_5m.webp",
+        "10m": "img/941363_10m.webp"
+      }
+    },
+    {
+      "seed": "430822",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3342,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/430822_1m.webp",
+        "2m": "img/430822_2m.webp",
+        "5m": "img/430822_5m.webp",
+        "10m": "img/430822_10m.webp"
+      }
+    },
+    {
+      "seed": "831178",
+      "coverage": 99.71,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4119,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/831178_1m.webp",
+        "2m": "img/831178_2m.webp",
+        "5m": "img/831178_5m.webp",
+        "10m": "img/831178_10m.webp"
+      }
+    },
+    {
+      "seed": "690741",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 4797,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/690741_1m.webp",
+        "2m": "img/690741_2m.webp",
+        "5m": "img/690741_5m.webp",
+        "10m": "img/690741_10m.webp"
+      }
+    },
+    {
+      "seed": "977756",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3964,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/977756_1m.webp",
+        "2m": "img/977756_2m.webp",
+        "5m": "img/977756_5m.webp",
+        "10m": "img/977756_10m.webp"
+      }
+    },
+    {
+      "seed": "547929",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 4052,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/547929_1m.webp",
+        "2m": "img/547929_2m.webp",
+        "5m": "img/547929_5m.webp",
+        "10m": "img/547929_10m.webp"
+      }
+    },
+    {
+      "seed": "918760",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4311,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/918760_1m.webp",
+        "2m": "img/918760_2m.webp",
+        "5m": "img/918760_5m.webp",
+        "10m": "img/918760_10m.webp"
+      }
+    },
+    {
+      "seed": "623575",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4668,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/623575_1m.webp",
+        "2m": "img/623575_2m.webp",
+        "5m": "img/623575_5m.webp",
+        "10m": "img/623575_10m.webp"
+      }
+    },
+    {
+      "seed": "662219",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4795,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/662219_1m.webp",
+        "2m": "img/662219_2m.webp",
+        "5m": "img/662219_5m.webp",
+        "10m": "img/662219_10m.webp"
+      }
+    },
+    {
+      "seed": "888080",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3559,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/888080_1m.webp",
+        "2m": "img/888080_2m.webp",
+        "5m": "img/888080_5m.webp",
+        "10m": "img/888080_10m.webp"
+      }
+    },
+    {
+      "seed": "928198",
+      "coverage": 96.75,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4959,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/928198_1m.webp",
+        "2m": "img/928198_2m.webp",
+        "5m": "img/928198_5m.webp",
+        "10m": "img/928198_10m.webp"
+      }
+    },
+    {
+      "seed": "653475",
+      "coverage": 99.95,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3506,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/653475_1m.webp",
+        "2m": "img/653475_2m.webp",
+        "5m": "img/653475_5m.webp",
+        "10m": "img/653475_10m.webp"
+      }
+    },
+    {
+      "seed": "942280",
+      "coverage": 97.66,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3629,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/942280_1m.webp",
+        "2m": "img/942280_2m.webp",
+        "5m": "img/942280_5m.webp",
+        "10m": "img/942280_10m.webp"
+      }
+    },
+    {
+      "seed": "989303",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3534,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/989303_1m.webp",
+        "2m": "img/989303_2m.webp",
+        "5m": "img/989303_5m.webp",
+        "10m": "img/989303_10m.webp"
+      }
+    },
+    {
+      "seed": "827361",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4150,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/827361_1m.webp",
+        "2m": "img/827361_2m.webp",
+        "5m": "img/827361_5m.webp",
+        "10m": "img/827361_10m.webp"
+      }
+    },
+    {
+      "seed": "636160",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4009,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/636160_1m.webp",
+        "2m": "img/636160_2m.webp",
+        "5m": "img/636160_5m.webp",
+        "10m": "img/636160_10m.webp"
+      }
+    },
+    {
+      "seed": "639850",
+      "coverage": 100,
+      "fullAt": "<= 8M",
+      "gasPerIter": 4146,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/639850_1m.webp",
+        "2m": "img/639850_2m.webp",
+        "5m": "img/639850_5m.webp",
+        "10m": "img/639850_10m.webp"
+      }
+    },
+    {
+      "seed": "427040",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4669,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/427040_1m.webp",
+        "2m": "img/427040_2m.webp",
+        "5m": "img/427040_5m.webp",
+        "10m": "img/427040_10m.webp"
+      }
+    },
+    {
+      "seed": "427817",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3586,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/427817_1m.webp",
+        "2m": "img/427817_2m.webp",
+        "5m": "img/427817_5m.webp",
+        "10m": "img/427817_10m.webp"
+      }
+    },
+    {
+      "seed": "739690",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4238,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/739690_1m.webp",
+        "2m": "img/739690_2m.webp",
+        "5m": "img/739690_5m.webp",
+        "10m": "img/739690_10m.webp"
+      }
+    },
+    {
+      "seed": "926920",
+      "coverage": 98.27,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4708,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/926920_1m.webp",
+        "2m": "img/926920_2m.webp",
+        "5m": "img/926920_5m.webp",
+        "10m": "img/926920_10m.webp"
+      }
+    },
+    {
+      "seed": "911326",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3970,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/911326_1m.webp",
+        "2m": "img/911326_2m.webp",
+        "5m": "img/911326_5m.webp",
+        "10m": "img/911326_10m.webp"
+      }
+    },
+    {
+      "seed": "639228",
+      "coverage": 90.8,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3890,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/639228_1m.webp",
+        "2m": "img/639228_2m.webp",
+        "5m": "img/639228_5m.webp",
+        "10m": "img/639228_10m.webp"
+      }
+    },
+    {
+      "seed": "893878",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3736,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/893878_1m.webp",
+        "2m": "img/893878_2m.webp",
+        "5m": "img/893878_5m.webp",
+        "10m": "img/893878_10m.webp"
+      }
+    },
+    {
+      "seed": "758920",
+      "coverage": 99.46,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3626,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/758920_1m.webp",
+        "2m": "img/758920_2m.webp",
+        "5m": "img/758920_5m.webp",
+        "10m": "img/758920_10m.webp"
+      }
+    },
+    {
+      "seed": "431929",
+      "coverage": 99.95,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4077,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/431929_1m.webp",
+        "2m": "img/431929_2m.webp",
+        "5m": "img/431929_5m.webp",
+        "10m": "img/431929_10m.webp"
+      }
+    },
+    {
+      "seed": "773928",
+      "coverage": 99.93,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3971,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/773928_1m.webp",
+        "2m": "img/773928_2m.webp",
+        "5m": "img/773928_5m.webp",
+        "10m": "img/773928_10m.webp"
+      }
+    },
+    {
+      "seed": "884678",
+      "coverage": 99.68,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3896,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/884678_1m.webp",
+        "2m": "img/884678_2m.webp",
+        "5m": "img/884678_5m.webp",
+        "10m": "img/884678_10m.webp"
+      }
+    },
+    {
+      "seed": "421112",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4691,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/421112_1m.webp",
+        "2m": "img/421112_2m.webp",
+        "5m": "img/421112_5m.webp",
+        "10m": "img/421112_10m.webp"
+      }
+    },
+    {
+      "seed": "526419",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3782,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/526419_1m.webp",
+        "2m": "img/526419_2m.webp",
+        "5m": "img/526419_5m.webp",
+        "10m": "img/526419_10m.webp"
+      }
+    },
+    {
+      "seed": "903878",
+      "coverage": 99.73,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4841,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/903878_1m.webp",
+        "2m": "img/903878_2m.webp",
+        "5m": "img/903878_5m.webp",
+        "10m": "img/903878_10m.webp"
+      }
+    },
+    {
+      "seed": "579235",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4692,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/579235_1m.webp",
+        "2m": "img/579235_2m.webp",
+        "5m": "img/579235_5m.webp",
+        "10m": "img/579235_10m.webp"
+      }
+    },
+    {
+      "seed": "863785",
+      "coverage": 100,
+      "fullAt": "<= 8M",
+      "gasPerIter": 3942,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/863785_1m.webp",
+        "2m": "img/863785_2m.webp",
+        "5m": "img/863785_5m.webp",
+        "10m": "img/863785_10m.webp"
+      }
+    },
+    {
+      "seed": "880324",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 4384,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/880324_1m.webp",
+        "2m": "img/880324_2m.webp",
+        "5m": "img/880324_5m.webp",
+        "10m": "img/880324_10m.webp"
+      }
+    },
+    {
+      "seed": "948024",
+      "coverage": 99.93,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3611,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/948024_1m.webp",
+        "2m": "img/948024_2m.webp",
+        "5m": "img/948024_5m.webp",
+        "10m": "img/948024_10m.webp"
+      }
+    },
+    {
+      "seed": "718524",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4069,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/718524_1m.webp",
+        "2m": "img/718524_2m.webp",
+        "5m": "img/718524_5m.webp",
+        "10m": "img/718524_10m.webp"
+      }
+    },
+    {
+      "seed": "932248",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3534,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/932248_1m.webp",
+        "2m": "img/932248_2m.webp",
+        "5m": "img/932248_5m.webp",
+        "10m": "img/932248_10m.webp"
+      }
+    },
+    {
+      "seed": "398612",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3432,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/398612_1m.webp",
+        "2m": "img/398612_2m.webp",
+        "5m": "img/398612_5m.webp",
+        "10m": "img/398612_10m.webp"
+      }
+    },
+    {
+      "seed": "911725",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4070,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/911725_1m.webp",
+        "2m": "img/911725_2m.webp",
+        "5m": "img/911725_5m.webp",
+        "10m": "img/911725_10m.webp"
+      }
+    },
+    {
+      "seed": "626563",
+      "coverage": 95.53,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3529,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/626563_1m.webp",
+        "2m": "img/626563_2m.webp",
+        "5m": "img/626563_5m.webp",
+        "10m": "img/626563_10m.webp"
+      }
+    },
+    {
+      "seed": "850319",
+      "coverage": 97.34,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3690,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/850319_1m.webp",
+        "2m": "img/850319_2m.webp",
+        "5m": "img/850319_5m.webp",
+        "10m": "img/850319_10m.webp"
+      }
+    },
+    {
+      "seed": "587793",
+      "coverage": 99.93,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4125,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/587793_1m.webp",
+        "2m": "img/587793_2m.webp",
+        "5m": "img/587793_5m.webp",
+        "10m": "img/587793_10m.webp"
+      }
+    },
+    {
+      "seed": "589751",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4048,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/589751_1m.webp",
+        "2m": "img/589751_2m.webp",
+        "5m": "img/589751_5m.webp",
+        "10m": "img/589751_10m.webp"
+      }
+    },
+    {
+      "seed": "748990",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4114,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/748990_1m.webp",
+        "2m": "img/748990_2m.webp",
+        "5m": "img/748990_5m.webp",
+        "10m": "img/748990_10m.webp"
+      }
+    },
+    {
+      "seed": "524605",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3583,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/524605_1m.webp",
+        "2m": "img/524605_2m.webp",
+        "5m": "img/524605_5m.webp",
+        "10m": "img/524605_10m.webp"
+      }
+    },
+    {
+      "seed": "810843",
+      "coverage": 96.17,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3945,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/810843_1m.webp",
+        "2m": "img/810843_2m.webp",
+        "5m": "img/810843_5m.webp",
+        "10m": "img/810843_10m.webp"
+      }
+    },
+    {
+      "seed": "787865",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4428,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/787865_1m.webp",
+        "2m": "img/787865_2m.webp",
+        "5m": "img/787865_5m.webp",
+        "10m": "img/787865_10m.webp"
+      }
+    },
+    {
+      "seed": "512550",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4675,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/512550_1m.webp",
+        "2m": "img/512550_2m.webp",
+        "5m": "img/512550_5m.webp",
+        "10m": "img/512550_10m.webp"
+      }
+    },
+    {
+      "seed": "579729",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4703,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/579729_1m.webp",
+        "2m": "img/579729_2m.webp",
+        "5m": "img/579729_5m.webp",
+        "10m": "img/579729_10m.webp"
+      }
+    },
+    {
+      "seed": "650714",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4259,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/650714_1m.webp",
+        "2m": "img/650714_2m.webp",
+        "5m": "img/650714_5m.webp",
+        "10m": "img/650714_10m.webp"
+      }
+    },
+    {
+      "seed": "432874",
+      "coverage": 99.1,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4888,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/432874_1m.webp",
+        "2m": "img/432874_2m.webp",
+        "5m": "img/432874_5m.webp",
+        "10m": "img/432874_10m.webp"
+      }
+    },
+    {
+      "seed": "638069",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4139,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/638069_1m.webp",
+        "2m": "img/638069_2m.webp",
+        "5m": "img/638069_5m.webp",
+        "10m": "img/638069_10m.webp"
+      }
+    },
+    {
+      "seed": "867985",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4317,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/867985_1m.webp",
+        "2m": "img/867985_2m.webp",
+        "5m": "img/867985_5m.webp",
+        "10m": "img/867985_10m.webp"
+      }
+    },
+    {
+      "seed": "857634",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3782,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/857634_1m.webp",
+        "2m": "img/857634_2m.webp",
+        "5m": "img/857634_5m.webp",
+        "10m": "img/857634_10m.webp"
+      }
+    },
+    {
+      "seed": "539720",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4700,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/539720_1m.webp",
+        "2m": "img/539720_2m.webp",
+        "5m": "img/539720_5m.webp",
+        "10m": "img/539720_10m.webp"
+      }
+    },
+    {
+      "seed": "810446",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3941,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/810446_1m.webp",
+        "2m": "img/810446_2m.webp",
+        "5m": "img/810446_5m.webp",
+        "10m": "img/810446_10m.webp"
+      }
+    },
+    {
+      "seed": "863465",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4692,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/863465_1m.webp",
+        "2m": "img/863465_2m.webp",
+        "5m": "img/863465_5m.webp",
+        "10m": "img/863465_10m.webp"
+      }
+    },
+    {
+      "seed": "721096",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3495,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/721096_1m.webp",
+        "2m": "img/721096_2m.webp",
+        "5m": "img/721096_5m.webp",
+        "10m": "img/721096_10m.webp"
+      }
+    },
+    {
+      "seed": "467213",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4576,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/467213_1m.webp",
+        "2m": "img/467213_2m.webp",
+        "5m": "img/467213_5m.webp",
+        "10m": "img/467213_10m.webp"
+      }
+    },
+    {
+      "seed": "611983",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4104,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/611983_1m.webp",
+        "2m": "img/611983_2m.webp",
+        "5m": "img/611983_5m.webp",
+        "10m": "img/611983_10m.webp"
+      }
+    },
+    {
+      "seed": "917914",
+      "coverage": 92.97,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4184,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/917914_1m.webp",
+        "2m": "img/917914_2m.webp",
+        "5m": "img/917914_5m.webp",
+        "10m": "img/917914_10m.webp"
+      }
+    },
+    {
+      "seed": "844263",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3985,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/844263_1m.webp",
+        "2m": "img/844263_2m.webp",
+        "5m": "img/844263_5m.webp",
+        "10m": "img/844263_10m.webp"
+      }
+    },
+    {
+      "seed": "402236",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3712,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/402236_1m.webp",
+        "2m": "img/402236_2m.webp",
+        "5m": "img/402236_5m.webp",
+        "10m": "img/402236_10m.webp"
+      }
+    },
+    {
+      "seed": "564308",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4660,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/564308_1m.webp",
+        "2m": "img/564308_2m.webp",
+        "5m": "img/564308_5m.webp",
+        "10m": "img/564308_10m.webp"
+      }
+    },
+    {
+      "seed": "567870",
+      "coverage": 98.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4096,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/567870_1m.webp",
+        "2m": "img/567870_2m.webp",
+        "5m": "img/567870_5m.webp",
+        "10m": "img/567870_10m.webp"
+      }
+    },
+    {
+      "seed": "436853",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4014,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/436853_1m.webp",
+        "2m": "img/436853_2m.webp",
+        "5m": "img/436853_5m.webp",
+        "10m": "img/436853_10m.webp"
+      }
+    },
+    {
+      "seed": "531537",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3977,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/531537_1m.webp",
+        "2m": "img/531537_2m.webp",
+        "5m": "img/531537_5m.webp",
+        "10m": "img/531537_10m.webp"
+      }
+    },
+    {
+      "seed": "952667",
+      "coverage": 91.31,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4398,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/952667_1m.webp",
+        "2m": "img/952667_2m.webp",
+        "5m": "img/952667_5m.webp",
+        "10m": "img/952667_10m.webp"
+      }
+    },
+    {
+      "seed": "422990",
+      "coverage": 98.85,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3880,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/422990_1m.webp",
+        "2m": "img/422990_2m.webp",
+        "5m": "img/422990_5m.webp",
+        "10m": "img/422990_10m.webp"
+      }
+    },
+    {
+      "seed": "723393",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 4049,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/723393_1m.webp",
+        "2m": "img/723393_2m.webp",
+        "5m": "img/723393_5m.webp",
+        "10m": "img/723393_10m.webp"
+      }
+    },
+    {
+      "seed": "847244",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4972,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/847244_1m.webp",
+        "2m": "img/847244_2m.webp",
+        "5m": "img/847244_5m.webp",
+        "10m": "img/847244_10m.webp"
+      }
+    },
+    {
+      "seed": "810451",
+      "coverage": 90.48,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3884,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/810451_1m.webp",
+        "2m": "img/810451_2m.webp",
+        "5m": "img/810451_5m.webp",
+        "10m": "img/810451_10m.webp"
+      }
+    },
+    {
+      "seed": "395217",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3812,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/395217_1m.webp",
+        "2m": "img/395217_2m.webp",
+        "5m": "img/395217_5m.webp",
+        "10m": "img/395217_10m.webp"
+      }
+    },
+    {
+      "seed": "576435",
+      "coverage": 99.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4125,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/576435_1m.webp",
+        "2m": "img/576435_2m.webp",
+        "5m": "img/576435_5m.webp",
+        "10m": "img/576435_10m.webp"
+      }
+    },
+    {
+      "seed": "802679",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3559,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/802679_1m.webp",
+        "2m": "img/802679_2m.webp",
+        "5m": "img/802679_5m.webp",
+        "10m": "img/802679_10m.webp"
+      }
+    },
+    {
+      "seed": "873543",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3908,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/873543_1m.webp",
+        "2m": "img/873543_2m.webp",
+        "5m": "img/873543_5m.webp",
+        "10m": "img/873543_10m.webp"
+      }
+    },
+    {
+      "seed": "657068",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3981,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/657068_1m.webp",
+        "2m": "img/657068_2m.webp",
+        "5m": "img/657068_5m.webp",
+        "10m": "img/657068_10m.webp"
+      }
+    },
+    {
+      "seed": "729260",
+      "coverage": 99.1,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4926,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/729260_1m.webp",
+        "2m": "img/729260_2m.webp",
+        "5m": "img/729260_5m.webp",
+        "10m": "img/729260_10m.webp"
+      }
+    },
+    {
+      "seed": "952785",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4405,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/952785_1m.webp",
+        "2m": "img/952785_2m.webp",
+        "5m": "img/952785_5m.webp",
+        "10m": "img/952785_10m.webp"
+      }
+    },
+    {
+      "seed": "553902",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3887,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/553902_1m.webp",
+        "2m": "img/553902_2m.webp",
+        "5m": "img/553902_5m.webp",
+        "10m": "img/553902_10m.webp"
+      }
+    },
+    {
+      "seed": "699208",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4243,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/699208_1m.webp",
+        "2m": "img/699208_2m.webp",
+        "5m": "img/699208_5m.webp",
+        "10m": "img/699208_10m.webp"
+      }
+    },
+    {
+      "seed": "705422",
+      "coverage": 100,
+      "fullAt": "<= 8M",
+      "gasPerIter": 4013,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/705422_1m.webp",
+        "2m": "img/705422_2m.webp",
+        "5m": "img/705422_5m.webp",
+        "10m": "img/705422_10m.webp"
+      }
+    },
+    {
+      "seed": "957224",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4173,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/957224_1m.webp",
+        "2m": "img/957224_2m.webp",
+        "5m": "img/957224_5m.webp",
+        "10m": "img/957224_10m.webp"
+      }
+    },
+    {
+      "seed": "632690",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4237,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/632690_1m.webp",
+        "2m": "img/632690_2m.webp",
+        "5m": "img/632690_5m.webp",
+        "10m": "img/632690_10m.webp"
+      }
+    },
+    {
+      "seed": "997068",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3964,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/997068_1m.webp",
+        "2m": "img/997068_2m.webp",
+        "5m": "img/997068_5m.webp",
+        "10m": "img/997068_10m.webp"
+      }
+    },
+    {
+      "seed": "922195",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3600,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/922195_1m.webp",
+        "2m": "img/922195_2m.webp",
+        "5m": "img/922195_5m.webp",
+        "10m": "img/922195_10m.webp"
+      }
+    },
+    {
+      "seed": "448282",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4702,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/448282_1m.webp",
+        "2m": "img/448282_2m.webp",
+        "5m": "img/448282_5m.webp",
+        "10m": "img/448282_10m.webp"
+      }
+    },
+    {
+      "seed": "566941",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4697,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/566941_1m.webp",
+        "2m": "img/566941_2m.webp",
+        "5m": "img/566941_5m.webp",
+        "10m": "img/566941_10m.webp"
+      }
+    },
+    {
+      "seed": "711967",
+      "coverage": 100,
+      "fullAt": "<= 9M",
+      "gasPerIter": 4038,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/711967_1m.webp",
+        "2m": "img/711967_2m.webp",
+        "5m": "img/711967_5m.webp",
+        "10m": "img/711967_10m.webp"
+      }
+    },
+    {
+      "seed": "812701",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4698,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/812701_1m.webp",
+        "2m": "img/812701_2m.webp",
+        "5m": "img/812701_5m.webp",
+        "10m": "img/812701_10m.webp"
+      }
+    },
+    {
+      "seed": "719724",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4706,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/719724_1m.webp",
+        "2m": "img/719724_2m.webp",
+        "5m": "img/719724_5m.webp",
+        "10m": "img/719724_10m.webp"
+      }
+    },
+    {
+      "seed": "473790",
+      "coverage": 94.8,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3753,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/473790_1m.webp",
+        "2m": "img/473790_2m.webp",
+        "5m": "img/473790_5m.webp",
+        "10m": "img/473790_10m.webp"
+      }
+    },
+    {
+      "seed": "560795",
+      "coverage": 96.9,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4955,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/560795_1m.webp",
+        "2m": "img/560795_2m.webp",
+        "5m": "img/560795_5m.webp",
+        "10m": "img/560795_10m.webp"
+      }
+    },
+    {
+      "seed": "428899",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3936,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/428899_1m.webp",
+        "2m": "img/428899_2m.webp",
+        "5m": "img/428899_5m.webp",
+        "10m": "img/428899_10m.webp"
+      }
+    },
+    {
+      "seed": "654578",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4696,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/654578_1m.webp",
+        "2m": "img/654578_2m.webp",
+        "5m": "img/654578_5m.webp",
+        "10m": "img/654578_10m.webp"
+      }
+    },
+    {
+      "seed": "949537",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4023,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/949537_1m.webp",
+        "2m": "img/949537_2m.webp",
+        "5m": "img/949537_5m.webp",
+        "10m": "img/949537_10m.webp"
+      }
+    },
+    {
+      "seed": "659483",
+      "coverage": 100,
+      "fullAt": "<= 9M",
+      "gasPerIter": 4111,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/659483_1m.webp",
+        "2m": "img/659483_2m.webp",
+        "5m": "img/659483_5m.webp",
+        "10m": "img/659483_10m.webp"
+      }
+    },
+    {
+      "seed": "708766",
+      "coverage": 92.77,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3579,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/708766_1m.webp",
+        "2m": "img/708766_2m.webp",
+        "5m": "img/708766_5m.webp",
+        "10m": "img/708766_10m.webp"
+      }
+    },
+    {
+      "seed": "440365",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3598,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/440365_1m.webp",
+        "2m": "img/440365_2m.webp",
+        "5m": "img/440365_5m.webp",
+        "10m": "img/440365_10m.webp"
+      }
+    },
+    {
+      "seed": "643017",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4971,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/643017_1m.webp",
+        "2m": "img/643017_2m.webp",
+        "5m": "img/643017_5m.webp",
+        "10m": "img/643017_10m.webp"
+      }
+    },
+    {
+      "seed": "993751",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4173,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/993751_1m.webp",
+        "2m": "img/993751_2m.webp",
+        "5m": "img/993751_5m.webp",
+        "10m": "img/993751_10m.webp"
+      }
+    },
+    {
+      "seed": "823921",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3456,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/823921_1m.webp",
+        "2m": "img/823921_2m.webp",
+        "5m": "img/823921_5m.webp",
+        "10m": "img/823921_10m.webp"
+      }
+    },
+    {
+      "seed": "489934",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4350,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/489934_1m.webp",
+        "2m": "img/489934_2m.webp",
+        "5m": "img/489934_5m.webp",
+        "10m": "img/489934_10m.webp"
+      }
+    },
+    {
+      "seed": "601397",
+      "coverage": 99.95,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3699,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/601397_1m.webp",
+        "2m": "img/601397_2m.webp",
+        "5m": "img/601397_5m.webp",
+        "10m": "img/601397_10m.webp"
+      }
+    },
+    {
+      "seed": "633181",
+      "coverage": 99.44,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3734,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/633181_1m.webp",
+        "2m": "img/633181_2m.webp",
+        "5m": "img/633181_5m.webp",
+        "10m": "img/633181_10m.webp"
+      }
+    },
+    {
+      "seed": "832898",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3598,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/832898_1m.webp",
+        "2m": "img/832898_2m.webp",
+        "5m": "img/832898_5m.webp",
+        "10m": "img/832898_10m.webp"
+      }
+    },
+    {
+      "seed": "808150",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3824,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/808150_1m.webp",
+        "2m": "img/808150_2m.webp",
+        "5m": "img/808150_5m.webp",
+        "10m": "img/808150_10m.webp"
+      }
+    },
+    {
+      "seed": "878973",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4815,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/878973_1m.webp",
+        "2m": "img/878973_2m.webp",
+        "5m": "img/878973_5m.webp",
+        "10m": "img/878973_10m.webp"
+      }
+    },
+    {
+      "seed": "661116",
+      "coverage": 99.49,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4041,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/661116_1m.webp",
+        "2m": "img/661116_2m.webp",
+        "5m": "img/661116_5m.webp",
+        "10m": "img/661116_10m.webp"
+      }
+    },
+    {
+      "seed": "760604",
+      "coverage": 98.56,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3785,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/760604_1m.webp",
+        "2m": "img/760604_2m.webp",
+        "5m": "img/760604_5m.webp",
+        "10m": "img/760604_10m.webp"
+      }
+    },
+    {
+      "seed": "855650",
+      "coverage": 100,
+      "fullAt": "<= 10M",
+      "gasPerIter": 3518,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/855650_1m.webp",
+        "2m": "img/855650_2m.webp",
+        "5m": "img/855650_5m.webp",
+        "10m": "img/855650_10m.webp"
+      }
+    },
+    {
+      "seed": "413402",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4381,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/413402_1m.webp",
+        "2m": "img/413402_2m.webp",
+        "5m": "img/413402_5m.webp",
+        "10m": "img/413402_10m.webp"
+      }
+    },
+    {
+      "seed": "814786",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 3980,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/814786_1m.webp",
+        "2m": "img/814786_2m.webp",
+        "5m": "img/814786_5m.webp",
+        "10m": "img/814786_10m.webp"
+      }
+    },
+    {
+      "seed": "914141",
+      "coverage": 91.97,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3559,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/914141_1m.webp",
+        "2m": "img/914141_2m.webp",
+        "5m": "img/914141_5m.webp",
+        "10m": "img/914141_10m.webp"
+      }
+    },
+    {
+      "seed": "759188",
+      "coverage": 93.51,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 5067,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/759188_1m.webp",
+        "2m": "img/759188_2m.webp",
+        "5m": "img/759188_5m.webp",
+        "10m": "img/759188_10m.webp"
+      }
+    },
+    {
+      "seed": "937792",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4315,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/937792_1m.webp",
+        "2m": "img/937792_2m.webp",
+        "5m": "img/937792_5m.webp",
+        "10m": "img/937792_10m.webp"
+      }
+    },
+    {
+      "seed": "972131",
+      "coverage": 97.58,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4925,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/972131_1m.webp",
+        "2m": "img/972131_2m.webp",
+        "5m": "img/972131_5m.webp",
+        "10m": "img/972131_10m.webp"
+      }
+    },
+    {
+      "seed": "986470",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 4432,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/986470_1m.webp",
+        "2m": "img/986470_2m.webp",
+        "5m": "img/986470_5m.webp",
+        "10m": "img/986470_10m.webp"
+      }
+    },
+    {
+      "seed": "448347",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3534,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/448347_1m.webp",
+        "2m": "img/448347_2m.webp",
+        "5m": "img/448347_5m.webp",
+        "10m": "img/448347_10m.webp"
+      }
+    },
+    {
+      "seed": "928111",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3554,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/928111_1m.webp",
+        "2m": "img/928111_2m.webp",
+        "5m": "img/928111_5m.webp",
+        "10m": "img/928111_10m.webp"
+      }
+    },
+    {
+      "seed": "486113",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4726,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/486113_1m.webp",
+        "2m": "img/486113_2m.webp",
+        "5m": "img/486113_5m.webp",
+        "10m": "img/486113_10m.webp"
+      }
+    },
+    {
+      "seed": "454589",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4311,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/454589_1m.webp",
+        "2m": "img/454589_2m.webp",
+        "5m": "img/454589_5m.webp",
+        "10m": "img/454589_10m.webp"
+      }
+    },
+    {
+      "seed": "900483",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4725,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/900483_1m.webp",
+        "2m": "img/900483_2m.webp",
+        "5m": "img/900483_5m.webp",
+        "10m": "img/900483_10m.webp"
+      }
+    },
+    {
+      "seed": "514118",
+      "coverage": 98.8,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3462,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/514118_1m.webp",
+        "2m": "img/514118_2m.webp",
+        "5m": "img/514118_5m.webp",
+        "10m": "img/514118_10m.webp"
+      }
+    },
+    {
+      "seed": "527087",
+      "coverage": 95.04,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3729,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/527087_1m.webp",
+        "2m": "img/527087_2m.webp",
+        "5m": "img/527087_5m.webp",
+        "10m": "img/527087_10m.webp"
+      }
+    },
+    {
+      "seed": "989049",
+      "coverage": 99.66,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4273,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/989049_1m.webp",
+        "2m": "img/989049_2m.webp",
+        "5m": "img/989049_5m.webp",
+        "10m": "img/989049_10m.webp"
+      }
+    },
+    {
+      "seed": "724580",
+      "coverage": 98.9,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3804,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/724580_1m.webp",
+        "2m": "img/724580_2m.webp",
+        "5m": "img/724580_5m.webp",
+        "10m": "img/724580_10m.webp"
+      }
+    },
+    {
+      "seed": "472331",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4746,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/472331_1m.webp",
+        "2m": "img/472331_2m.webp",
+        "5m": "img/472331_5m.webp",
+        "10m": "img/472331_10m.webp"
+      }
+    },
+    {
+      "seed": "724410",
+      "coverage": 98.14,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4425,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/724410_1m.webp",
+        "2m": "img/724410_2m.webp",
+        "5m": "img/724410_5m.webp",
+        "10m": "img/724410_10m.webp"
+      }
+    },
+    {
+      "seed": "675239",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4718,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/675239_1m.webp",
+        "2m": "img/675239_2m.webp",
+        "5m": "img/675239_5m.webp",
+        "10m": "img/675239_10m.webp"
+      }
+    },
+    {
+      "seed": "915766",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 4019,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/915766_1m.webp",
+        "2m": "img/915766_2m.webp",
+        "5m": "img/915766_5m.webp",
+        "10m": "img/915766_10m.webp"
+      }
+    },
+    {
+      "seed": "710451",
+      "coverage": 100,
+      "fullAt": "<= 9M",
+      "gasPerIter": 4040,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/710451_1m.webp",
+        "2m": "img/710451_2m.webp",
+        "5m": "img/710451_5m.webp",
+        "10m": "img/710451_10m.webp"
+      }
+    },
+    {
+      "seed": "557113",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3683,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/557113_1m.webp",
+        "2m": "img/557113_2m.webp",
+        "5m": "img/557113_5m.webp",
+        "10m": "img/557113_10m.webp"
+      }
+    },
+    {
+      "seed": "673388",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4905,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/673388_1m.webp",
+        "2m": "img/673388_2m.webp",
+        "5m": "img/673388_5m.webp",
+        "10m": "img/673388_10m.webp"
+      }
+    },
+    {
+      "seed": "561543",
+      "coverage": 99.93,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3856,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/561543_1m.webp",
+        "2m": "img/561543_2m.webp",
+        "5m": "img/561543_5m.webp",
+        "10m": "img/561543_10m.webp"
+      }
+    },
+    {
+      "seed": "655594",
+      "coverage": 98.68,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4815,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/655594_1m.webp",
+        "2m": "img/655594_2m.webp",
+        "5m": "img/655594_5m.webp",
+        "10m": "img/655594_10m.webp"
+      }
+    },
+    {
+      "seed": "997436",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4303,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/997436_1m.webp",
+        "2m": "img/997436_2m.webp",
+        "5m": "img/997436_5m.webp",
+        "10m": "img/997436_10m.webp"
+      }
+    },
+    {
+      "seed": "459166",
+      "coverage": 100,
+      "fullAt": "<= 8M",
+      "gasPerIter": 3991,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/459166_1m.webp",
+        "2m": "img/459166_2m.webp",
+        "5m": "img/459166_5m.webp",
+        "10m": "img/459166_10m.webp"
+      }
+    },
+    {
+      "seed": "837158",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4085,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/837158_1m.webp",
+        "2m": "img/837158_2m.webp",
+        "5m": "img/837158_5m.webp",
+        "10m": "img/837158_10m.webp"
+      }
+    },
+    {
+      "seed": "635869",
+      "coverage": 96.66,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4808,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/635869_1m.webp",
+        "2m": "img/635869_2m.webp",
+        "5m": "img/635869_5m.webp",
+        "10m": "img/635869_10m.webp"
+      }
+    },
+    {
+      "seed": "851361",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 4012,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/851361_1m.webp",
+        "2m": "img/851361_2m.webp",
+        "5m": "img/851361_5m.webp",
+        "10m": "img/851361_10m.webp"
+      }
+    },
+    {
+      "seed": "731249",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 4083,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/731249_1m.webp",
+        "2m": "img/731249_2m.webp",
+        "5m": "img/731249_5m.webp",
+        "10m": "img/731249_10m.webp"
+      }
+    },
+    {
+      "seed": "524496",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 3563,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/524496_1m.webp",
+        "2m": "img/524496_2m.webp",
+        "5m": "img/524496_5m.webp",
+        "10m": "img/524496_10m.webp"
+      }
+    },
+    {
+      "seed": "578981",
+      "coverage": 99.88,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3724,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/578981_1m.webp",
+        "2m": "img/578981_2m.webp",
+        "5m": "img/578981_5m.webp",
+        "10m": "img/578981_10m.webp"
+      }
+    },
+    {
+      "seed": "988417",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 4105,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/988417_1m.webp",
+        "2m": "img/988417_2m.webp",
+        "5m": "img/988417_5m.webp",
+        "10m": "img/988417_10m.webp"
+      }
+    },
+    {
+      "seed": "477975",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 4120,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/477975_1m.webp",
+        "2m": "img/477975_2m.webp",
+        "5m": "img/477975_5m.webp",
+        "10m": "img/477975_10m.webp"
+      }
+    },
+    {
+      "seed": "663410",
+      "coverage": 99.41,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4089,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/663410_1m.webp",
+        "2m": "img/663410_2m.webp",
+        "5m": "img/663410_5m.webp",
+        "10m": "img/663410_10m.webp"
+      }
+    },
+    {
+      "seed": "842652",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4207,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/842652_1m.webp",
+        "2m": "img/842652_2m.webp",
+        "5m": "img/842652_5m.webp",
+        "10m": "img/842652_10m.webp"
+      }
+    },
+    {
+      "seed": "927784",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 4279,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/927784_1m.webp",
+        "2m": "img/927784_2m.webp",
+        "5m": "img/927784_5m.webp",
+        "10m": "img/927784_10m.webp"
+      }
+    },
+    {
+      "seed": "992705",
+      "coverage": 90.6,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4672,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/992705_1m.webp",
+        "2m": "img/992705_2m.webp",
+        "5m": "img/992705_5m.webp",
+        "10m": "img/992705_10m.webp"
+      }
+    },
+    {
+      "seed": "701859",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 4481,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/701859_1m.webp",
+        "2m": "img/701859_2m.webp",
+        "5m": "img/701859_5m.webp",
+        "10m": "img/701859_10m.webp"
+      }
+    },
+    {
+      "seed": "804479",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4726,
+      "tier": "Exotic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/804479_1m.webp",
+        "2m": "img/804479_2m.webp",
+        "5m": "img/804479_5m.webp",
+        "10m": "img/804479_10m.webp"
+      }
+    },
+    {
+      "seed": "999662",
+      "coverage": 100,
+      "fullAt": "<= 8M",
+      "gasPerIter": 3792,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/999662_1m.webp",
+        "2m": "img/999662_2m.webp",
+        "5m": "img/999662_5m.webp",
+        "10m": "img/999662_10m.webp"
+      }
+    },
+    {
+      "seed": "562414",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 3597,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/562414_1m.webp",
+        "2m": "img/562414_2m.webp",
+        "5m": "img/562414_5m.webp",
+        "10m": "img/562414_10m.webp"
+      }
+    },
+    {
+      "seed": "619324",
+      "coverage": 99.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4234,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/619324_1m.webp",
+        "2m": "img/619324_2m.webp",
+        "5m": "img/619324_5m.webp",
+        "10m": "img/619324_10m.webp"
+      }
+    },
+    {
+      "seed": "745626",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3715,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/745626_1m.webp",
+        "2m": "img/745626_2m.webp",
+        "5m": "img/745626_5m.webp",
+        "10m": "img/745626_10m.webp"
+      }
+    },
+    {
+      "seed": "750437",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4118,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/750437_1m.webp",
+        "2m": "img/750437_2m.webp",
+        "5m": "img/750437_5m.webp",
+        "10m": "img/750437_10m.webp"
+      }
+    },
+    {
+      "seed": "698124",
+      "coverage": 98.71,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3925,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/698124_1m.webp",
+        "2m": "img/698124_2m.webp",
+        "5m": "img/698124_5m.webp",
+        "10m": "img/698124_10m.webp"
+      }
+    },
+    {
+      "seed": "908168",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4111,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/908168_1m.webp",
+        "2m": "img/908168_2m.webp",
+        "5m": "img/908168_5m.webp",
+        "10m": "img/908168_10m.webp"
+      }
+    },
+    {
+      "seed": "400894",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4103,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/400894_1m.webp",
+        "2m": "img/400894_2m.webp",
+        "5m": "img/400894_5m.webp",
+        "10m": "img/400894_10m.webp"
+      }
+    },
+    {
+      "seed": "577958",
+      "coverage": 100,
+      "fullAt": "<= 7M",
+      "gasPerIter": 3931,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/577958_1m.webp",
+        "2m": "img/577958_2m.webp",
+        "5m": "img/577958_5m.webp",
+        "10m": "img/577958_10m.webp"
+      }
+    },
+    {
+      "seed": "418920",
+      "coverage": 100,
+      "fullAt": "<= 8M",
+      "gasPerIter": 4046,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/418920_1m.webp",
+        "2m": "img/418920_2m.webp",
+        "5m": "img/418920_5m.webp",
+        "10m": "img/418920_10m.webp"
+      }
+    },
+    {
+      "seed": "645572",
+      "coverage": 100,
+      "fullAt": "<= 1.5M",
+      "gasPerIter": 4035,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/645572_1m.webp",
+        "2m": "img/645572_2m.webp",
+        "5m": "img/645572_5m.webp",
+        "10m": "img/645572_10m.webp"
+      }
+    },
+    {
+      "seed": "944113",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3670,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/944113_1m.webp",
+        "2m": "img/944113_2m.webp",
+        "5m": "img/944113_5m.webp",
+        "10m": "img/944113_10m.webp"
+      }
+    },
+    {
+      "seed": "625114",
+      "coverage": 91.09,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3998,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/625114_1m.webp",
+        "2m": "img/625114_2m.webp",
+        "5m": "img/625114_5m.webp",
+        "10m": "img/625114_10m.webp"
+      }
+    },
+    {
+      "seed": "717294",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3833,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/717294_1m.webp",
+        "2m": "img/717294_2m.webp",
+        "5m": "img/717294_5m.webp",
+        "10m": "img/717294_10m.webp"
+      }
+    },
+    {
+      "seed": "742861",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4066,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/742861_1m.webp",
+        "2m": "img/742861_2m.webp",
+        "5m": "img/742861_5m.webp",
+        "10m": "img/742861_10m.webp"
+      }
+    },
+    {
+      "seed": "647663",
+      "coverage": 100,
+      "fullAt": "<= 5M",
+      "gasPerIter": 4200,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/647663_1m.webp",
+        "2m": "img/647663_2m.webp",
+        "5m": "img/647663_5m.webp",
+        "10m": "img/647663_10m.webp"
+      }
+    },
+    {
+      "seed": "467543",
+      "coverage": 100,
+      "fullAt": "<= 9M",
+      "gasPerIter": 4025,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/467543_1m.webp",
+        "2m": "img/467543_2m.webp",
+        "5m": "img/467543_5m.webp",
+        "10m": "img/467543_10m.webp"
+      }
+    },
+    {
+      "seed": "729137",
+      "coverage": 100,
+      "fullAt": "<= 2M",
+      "gasPerIter": 4081,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/729137_1m.webp",
+        "2m": "img/729137_2m.webp",
+        "5m": "img/729137_5m.webp",
+        "10m": "img/729137_10m.webp"
+      }
+    },
+    {
+      "seed": "746142",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4065,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/746142_1m.webp",
+        "2m": "img/746142_2m.webp",
+        "5m": "img/746142_5m.webp",
+        "10m": "img/746142_10m.webp"
+      }
+    },
+    {
+      "seed": "935562",
+      "coverage": 100,
+      "fullAt": "<= 4M",
+      "gasPerIter": 3890,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/935562_1m.webp",
+        "2m": "img/935562_2m.webp",
+        "5m": "img/935562_5m.webp",
+        "10m": "img/935562_10m.webp"
+      }
+    },
+    {
+      "seed": "601102",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 4159,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/601102_1m.webp",
+        "2m": "img/601102_2m.webp",
+        "5m": "img/601102_5m.webp",
+        "10m": "img/601102_10m.webp"
+      }
+    },
+    {
+      "seed": "853153",
+      "coverage": 100,
+      "fullAt": "<= 3M",
+      "gasPerIter": 4123,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/853153_1m.webp",
+        "2m": "img/853153_2m.webp",
+        "5m": "img/853153_5m.webp",
+        "10m": "img/853153_10m.webp"
+      }
+    },
+    {
+      "seed": "790314",
+      "coverage": 99.83,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4033,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/790314_1m.webp",
+        "2m": "img/790314_2m.webp",
+        "5m": "img/790314_5m.webp",
+        "10m": "img/790314_10m.webp"
+      }
+    },
+    {
+      "seed": "580339",
+      "coverage": 100,
+      "fullAt": "<= 1M",
+      "gasPerIter": 3936,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/580339_1m.webp",
+        "2m": "img/580339_2m.webp",
+        "5m": "img/580339_5m.webp",
+        "10m": "img/580339_10m.webp"
+      }
+    },
+    {
+      "seed": "795742",
+      "coverage": 99.27,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3961,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/795742_1m.webp",
+        "2m": "img/795742_2m.webp",
+        "5m": "img/795742_5m.webp",
+        "10m": "img/795742_10m.webp"
+      }
+    },
+    {
+      "seed": "939686",
+      "coverage": 100,
+      "fullAt": "<= 6M",
+      "gasPerIter": 3954,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/939686_1m.webp",
+        "2m": "img/939686_2m.webp",
+        "5m": "img/939686_5m.webp",
+        "10m": "img/939686_10m.webp"
+      }
+    },
+    {
+      "seed": "553546",
+      "coverage": 99.98,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4128,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/553546_1m.webp",
+        "2m": "img/553546_2m.webp",
+        "5m": "img/553546_5m.webp",
+        "10m": "img/553546_10m.webp"
+      }
+    },
+    {
+      "seed": "669541",
+      "coverage": 94.24,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 3804,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/669541_1m.webp",
+        "2m": "img/669541_2m.webp",
+        "5m": "img/669541_5m.webp",
+        "10m": "img/669541_10m.webp"
+      }
+    },
+    {
+      "seed": "860249",
+      "coverage": 97.63,
+      "fullAt": "niet binnen 10M",
+      "gasPerIter": 4360,
+      "tier": "Epic",
+      "status": "free",
+      "currentIterations": 0,
+      "images": {
+        "1m": "img/860249_1m.webp",
+        "2m": "img/860249_2m.webp",
+        "5m": "img/860249_5m.webp",
+        "10m": "img/860249_10m.webp"
+      }
+    }
+  ]
+}

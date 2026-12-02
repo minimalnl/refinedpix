@@ -1,0 +1,118 @@
+[
+  {
+    "id": "eerste_1m_01",
+    "title": "Eerste 1M — deel 1",
+    "section": "eerste_1m",
+    "page": 1,
+    "pageSize": 500,
+    "count": 500,
+    "counts": {
+      "free": 500,
+      "mark": 0,
+      "other": 0
+    },
+    "path": "blocks/eerste_1m_01/index.json",
+    "sources": [
+      "blok00_eerste_miljoen_002_1051seeds"
+    ],
+    "source": "blok00_eerste_miljoen_002_1051seeds",
+    "updatedAt": "2026-11-30T10:27:11+01:00"
+  },
+  {
+    "id": "eerste_1m_02",
+    "title": "Eerste 1M — deel 2",
+    "section": "eerste_1m",
+    "page": 2,
+    "pageSize": 500,
+    "count": 500,
+    "counts": {
+      "free": 500,
+      "mark": 0,
+      "other": 0
+    },
+    "path": "blocks/eerste_1m_02/index.json",
+    "sources": [
+      "blok00_eerste_miljoen_002_1051seeds"
+    ],
+    "source": "blok00_eerste_miljoen_002_1051seeds",
+    "updatedAt": "2026-12-01T15:52:52+01:00"
+  },
+  {
+    "id": "eerste_1m_03",
+    "title": "Eerste 1M — deel 3",
+    "section": "eerste_1m",
+    "page": 3,
+    "pageSize": 500,
+    "count": 500,
+    "counts": {
+      "free": 500,
+      "mark": 0,
+      "other": 0
+    },
+    "path": "blocks/eerste_1m_03/index.json",
+    "sources": [
+      "blok00_eerste_miljoen_002_1051seeds",
+      "blok00_eerste_miljoen_001_1seeds",
+      "blok00_eerste_miljoen_003_1720seeds"
+    ],
+    "source": "blok00_eerste_miljoen_002_1051seeds",
+    "updatedAt": "2026-12-01T15:56:56+01:00"
+  },
+  {
+    "id": "eerste_1m_04",
+    "title": "Eerste 1M — deel 4",
+    "section": "eerste_1m",
+    "page": 4,
+    "pageSize": 500,
+    "count": 500,
+    "counts": {
+      "free": 500,
+      "mark": 0,
+      "other": 0
+    },
+    "path": "blocks/eerste_1m_04/index.json",
+    "sources": [
+      "blok00_eerste_miljoen_003_1720seeds"
+    ],
+    "source": "blok00_eerste_miljoen_003_1720seeds",
+    "updatedAt": "2026-12-01T16:00:49+01:00"
+  },
+  {
+    "id": "eerste_1m_05",
+    "title": "Eerste 1M — deel 5",
+    "section": "eerste_1m",
+    "page": 5,
+    "pageSize": 500,
+    "count": 500,
+    "counts": {
+      "free": 500,
+      "mark": 0,
+      "other": 0
+    },
+    "path": "blocks/eerste_1m_05/index.json",
+    "sources": [
+      "blok00_eerste_miljoen_003_1720seeds"
+    ],
+    "source": "blok00_eerste_miljoen_003_1720seeds",
+    "updatedAt": "2026-12-01T16:05:13+01:00"
+  },
+  {
+    "id": "eerste_1m_06",
+    "title": "Eerste 1M — deel 6",
+    "section": "eerste_1m",
+    "page": 6,
+    "pageSize": 500,
+    "count": 272,
+    "counts": {
+      "free": 272,
+      "mark": 0,
+      "other": 0
+    },
+    "path": "blocks/eerste_1m_06/index.json",
+    "sources": [
+      "blok00_eerste_miljoen_003_1720seeds"
+    ],
+    "source": "blok00_eerste_miljoen_003_1720seeds",
+    "updatedAt": "2026-12-01T16:07:17+01:00"
+  }
+]

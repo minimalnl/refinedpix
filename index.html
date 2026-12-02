@@ -3,19 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RefinedPix · Schatkamer</title>
+  <title>RefinedPix</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23b8a472'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://hup.refinedpix.com" crossorigin>
+  <link rel="preconnect" href="https://media.refinedpix.com" crossorigin>
   <link rel="preconnect" href="https://rpc.mainnet.lukso.network" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        var pix = String(q.get("pix") || "").replace(/^0x/i, "");
+        var id = String(q.get("id") || "").replace(/^0x/i, "");
+        var deep = /^[0-9a-fA-F]{8}$/.test(pix) || /^[0-9a-fA-F]{40}$/.test(id) || /^[0-9a-fA-F]{64}$/.test(id);
+        if (deep || q.has("preview_unlocked") || q.has("preview_squares")) {
+          location.replace("schatkamer.html" + location.search + location.hash);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script src="theme.js"></script>
 </head>
-<body>
+<body class="home-page listed-page">
   <header class="site">
     <div class="bar">
-      <h1>RefinedPix · Schatkamer</h1>
+      <h1>RefinedPix</h1>
       <div class="bar-end">
         <a class="back" href="https://minimalnl.github.io/stille-feed/" target="_blank" rel="noopener">stille-feed ↗</a>
         <a class="back" href="listed.html">Listed</a>
+        <a class="back" id="schatkamer-link" href="schatkamer.html" hidden>Schatkamer</a>
         <a class="back my-pix" id="my-pix" href="wallet.html" hidden>My Pix</a>
         <div class="wallet" id="wallet">
           <button type="button" class="wallet-btn" id="wallet-btn">Connect wallet</button>
@@ -27,139 +43,17 @@
         </div>
       </div>
     </div>
-    <p class="summary" id="summary"></p>
-    <nav class="blocks" id="blocks" aria-label="Blok"></nav>
+    <p class="summary" id="summary">Loading listings…</p>
   </header>
-
-  <section class="controls" aria-label="Filters">
-    <div class="group" id="filters" role="group" aria-label="Status">
-      <button type="button" data-filter="all" class="on">All</button>
-      <button type="button" data-filter="free">Free</button>
-      <button type="button" data-filter="mark">For sale by Mark</button>
-      <button type="button" data-filter="other" hidden>Other</button>
-    </div>
-    <div class="group" id="iters" role="group" aria-label="Preview iterations">
-      <button type="button" data-iter="1m">1M</button>
-      <button type="button" data-iter="2m">2M</button>
-      <button type="button" data-iter="5m">5M</button>
-      <button type="button" data-iter="10m" class="on">10M</button>
-    </div>
-    <div class="group" id="select-tools" hidden>
-      <button type="button" id="select-toggle" aria-pressed="false">Select</button>
-      <button type="button" id="select-unlisted" hidden>Select unlisted</button>
-      <button type="button" id="select-unrefined" hidden>Select unrefined</button>
-      <button type="button" id="select-clear" hidden>Clear</button>
-    </div>
-    <p class="select-note" id="select-note" hidden></p>
-    <label class="sort">
-      <span class="sr">Sort</span>
-      <select id="sort">
-        <option value="gas">Gas / iter (lowest)</option>
-        <option value="coverage">100% coverage</option>
-        <option value="iterations">Iterations</option>
-      </select>
-    </label>
-  </section>
 
   <main>
     <p class="note" id="note" hidden></p>
-    <div class="gate" id="gate" hidden>
-      <div class="gate-card">
-        <h2>Connect your wallet to enter the Schatkamer.</h2>
-        <button type="button" class="wallet-btn gate-connect" id="gate-connect">Connect wallet</button>
-        <p class="gate-none" id="gate-none" hidden></p>
-        <button id="ggHint" class="gg-hint" type="button" aria-expanded="false" aria-controls="gg"><span class="gg-mark" aria-hidden="true"></span>Generative Square</button>
-        <aside id="gg" class="gg" hidden aria-label="Generative Square">
-          <div class="gg-art"><iframe id="ggArt" sandbox="allow-scripts" title="Generative Square, live preview"></iframe>
-            <button id="ggNew" class="gg-new" title="New preview" aria-label="New preview">↻</button></div>
-          <div class="gg-info">
-            <button id="ggClose" class="gg-close" type="button">close</button>
-            <span class="gg-label">Tip the creator</span>
-            <h2>Generative Square</h2>
-            <p class="gg-sub">One square, every mint its own seed. Script and seed live on&#8209;chain.</p>
-            <div class="gg-row"><span id="ggCount">…</span><span id="ggPrice"></span></div>
-            <div class="gg-act">
-              <div id="ggQty" class="gg-qty" role="group" aria-label="How many to mint" hidden>
-                <button type="button" data-q="1">1</button><button type="button" data-q="2">2</button><button type="button" data-q="3">3</button><button type="button" data-q="4">4</button><button type="button" data-q="5">5</button>
-              </div>
-              <button id="ggMint" class="gg-mint" type="button" hidden>Mint</button>
-            </div>
-            <p id="ggNote" class="gg-note"></p>
-          </div>
-        </aside>
-      </div>
-    </div>
     <div class="grid" id="grid"></div>
-    <p class="empty" id="empty" hidden>No pix in this view.</p>
+    <p class="empty" id="empty" hidden>No listings from Mark.</p>
     <div class="more-wrap">
-      <button type="button" class="more" id="more" hidden>Load more</button>
+      <button type="button" class="more" id="retry" hidden>Try again</button>
     </div>
   </main>
-
-  <div class="overlay" id="overlay" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dlg-seed" tabindex="-1">
-      <button type="button" class="exit" id="dlg-close" aria-label="Close">✕</button>
-      <div class="detail">
-        <div class="viewer">
-          <button type="button" class="hero" id="dlg-hero" title="Fullscreen" aria-label="Open fullscreen">
-            <img id="dlg-hero-img" alt="">
-          </button>
-          <div class="viewer-bar">
-            <div class="group iter-switch" id="dlg-iters" role="group" aria-label="Preview iterations"></div>
-            <button type="button" class="fs-open" id="dlg-fs">Fullscreen</button>
-          </div>
-          <div class="thumbs" id="dlg-thumbs"></div>
-        </div>
-        <div class="side">
-          <div class="browse">
-            <button type="button" id="dlg-prev" aria-label="Previous pix">←</button>
-            <span id="dlg-pos"></span>
-            <button type="button" id="dlg-next" aria-label="Next pix">→</button>
-          </div>
-          <div class="meta" id="dlg-meta"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="fs" id="fs" hidden>
-    <button type="button" class="exit" id="fs-close" aria-label="Close">✕</button>
-    <figure class="fs-frame">
-      <img id="fs-img" alt="">
-    </figure>
-    <div class="group fs-bar" id="fs-iters" role="group" aria-label="Preview iterations"></div>
-  </div>
-
-  <div class="bulk-bar" id="bulk-bar" hidden role="region" aria-label="Bulk actions">
-    <div class="bulk-inner">
-      <div class="bulk-main">
-        <span class="bulk-count" id="bulk-count">0 selected</span>
-        <button type="button" class="bulk-act" id="bulk-list">List on Hup</button>
-        <button type="button" class="bulk-act" id="bulk-send">Send</button>
-        <p class="bulk-status" id="bulk-status" aria-live="polite"></p>
-      </div>
-      <form class="bulk-panel" id="bulk-list-panel" hidden>
-        <div class="bulk-fields">
-          <label>Price (LYX)
-            <input id="bulk-price" inputmode="decimal" value="10" autocomplete="off" spellcheck="false">
-          </label>
-          <label>Referral bps
-            <input id="bulk-bps" inputmode="numeric" value="0" autocomplete="off" spellcheck="false" title="Optional. 0 to 5000.">
-          </label>
-        </div>
-        <p class="bulk-summary" id="bulk-list-summary"></p>
-        <p class="bulk-fee">A 2% Hup fee applies when a piece sells.</p>
-        <button type="submit" class="bulk-confirm" id="bulk-list-confirm">Confirm</button>
-      </form>
-      <form class="bulk-panel" id="bulk-send-panel" hidden>
-        <label class="bulk-addr">Recipient address (0x…)
-          <input id="bulk-to" spellcheck="false" autocomplete="off" placeholder="0x…">
-        </label>
-        <p class="bulk-summary" id="bulk-send-summary"></p>
-        <button type="submit" class="bulk-confirm" id="bulk-send-confirm">Confirm</button>
-      </form>
-    </div>
-  </div>
 
   <div class="theme-switch">
     <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themeMenu" aria-label="Theme">
@@ -174,6 +68,6 @@
 
   <script src="bulk.js"></script>
   <script src="chain.js"></script>
-  <script src="app.js"></script>
+  <script src="listed.js"></script>
 </body>
 </html>

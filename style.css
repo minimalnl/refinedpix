@@ -161,6 +161,21 @@ h1 {
   border-top: 1px solid var(--line);
 }
 
+.blocks[hidden] { display: none !important; }
+
+.eerste-nav {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+  align-items: baseline;
+}
+
+.eerste-label {
+  margin-right: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .blocks button {
   appearance: none;
   background: none;
@@ -1010,6 +1025,17 @@ body.gated .grid,
 body.gated .empty,
 body.gated .more-wrap { display: none; }
 
+body.schatkamer-locked .blocks,
+body.schatkamer-locked .controls,
+body.schatkamer-locked .grid,
+body.schatkamer-locked .empty,
+body.schatkamer-locked .more-wrap,
+body.schatkamer-locked .summary,
+body.schatkamer-locked #gate,
+body.schatkamer-locked .note,
+body.schatkamer-locked .select-note,
+body.schatkamer-locked .bulk-bar { display: none !important; }
+
 .gate {
   display: grid;
   place-items: start center;
@@ -1734,6 +1760,17 @@ body.pix-busy .pix-ref-apply { opacity: 0.6; }
 .listed-page .listed-buy:focus-visible {
   outline: 2px solid var(--sage);
   outline-offset: 2px;
+}
+.listed-page .more {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.listed-page .more:hover {
+  color: var(--ink);
+  background: none;
+  text-decoration: underline;
 }
 @media (max-width: 640px) {
   .listed-page .bar { flex-wrap: wrap; align-items: flex-start; }
