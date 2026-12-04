@@ -465,19 +465,144 @@
     return 0;
   }
 
-  function sortWalletPix(items) {
-    return (items || []).slice().sort((a, b) => {
-      const rank = tierRank(b && b.liveIters) - tierRank(a && a.liveIters);
+  function tokenTie(a, b) {
+    return tokenKey(a && a.tokenId).localeCompare(tokenKey(b && b.tokenId));
+  }
+
+  // liveIters wins. A hunt-index currentIterations still sorts and filters
+  // until that card's iterations() call returns.
+  function knownIters(item) {
+    const info = refinementOf(item);
+    return info.kind === "unknown" ? null : info.iterations;
+  }
+
+  function pixNumber(item) {
+    const seed = item && item.seed != null ? String(item.seed).trim() : "";
+    if (!/^\d+$/.test(seed)) return null;
+    try { return BigInt(seed); } catch { return null; }
+  }
+
+  function asBound(value) {
+    if (value == null || value === "") return null;
+    if (typeof value === "bigint") return value < 0n ? null : value;
+    const text = String(value).trim();
+    if (!/^\d+$/.test(text)) return null;
+    try { return BigInt(text); } catch { return null; }
+  }
+
+  function numberInRange(item, min, max) {
+    const lo = asBound(min);
+    const hi = asBound(max);
+    if (lo == null && hi == null) return true;
+    const n = pixNumber(item);
+    if (n == null) return false;
+    if (lo != null && n < lo) return false;
+    if (hi != null && n > hi) return false;
+    return true;
+  }
+
+  function fullAtRank(s) {
+    if (!s) return 80;
+    if (String(s).toLowerCase().includes("niet")) return 90;
+    const match = String(s).match(/([\d.]+)\s*M/i);
+    return match ? parseFloat(match[1]) : 80;
+  }
+
+  function huntTierRank(item) {
+    const tier = item && item.tier != null ? String(item.tier).trim() : "";
+    if (!tier) return -1;
+    const key = tier.toLowerCase();
+    if (key === "legendary") return 3;
+    if (key === "exotic") return 2;
+    if (key === "epic") return 1;
+    return 0;
+  }
+
+  function formatHuntLine(item) {
+    const gas = readCount(item && item.gasPerIter);
+    const coverage = readCount(item && item.coverage);
+    const tier = item && item.tier != null ? String(item.tier).trim() : "";
+    if (gas == null && coverage == null && !tier) return "—";
+    const parts = [];
+    if (gas != null) parts.push(`${new Intl.NumberFormat("en-US").format(gas)} gas/iter`);
+    if (coverage != null) parts.push(`${coverage}%`);
+    if (tier) parts.push(tier);
+    return parts.join(" · ");
+  }
+
+  function sortWalletPix(items, mode) {
+    const copy = (items || []).slice();
+    if (mode === "num-asc" || mode === "num-desc") {
+      const dir = mode === "num-desc" ? -1 : 1;
+      copy.sort((a, b) => {
+        const x = pixNumber(a);
+        const y = pixNumber(b);
+        if (x == null && y == null) return tokenTie(a, b);
+        if (x == null) return 1;
+        if (y == null) return -1;
+        if (x !== y) return x < y ? -dir : dir;
+        return tokenTie(a, b);
+      });
+      return copy;
+    }
+    if (mode === "gas") {
+      copy.sort((a, b) => {
+        const x = readCount(a && a.gasPerIter);
+        const y = readCount(b && b.gasPerIter);
+        if (x == null && y == null) return tokenTie(a, b);
+        if (x == null) return 1;
+        if (y == null) return -1;
+        if (x !== y) return x < y ? -1 : 1;
+        return tokenTie(a, b);
+      });
+      return copy;
+    }
+    if (mode === "coverage") {
+      copy.sort((a, b) => {
+        const x = readCount(a && a.coverage);
+        const y = readCount(b && b.coverage);
+        if (x == null && y == null) return tokenTie(a, b);
+        if (x == null) return 1;
+        if (y == null) return -1;
+        if (x !== y) return x < y ? 1 : -1;
+        const full = fullAtRank(a && a.fullAt) - fullAtRank(b && b.fullAt);
+        if (full) return full;
+        const gx = readCount(a && a.gasPerIter);
+        const gy = readCount(b && b.gasPerIter);
+        if (gx != null && gy != null && gx !== gy) return gx < gy ? -1 : 1;
+        return tokenTie(a, b);
+      });
+      return copy;
+    }
+    if (mode === "tier") {
+      copy.sort((a, b) => {
+        const rank = huntTierRank(b) - huntTierRank(a);
+        if (rank) return rank;
+        const gx = readCount(a && a.gasPerIter);
+        const gy = readCount(b && b.gasPerIter);
+        if (gx == null && gy != null) return 1;
+        if (gy == null && gx != null) return -1;
+        if (gx != null && gy != null && gx !== gy) return gx < gy ? -1 : 1;
+        return tokenTie(a, b);
+      });
+      return copy;
+    }
+    copy.sort((a, b) => {
+      const ib = knownIters(b);
+      const ia = knownIters(a);
+      const rank = tierRank(ib) - tierRank(ia);
       if (rank) return rank;
-      const iters = (Number(b && b.liveIters) || 0) - (Number(a && a.liveIters) || 0);
+      const iters = (Number(ib) || 0) - (Number(ia) || 0);
       if (iters) return iters;
-      return tokenKey(a && a.tokenId).localeCompare(tokenKey(b && b.tokenId));
+      return tokenTie(a, b);
     });
+    return copy;
   }
 
   function filterWalletPix(items, mode) {
     const list = items || [];
-    if (mode === "refined") return list.filter((item) => tierRank(item && item.liveIters) > 0);
+    if (mode === "refined") return list.filter((item) => refinementOf(item).kind === "refined");
+    if (mode === "untouched") return list.filter((item) => refinementOf(item).kind === "unrefined");
     if (mode === "listed") return list.filter((item) => !!(item && item.listing));
     if (mode === "unlisted") return list.filter((item) => !(item && item.listing));
     return list.slice();
@@ -1032,6 +1157,9 @@
     describePending,
     sortWalletPix,
     filterWalletPix,
+    pixNumber,
+    numberInRange,
+    formatHuntLine,
     previewKeysFor,
     isEmptyCode,
     eip1167Implementation,

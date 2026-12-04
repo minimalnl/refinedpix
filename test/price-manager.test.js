@@ -242,10 +242,86 @@ test("wallet sort puts 7M ahead of 4M, 2M, and 1M", () => {
   assert.deepEqual(bulk.filterWalletPix(items, "refined").map((item) => item.tokenId), [
     id(1), id(3), id(4), id(6),
   ]);
+  assert.deepEqual(bulk.filterWalletPix(items, "untouched").map((item) => item.tokenId), [id(2)]);
+  const hinted = { tokenId: id(7), liveIters: null, currentIterations: 2_000_000, seed: "42" };
+  const indexedZero = { tokenId: id(8), currentIterations: 0, seed: "7" };
+  assert.equal(bulk.refinementOf(hinted).kind, "refined");
+  assert.deepEqual(bulk.filterWalletPix([hinted, indexedZero, items[1]], "refined").map((item) => item.tokenId), [id(7)]);
+  assert.deepEqual(
+    bulk.filterWalletPix([hinted, indexedZero, { tokenId: id(9), liveIters: 0, currentIterations: 4_000_000 }], "untouched")
+      .map((item) => item.tokenId),
+    [id(8), id(9)],
+  );
   assert.deepEqual(bulk.previewKeysFor(7_000_000)[0], "10m");
   assert.deepEqual(bulk.previewKeysFor(4_000_000)[0], "5m");
   assert.deepEqual(bulk.previewKeysFor(2_000_000)[0], "2m");
   assert.deepEqual(bulk.previewKeysFor(1_000_000)[0], "1m");
+});
+
+test("My Pix sorts and filters by number and hunt efficiency", () => {
+  const rows = [
+    { tokenId: id(1), seed: "30", gasPerIter: 4000, coverage: 90, tier: "Epic", fullAt: "<= 8M" },
+    { tokenId: id(2), seed: "10", gasPerIter: 2795, coverage: 100, tier: "Legendary", fullAt: "<= 4M" },
+    { tokenId: id(3), seed: "20", gasPerIter: 3100, coverage: 100, tier: "Exotic", fullAt: "niet binnen 10M" },
+    { tokenId: id(4), seed: "", gasPerIter: 1000, coverage: 100, tier: "Epic" },
+  ];
+  assert.deepEqual(bulk.sortWalletPix(rows, "num-asc").map((item) => item.seed), ["10", "20", "30", ""]);
+  assert.deepEqual(bulk.sortWalletPix(rows, "num-desc").map((item) => item.seed), ["30", "20", "10", ""]);
+  assert.deepEqual(bulk.sortWalletPix(rows, "gas").map((item) => item.tokenId), [id(4), id(2), id(3), id(1)]);
+  assert.deepEqual(bulk.sortWalletPix(rows, "coverage").map((item) => item.seed), ["10", "", "20", "30"]);
+  assert.deepEqual(bulk.sortWalletPix(rows, "tier").map((item) => item.tier), ["Legendary", "Exotic", "Epic", "Epic"]);
+  assert.equal(bulk.numberInRange(rows[1], 10, 20), true);
+  assert.equal(bulk.numberInRange(rows[0], 10, 20), false);
+  assert.equal(bulk.numberInRange(rows[1], null, null), true);
+  assert.equal(bulk.numberInRange(rows[3], 1, 99), false);
+  assert.equal(bulk.formatHuntLine(rows[1]), "2,795 gas/iter · 100% · Legendary");
+  assert.equal(bulk.formatHuntLine({ seed: "1" }), "—");
+  assert.equal(bulk.formatHuntLine({ coverage: 99.95, tier: "Epic" }), "99.95% · Epic");
+});
+
+test("Ref % is plain percent in the draft and basis points only in calldata", () => {
+  const price = 75n * 10n ** 18n;
+  const listed = {
+    tokenId: TOKEN,
+    seed: "9",
+    listing: { listingId: 1825, price, referralBps: 200n },
+  };
+  assert.equal(bulk.formatRefPercent(200n), "2");
+  assert.equal(bulk.formatRefPercent(250n), "2.5");
+  assert.equal(bulk.percentToBps("2"), 200n);
+  assert.equal(bulk.percentToBps("2.5"), 250n);
+  assert.equal(bulk.draftChange(listed, { text: "75", ref: "2", refTouched: true }), null);
+  const same = bulk.draftChange(listed, { text: "75", ref: "2.0", refTouched: true });
+  assert.equal(same, null);
+  const change = bulk.draftChange(listed, { text: "75", ref: "2.5", refTouched: true });
+  assert.equal(change.kind, "update");
+  assert.equal(change.priceChanged, false);
+  assert.equal(change.referralChanged, true);
+  assert.equal(change.referralBps, 250n);
+  assert.equal(change.label, "ref 2% → 2.5%");
+  const data = bulk.encodeUpdateListing({
+    listingId: 1825,
+    token: bulk.ZERO_ADDRESS,
+    isTokenLsp7: false,
+    price,
+    referralBps: change.referralBps,
+  });
+  assert.equal(data.slice(-64), (250n).toString(16).padStart(64, "0"));
+  assert.notEqual(data.slice(-64), (25000n).toString(16).padStart(64, "0"));
+  const created = bulk.draftChange({ tokenId: TOKEN, seed: "9" }, { text: "50", ref: "2.5", refTouched: true });
+  assert.equal(created.referralBps, 250n);
+  assert.equal(created.label, "New · 50 LYX · 2.5% ref");
+  const listedData = bulk.encodeList({
+    seller: SELLER,
+    collection: PIX,
+    tokenId: TOKEN,
+    isLsp8: true,
+    token: bulk.ZERO_ADDRESS,
+    isTokenLsp7: false,
+    price: created.wei,
+    referralBps: created.referralBps,
+  });
+  assert.equal(listedData.slice(-64), (250n).toString(16).padStart(64, "0"));
 });
 
 test("tokenIdsOf and getListing decode the ABI words", () => {
