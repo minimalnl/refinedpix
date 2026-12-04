@@ -129,6 +129,15 @@ test("archive WebP paths follow the refinement preview and reject unsafe names",
   assert.equal(listed.mediaSrc(item, "https://media.refinedpix.com/"), "");
 });
 
+test("All listings stay paged until Load more", () => {
+  const many = [];
+  for (let i = 0; i < 30; i++) many.push({ listingId: String(i + 1) });
+  assert.equal(listed.pageSlice(many, 24, 24).length, 24);
+  assert.equal(listed.pageSlice(many, 24, 48).length, 30);
+  assert.equal(listed.pageSlice(many, 24, 0).length, 24);
+  assert.equal(listed.pageSlice(listed.parseListings(feed()), 24, 24).length, 3);
+});
+
 test("a missing seed falls back to a short fractal hex", () => {
   const [item] = listed.parseListings({
     listings: { [TOKEN_75]: row(1724, "75000000000000000000", MARK) },

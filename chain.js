@@ -540,6 +540,8 @@
   function renderWallet() {
     const pix = $("my-pix");
     if (pix) pix.hidden = !st.account;
+    const vault = $("schatkamer-link");
+    if (vault) vault.hidden = !st.account;
     const btn = $("wallet-btn");
     const mark = $("wallet-gs");
     if (!btn) return;
@@ -1351,6 +1353,7 @@
       });
     }
     $("gate-connect")?.addEventListener("click", () => connect());
+    $("page-connect")?.addEventListener("click", () => connect());
     $("ggHint")?.addEventListener("click", openGg);
     $("ggClose")?.addEventListener("click", closeGg);
     $("ggNew")?.addEventListener("click", () => draw(randomSeed()));

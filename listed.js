@@ -109,6 +109,15 @@
     return x > y ? -1 : 1;
   }
 
+  function pageSlice(items, size, shown) {
+    const list = Array.isArray(items) ? items : [];
+    const page = Number(size);
+    if (!Number.isInteger(page) || page <= 0) return list.slice();
+    const count = Number(shown);
+    const take = Number.isInteger(count) && count > 0 ? count : page;
+    return list.slice(0, take);
+  }
+
   function sortListings(items, mode) {
     const copy = (items || []).slice();
     if (mode === "newest") return copy.sort(byNewest);
@@ -229,6 +238,7 @@
     parseListings,
     filterListings,
     sortListings,
+    pageSlice,
     buyHref,
     priceLabel,
     formatAmount,
@@ -261,16 +271,22 @@
     grid: document.getElementById("grid"),
     empty: document.getElementById("empty"),
     retry: document.getElementById("retry"),
+    more: document.getElementById("more"),
   };
+
+  const PAGE_SIZE = 24;
+  const home = !!(document.body && document.body.classList.contains("home-page"));
 
   const state = {
     items: [],
     byId: new Map(),
-    filter: "all",
+    filter: "mark",
     sort: "price-asc",
+    shown: PAGE_SIZE,
     account: "",
     loading: true,
     failed: false,
+    home,
   };
 
   let generation = 0;
@@ -291,12 +307,17 @@
     const next = accountNow();
     const changed = next !== state.account;
     state.account = next;
-    if (state.filter === "mine" && (!next || next === api.MARK)) state.filter = next === api.MARK ? "mark" : "all";
+    if (state.filter === "mine" && (!next || next === api.MARK)) state.filter = "mark";
     return changed;
   }
 
   function visibleItems() {
     return api.sortListings(api.filterListings(state.items, state.filter, state.account), state.sort);
+  }
+
+  function shownItems(items) {
+    if (state.filter !== "all") return items;
+    return api.pageSlice(items, PAGE_SIZE, state.shown);
   }
 
   function summaryText() {
@@ -421,6 +442,7 @@
     const img = document.createElement("img");
     img.alt = "";
     img.hidden = true;
+    img.loading = "lazy";
     img.decoding = "async";
     img.width = 1024;
     img.height = 1024;
@@ -459,6 +481,7 @@
   }
 
   function renderFilters() {
+    if (!els.filters) return;
     const mark = els.filters.querySelector('[data-filter="mark"]');
     const mine = els.filters.querySelector('[data-filter="mine"]');
     if (mark) mark.textContent = state.account === api.MARK ? "Mine" : "Mark";
@@ -471,14 +494,20 @@
   function render() {
     renderFilters();
     const items = state.loading ? [] : visibleItems();
+    const view = state.loading ? [] : shownItems(items);
     const frag = document.createDocumentFragment();
-    for (const item of items) frag.append(cardElement(item));
+    for (const item of view) frag.append(cardElement(item));
     els.grid.replaceChildren(frag);
     els.summary.textContent = state.loading ? "Loading listings…" : state.failed ? "" : summaryText();
-    els.empty.hidden = state.loading || state.failed || items.length > 0;
+    els.empty.hidden = state.loading || state.failed || view.length > 0;
     els.empty.textContent = emptyText();
     els.note.hidden = !state.failed;
-    els.retry.hidden = !state.failed;
+    if (els.retry) els.retry.hidden = !state.failed;
+    if (els.more) {
+      const rest = !state.loading && !state.failed && state.filter === "all" && view.length < items.length;
+      els.more.hidden = !rest;
+      els.more.textContent = "Load more";
+    }
     watchCards();
   }
 
@@ -704,6 +733,7 @@
       return;
     }
     if (gen !== generation) return;
+    // One worker document holds every listing. All stays unrendered until that filter is chosen.
     state.items = api.parseListings(data);
     state.byId = new Map(state.items.map((item) => [item.tokenId, item]));
     useArchive(gen);
@@ -716,7 +746,7 @@
   }
 
   function boot() {
-    if (!api || !els.grid || !els.filters || !els.sort) {
+    if (!api || !els.grid || (!state.home && (!els.filters || !els.sort))) {
       if (els.note) {
         els.note.hidden = false;
         els.note.textContent = "This page could not load.";
@@ -724,16 +754,29 @@
       return;
     }
     syncAccount();
-    els.filters.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-filter]");
-      if (!button || button.hidden) return;
-      state.filter = button.dataset.filter || "all";
-      render();
-    });
-    els.sort.addEventListener("change", () => {
-      state.sort = els.sort.value || "price-asc";
-      render();
-    });
+    if (els.filters) {
+      els.filters.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-filter]");
+        if (!button || button.hidden) return;
+        const next = button.dataset.filter || "mark";
+        if (next === state.filter) return;
+        if (next === "all") state.shown = PAGE_SIZE;
+        state.filter = next;
+        render();
+      });
+    }
+    if (els.sort) {
+      els.sort.addEventListener("change", () => {
+        state.sort = els.sort.value || "price-asc";
+        render();
+      });
+    }
+    if (els.more) {
+      els.more.addEventListener("click", () => {
+        state.shown += PAGE_SIZE;
+        render();
+      });
+    }
     if (els.retry) els.retry.addEventListener("click", () => { load(); });
     if (chain && chain.onChange) {
       chain.onChange(() => {
