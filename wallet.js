@@ -5,8 +5,14 @@
 
   const bulk = window.RefinedPixBulk;
   const chain = window.RefinedPixChain;
-  const PAGE = 24;
-  const ITER_BATCH = 80;
+  const PAGE = 120;
+  const IMAGE_BATCH = 4;
+  const ITER_BATCH = 8;
+  const CLASSIFY_BATCH = 24;
+  const VIEW_KEY = "refinedpix.pix.view";
+  const SORT_KEY = "refinedpix.pix.sort";
+  const VIEWS = new Set(["all", "refined", "untouched"]);
+  const SORTS = new Set(["refined", "num-asc", "num-desc", "gas", "coverage", "tier"]);
   const MEDIA = "https://media.refinedpix.com/";
   const HUP_LISTINGS = "https://hup.refinedpix.com/";
   const en = new Intl.NumberFormat("en-US");
@@ -28,6 +34,9 @@
     apply: document.getElementById("pix-apply"),
     refDefault: document.getElementById("pix-ref-default"),
     refApply: document.getElementById("pix-ref-apply"),
+    sort: document.getElementById("pix-sort"),
+    numMin: document.getElementById("pix-min"),
+    numMax: document.getElementById("pix-max"),
   };
 
   const state = {
@@ -37,8 +46,12 @@
     edits: new Map(),
     overlays: new Map(),
     filter: "refined",
+    sort: "refined",
+    numMin: null,
+    numMax: null,
     shown: PAGE,
     reading: false,
+    archiveSettled: false,
     busy: false,
     status: "",
     statusError: false,
@@ -48,9 +61,34 @@
   };
 
   let generation = 0;
-  let imageGen = 0;
   let paintQueued = false;
+  let cardObserver = null;
+  let moreObserver = null;
+  let moreArmed = true;
+  let imagePump = false;
+  let iterPump = false;
+  let classifyRunning = false;
+  let classifyToken = 0;
+  const imageQueue = [];
+  const iterQueue = [];
   const blobs = [];
+
+  function stored(key) {
+    try { return localStorage.getItem(key) || ""; } catch { return ""; }
+  }
+
+  function store(key, value) {
+    try { localStorage.setItem(key, value); } catch {}
+  }
+
+  function readBound(input) {
+    if (!input) return null;
+    const text = String(input.value || "").trim();
+    const bad = text !== "" && !/^\d+$/.test(text);
+    input.classList.toggle("is-invalid", bad);
+    if (!text || bad) return null;
+    try { return BigInt(text); } catch { return null; }
+  }
 
   function isPreviewRequest() {
     const host = location.hostname;
@@ -142,6 +180,7 @@
   }
 
   function refBaseline(item) {
+    // getListing referralBps is basis points. The field is percent: 200 → 2.
     if (item.listing && item.listing.referralBps != null) {
       try { return bulk.formatRefPercent(item.listing.referralBps); } catch { return "0"; }
     }
@@ -182,7 +221,10 @@
   }
 
   function visibleItems() {
-    return bulk.sortWalletPix(bulk.filterWalletPix(state.items, state.filter));
+    const filtered = bulk.filterWalletPix(state.items, state.filter).filter((item) => {
+      return bulk.numberInRange(item, state.numMin, state.numMax);
+    });
+    return bulk.sortWalletPix(filtered, state.sort);
   }
 
   function inputValue(item) {
@@ -196,6 +238,8 @@
     if (els.controls) els.controls.hidden = !on;
     document.body.classList.toggle("pix-ready", !!on);
     if (!on) {
+      if (cardObserver) cardObserver.disconnect();
+      if (moreObserver) moreObserver.disconnect();
       els.grid.replaceChildren();
       els.empty.hidden = true;
       els.more.hidden = true;
@@ -281,10 +325,17 @@
   }
 
   function emptyCopy() {
-    if (state.filter === "listed") return "No listed pix in this wallet.";
-    if (state.filter === "unlisted") return "No unlisted pix in this wallet.";
+    if (state.numMin != null || state.numMax != null) return "No pix in this number range.";
+    if (state.filter === "untouched") return "No untouched pix in this wallet.";
     if (state.filter === "all") return "No Burnt Pix in this wallet.";
     return "No refined pix in this wallet.";
+  }
+
+  function stillClassifying() {
+    if (state.filter === "all") return false;
+    return state.items.some((item) => {
+      return !item.iterFailed && item.liveIters == null && bulk.refinementOf(item).kind === "unknown";
+    });
   }
 
   function badge(iters) {
@@ -319,15 +370,40 @@
     }
     const id = card.querySelector(".pix-id");
     if (id) id.textContent = labelFor(item);
+    const stats = card.querySelector(".pix-stats");
+    if (stats) {
+      const text = bulk.formatHuntLine(item);
+      stats.textContent = text;
+      stats.classList.toggle("is-empty", text === "—");
+    }
     const src = mediaSrc(item) || item.chainSrc || "";
     const img = card.querySelector("img");
     const thumb = card.querySelector(".thumb");
-    if (img && src) {
-      if (img.getAttribute("src") !== src) img.src = src;
-      img.hidden = false;
+    if (img && src && img.getAttribute("src") !== src) {
       img.alt = "";
-      thumb.classList.remove("empty");
+      img.hidden = false;
+      img.src = src;
+      revealImage(img, thumb, src);
+    } else if (img && src) {
+      revealImage(img, thumb, src);
     }
+  }
+
+  function revealImage(img, thumb, src) {
+    const done = () => {
+      if (img.getAttribute("src") !== src) return;
+      img.hidden = false;
+      if (thumb) thumb.classList.remove("empty");
+    };
+    if (img.complete && img.naturalWidth > 0) {
+      done();
+      return;
+    }
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", () => {
+      img.hidden = true;
+      if (thumb) thumb.classList.add("empty");
+    }, { once: true });
   }
 
   function cardElement(item) {
@@ -347,6 +423,9 @@
     img.alt = "";
     img.hidden = true;
     img.decoding = "async";
+    img.loading = "lazy";
+    img.width = 1024;
+    img.height = 1024;
     art.append(img);
     thumb.append(art);
     article.append(thumb);
@@ -391,6 +470,10 @@
     id.className = "pix-id";
     id.textContent = labelFor(item);
     cap.append(id);
+
+    const stats = document.createElement("p");
+    stats.className = "pix-stats";
+    cap.append(stats);
 
     const row = document.createElement("div");
     row.className = "pix-price";
@@ -516,7 +599,7 @@
     const frag = document.createDocumentFragment();
     for (const item of slice) frag.append(cardElement(item));
     els.grid.replaceChildren(frag);
-    const waiting = state.reading && !slice.length;
+    const waiting = (state.reading || stillClassifying()) && !slice.length;
     els.empty.hidden = slice.length > 0 || waiting;
     els.empty.textContent = emptyCopy();
     const left = filtered.length - slice.length;
@@ -533,7 +616,9 @@
         }
       }
     }
-    fillImages(slice, ++imageGen);
+    watchCards();
+    watchMore();
+    ensureClassified();
   }
 
   function scheduleRender() {
@@ -547,35 +632,253 @@
     });
   }
 
-  async function fillImages(slice, gen) {
-    const need = [];
-    for (const item of slice) {
-      const preview = mediaSrc(item);
-      if (preview) {
-        item.chainSrc = item.chainSrc || "";
-        const card = [...els.grid.querySelectorAll(".pix-card")].find((node) => node.dataset.id === item.tokenId);
-        if (card) paintCard(card, item);
-        continue;
-      }
-      if (!item.chainSrc && item.fractal) need.push(item);
+  function cardOf(item) {
+    if (!item || !els.grid || item.tokenId == null) return null;
+    try {
+      return els.grid.querySelector(`.pix-card[data-id="${CSS.escape(String(item.tokenId))}"]`);
+    } catch {
+      return null;
     }
-    for (let i = 0; i < need.length; i += 4) {
-      if (gen !== imageGen) return;
-      let map;
-      try {
-        map = await chain.readImages(need.slice(i, i + 4).map((item) => item.fractal));
-      } catch {
-        continue;
+  }
+
+  function resetQueues() {
+    imageQueue.length = 0;
+    iterQueue.length = 0;
+    classifyToken += 1;
+  }
+
+  function inView(el) {
+    const rect = el.getBoundingClientRect();
+    const height = window.innerHeight || 800;
+    return rect.bottom > -240 && rect.top < height + 720;
+  }
+
+  function consider(item) {
+    if (!item) return;
+    if (mediaSrc(item) || item.chainSrc) {
+      const card = cardOf(item);
+      if (card) paintCard(card, item);
+    } else if (state.archiveSettled && !item.imageQueued && !item.imageFailed && item.fractal) {
+      item.imageQueued = true;
+      imageQueue.push(item);
+    }
+    if (item.liveIters == null && !item.iterQueued && !item.iterFailed && item.fractal) {
+      item.iterQueued = true;
+      iterQueue.push(item);
+    }
+  }
+
+  function enqueueVisible(items) {
+    const ranked = items.filter(Boolean).slice().sort((a, b) => {
+      const ca = cardOf(a);
+      const cb = cardOf(b);
+      const ta = ca ? ca.getBoundingClientRect().top : 0;
+      const tb = cb ? cb.getBoundingClientRect().top : 0;
+      return ta - tb;
+    });
+    for (const item of ranked) consider(item);
+    pumpImages();
+    pumpIters();
+  }
+
+  function watchCards() {
+    if (cardObserver) cardObserver.disconnect();
+    if (!els.grid) return;
+    cardObserver = new IntersectionObserver((entries) => {
+      const hit = [];
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const item = state.byId.get(keyOf(entry.target.dataset.id));
+        if (item) hit.push(item);
       }
-      if (gen !== imageGen) return;
-      for (const item of need.slice(i, i + 4)) {
-        const svg = map.get(item.fractal);
-        const src = chainImageUrl(svg);
-        if (!src) continue;
-        item.chainSrc = src;
-        const card = [...els.grid.querySelectorAll(".pix-card")].find((node) => node.dataset.id === item.tokenId);
-        if (card) paintCard(card, item);
+      if (hit.length) enqueueVisible(hit);
+    }, { root: null, rootMargin: "240px 0px 720px 0px", threshold: 0.01 });
+    const primed = [];
+    for (const card of els.grid.querySelectorAll(".pix-card")) {
+      const item = state.byId.get(keyOf(card.dataset.id));
+      if (!item) continue;
+      const needsImage = state.archiveSettled && !(mediaSrc(item) || item.chainSrc || item.imageFailed);
+      const needsIter = item.liveIters == null && !item.iterFailed;
+      if (needsImage || needsIter) cardObserver.observe(card);
+      if (inView(card)) primed.push(item);
+    }
+    if (primed.length) enqueueVisible(primed);
+  }
+
+  function watchMore() {
+    if (moreObserver) moreObserver.disconnect();
+    if (!els.more || els.more.hidden) return;
+    moreObserver = new IntersectionObserver((entries) => {
+      const hit = entries.some((entry) => entry.isIntersecting);
+      if (!hit) {
+        moreArmed = true;
+        return;
       }
+      if (!moreArmed || state.busy) return;
+      moreArmed = false;
+      state.shown += PAGE;
+      scheduleRender();
+    }, { root: null, rootMargin: "700px 0px", threshold: 0 });
+    moreObserver.observe(els.more);
+  }
+
+  function applyLiveIters(item, value) {
+    const before = bulk.refinementOf(item);
+    if (value != null) item.liveIters = value;
+    else item.iterFailed = true;
+    item.iterQueued = false;
+    const card = cardOf(item);
+    if (card) paintCard(card, item);
+    const after = bulk.refinementOf(item);
+    const rankChanged = bulk.refinedTier(before.iterations) !== bulk.refinedTier(after.iterations);
+    return before.kind !== after.kind || rankChanged;
+  }
+
+  async function pumpImages() {
+    if (imagePump) return;
+    imagePump = true;
+    const gen = generation;
+    try {
+      while (imageQueue.length && gen === generation) {
+        const batch = [];
+        while (imageQueue.length && batch.length < IMAGE_BATCH) {
+          const item = imageQueue.shift();
+          if (!item) continue;
+          if (mediaSrc(item) || item.chainSrc) {
+            const card = cardOf(item);
+            if (card) paintCard(card, item);
+            item.imageQueued = false;
+            continue;
+          }
+          if (!item.fractal || !chain || !chain.readImages) {
+            item.imageQueued = false;
+            item.imageFailed = true;
+            continue;
+          }
+          batch.push(item);
+        }
+        if (!batch.length) continue;
+        let map = new Map();
+        try {
+          map = await chain.readImages(batch.map((item) => item.fractal));
+        } catch {
+          map = new Map();
+        }
+        if (gen !== generation) return;
+        for (const item of batch) {
+          if (!mediaSrc(item)) {
+            const svg = map && map.get ? map.get(item.fractal) : "";
+            const src = chainImageUrl(svg);
+            if (src) item.chainSrc = src;
+            else item.imageFailed = true;
+          }
+          item.imageQueued = false;
+          const card = cardOf(item);
+          if (card) paintCard(card, item);
+        }
+      }
+    } finally {
+      imagePump = false;
+      if (imageQueue.length && gen === generation) pumpImages();
+    }
+  }
+
+  async function pumpIters() {
+    if (iterPump) return;
+    iterPump = true;
+    const gen = generation;
+    try {
+      while (iterQueue.length && gen === generation) {
+        const batch = [];
+        while (iterQueue.length && batch.length < ITER_BATCH) {
+          const item = iterQueue.shift();
+          if (!item || item.liveIters != null) {
+            if (item) item.iterQueued = false;
+            continue;
+          }
+          batch.push(item);
+        }
+        if (!batch.length) continue;
+        let map = new Map();
+        try {
+          if (chain && chain.checkIterations) map = await chain.checkIterations(batch.map((item) => item.tokenId));
+        } catch {
+          map = new Map();
+        }
+        if (gen !== generation) return;
+        let resort = false;
+        for (const item of batch) {
+          const value = map && map.has && map.has(item.fractal) ? map.get(item.fractal) : null;
+          if (applyLiveIters(item, value)) resort = true;
+        }
+        if (resort) scheduleRender();
+      }
+    } finally {
+      iterPump = false;
+      if (iterQueue.length && gen === generation) pumpIters();
+    }
+  }
+
+  function nextUnknown(limit) {
+    const out = [];
+    for (const item of state.items) {
+      if (out.length >= limit) break;
+      if (item.iterFailed || item.iterQueued || item.liveIters != null) continue;
+      if (bulk.refinementOf(item).kind !== "unknown") continue;
+      out.push(item);
+    }
+    return out;
+  }
+
+  function classifyNote(pending) {
+    if (!els.note || state.preview) return;
+    if (state.filter === "all" || !pending) {
+      if (els.note.textContent.startsWith("Reading refinements")) {
+        els.note.hidden = true;
+        els.note.textContent = "";
+      }
+      return;
+    }
+    const done = Math.max(0, state.items.length - pending);
+    els.note.hidden = false;
+    els.note.textContent = `Reading refinements · ${en.format(done)} / ${en.format(state.items.length)}`;
+  }
+
+  async function ensureClassified() {
+    if (classifyRunning || state.filter === "all" || state.preview) return;
+    classifyRunning = true;
+    const token = ++classifyToken;
+    const gen = generation;
+    const mode = state.filter;
+    try {
+      while (token === classifyToken && gen === generation && state.filter === mode) {
+        const matched = bulk.filterWalletPix(state.items, mode).filter((item) => {
+          return bulk.numberInRange(item, state.numMin, state.numMax);
+        }).length;
+        const pending = nextUnknown(state.items.length).length;
+        if (matched >= state.shown + PAGE || !pending) break;
+        const batch = nextUnknown(CLASSIFY_BATCH);
+        if (!batch.length) break;
+        classifyNote(pending);
+        for (const item of batch) item.iterQueued = true;
+        let map = new Map();
+        try {
+          map = await chain.checkIterations(batch.map((item) => item.tokenId));
+        } catch {
+          map = new Map();
+        }
+        if (token !== classifyToken || gen !== generation) return;
+        for (const item of batch) {
+          if (map.has(item.fractal)) item.liveIters = map.get(item.fractal);
+          else item.iterFailed = true;
+          item.iterQueued = false;
+        }
+        scheduleRender();
+      }
+    } finally {
+      const mine = token === classifyToken && gen === generation;
+      classifyRunning = false;
+      if (mine) classifyNote(nextUnknown(state.items.length).length);
     }
   }
 
@@ -685,80 +988,118 @@
     if (changed && gen === generation) scheduleRender();
   }
 
-  async function loadMedia(gen) {
-    try {
-      const res = await fetch(`${MEDIA}blocks.json`);
-      if (!res.ok) return;
-      const blocks = await res.json();
-      const indexes = await Promise.all((blocks || []).map(async (block) => {
-        try {
-          const path = block.path || `blocks/${block.id}/index.json`;
-          const reply = await fetch(MEDIA + path);
-          if (!reply.ok) return null;
-          return reply.json();
-        } catch {
-          return null;
-        }
-      }));
-      if (gen !== generation) return;
-      for (const index of indexes) {
-        if (!index || !Array.isArray(index.items)) continue;
-        for (const row of index.items) {
-          if (!row || !row.tokenId) continue;
-          const item = state.byId.get(keyOf(row.tokenId));
-          if (!item) continue;
-          item.seed = row.seed;
-          item.images = row.images || null;
-          item.blockId = index.id || "";
-        }
-      }
-      if (gen === generation) scheduleRender();
-    } catch {
-      // On-chain image() still paints pieces that are not in the archive.
+  function safeBlockPath(value) {
+    const path = String(value || "");
+    if (!path || path.includes("..") || path.startsWith("/") || /^[a-z]+:/i.test(path) || !/^[\w./-]+$/.test(path)) return "";
+    return path;
+  }
+
+  function safeBlockId(value) {
+    const id = String(value || "");
+    if (!id || !/^[\w.-]+$/.test(id)) return "";
+    return id;
+  }
+
+  function applyStat(item, row, withIters, overwrite) {
+    if (!row) return;
+    const fill = (empty) => overwrite || empty;
+    if (fill(item.gasPerIter == null) && row.gasPerIter != null && row.gasPerIter !== "") item.gasPerIter = row.gasPerIter;
+    if (fill(item.coverage == null) && row.coverage != null && row.coverage !== "") item.coverage = row.coverage;
+    if (fill(!item.tier) && row.tier) item.tier = String(row.tier);
+    if (fill(!item.fullAt) && row.fullAt) item.fullAt = String(row.fullAt);
+    if (withIters && item.currentIterations == null && row.currentIterations != null && row.currentIterations !== "") {
+      item.currentIterations = row.currentIterations;
     }
   }
 
-  async function loadIterations(items, gen) {
-    const ids = items.map((item) => item.tokenId);
-    const chunks = [];
-    for (let i = 0; i < ids.length; i += ITER_BATCH) chunks.push(ids.slice(i, i + ITER_BATCH));
-    let cursor = 0;
-    let done = 0;
-    state.reading = true;
-    if (els.note) {
-      els.note.hidden = false;
-      els.note.textContent = `Reading refinements · 0 / ${en.format(ids.length)}`;
+  async function readJson(url) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
     }
-    async function worker() {
-      while (cursor < chunks.length) {
-        const index = cursor++;
-        const chunk = chunks[index];
-        let map = new Map();
-        try { map = await chain.checkIterations(chunk); } catch { map = new Map(); }
-        if (gen !== generation) return;
-        for (const item of items) {
-          if (item.fractal && map.has(item.fractal)) item.liveIters = map.get(item.fractal);
+  }
+
+  async function loadArchive(gen) {
+    try {
+      const blocks = await readJson(`${MEDIA}blocks.json`);
+      const blokIndexes = await Promise.all((Array.isArray(blocks) ? blocks : []).map(async (block) => {
+        const path = safeBlockPath(block && (block.path || (block.id ? `blocks/${block.id}/index.json` : "")));
+        if (!path) return null;
+        const index = await readJson(MEDIA + path);
+        if (index && block && block.id && !index.id) index.id = block.id;
+        return index;
+      }));
+      const parts = await readJson("eerste_1m.json");
+      const eersteIndexes = await Promise.all((Array.isArray(parts) ? parts : []).map(async (part) => {
+        const path = safeBlockPath(part && part.path);
+        if (!path) return null;
+        return readJson(path);
+      }));
+      if (gen !== generation) return;
+      const bySeed = new Map();
+      for (const index of eersteIndexes) {
+        if (!index || !Array.isArray(index.items)) continue;
+        for (const row of index.items) {
+          if (!row || row.seed == null || row.seed === "") continue;
+          const seed = String(row.seed);
+          const prev = bySeed.get(seed) || {};
+          bySeed.set(seed, {
+            gasPerIter: prev.gasPerIter != null ? prev.gasPerIter : row.gasPerIter,
+            coverage: prev.coverage != null ? prev.coverage : row.coverage,
+            tier: prev.tier || row.tier,
+            fullAt: prev.fullAt || row.fullAt,
+          });
         }
-        done += chunk.length;
-        if (els.note) els.note.textContent = `Reading refinements · ${en.format(Math.min(done, ids.length))} / ${en.format(ids.length)}`;
+      }
+      const byToken = new Map();
+      for (const index of blokIndexes) {
+        if (!index || !Array.isArray(index.items)) continue;
+        const blockId = safeBlockId(index.id);
+        for (const row of index.items) {
+          if (!row || !row.tokenId) continue;
+          byToken.set(keyOf(row.tokenId), {
+            seed: row.seed == null ? "" : String(row.seed),
+            images: row.images || null,
+            blockId,
+            gasPerIter: row.gasPerIter,
+            coverage: row.coverage,
+            tier: row.tier,
+            fullAt: row.fullAt,
+            currentIterations: row.currentIterations,
+          });
+        }
+      }
+      for (const item of state.items) {
+        const hit = byToken.get(keyOf(item.tokenId));
+        if (hit) {
+          if (hit.seed) item.seed = hit.seed;
+          if (hit.images) {
+            item.images = hit.images;
+            item.blockId = hit.blockId || "";
+          }
+          applyStat(item, hit, true, false);
+        }
+        if (item.seed) applyStat(item, bySeed.get(String(item.seed)), false, true);
+      }
+    } catch {
+      // image() still paints pieces the archive does not list.
+    } finally {
+      if (gen === generation) {
+        state.archiveSettled = true;
         scheduleRender();
       }
     }
-    await Promise.all(Array.from({ length: Math.min(3, chunks.length) }, () => worker()));
-    if (gen !== generation) return;
-    state.reading = false;
-    if (els.note) {
-      els.note.hidden = true;
-      els.note.textContent = "";
-    }
-    scheduleRender();
   }
 
   async function load(account) {
     const gen = ++generation;
-    imageGen += 1;
+    resetQueues();
     dropBlobs();
     state.preview = false;
+    state.archiveSettled = false;
     state.account = account;
     state.items = [];
     state.byId = new Map();
@@ -806,18 +1147,14 @@
       state.byId.set(keyOf(tokenId), item);
       return item;
     });
-    renderSummary();
-    if (state.items.length) {
-      loadIterations(state.items, gen);
-    } else {
-      state.reading = false;
-      if (els.note) {
-        els.note.hidden = true;
-        els.note.textContent = "";
-      }
+    state.reading = false;
+    if (els.note && els.note.textContent === "Reading the wallet…") {
+      els.note.hidden = true;
+      els.note.textContent = "";
     }
+    renderSummary();
     scheduleRender();
-    loadMedia(gen);
+    loadArchive(gen);
     hydrateReferrals(gen);
   }
 
@@ -969,11 +1306,12 @@
     state.byId = new Map();
     state.defaultRef = "0";
     if (els.refDefault) els.refDefault.value = "0";
+    state.archiveSettled = true;
     const samples = [
-      { n: 1, iters: 7000000, price: "75", id: 11, color: "#B3A07A", bps: 500 },
-      { n: 2, iters: 4000000, price: "75", id: 12, color: "#6B5A7A", bps: 300, edit: "90" },
-      { n: 3, iters: 4000000, price: "40", id: 13, color: "#8d7aa0", bps: 300, ref: "5" },
-      { n: 4, iters: 2000000, price: "", id: 14, color: "#4A6678", edit: "50", ref: "3" },
+      { n: 1, iters: 7000000, price: "75", id: 11, color: "#B3A07A", bps: 200, gas: 2795, cov: 100, tier: "Legendary", fullAt: "<= 4M" },
+      { n: 2, iters: 4000000, price: "75", id: 12, color: "#6B5A7A", bps: 300, edit: "90", gas: 3100, cov: 99.5, tier: "Exotic", fullAt: "niet binnen 10M" },
+      { n: 3, iters: 4000000, price: "40", id: 13, color: "#8d7aa0", bps: 300, ref: "5", gas: 4500, cov: 100, tier: "Epic", fullAt: "<= 9M" },
+      { n: 4, iters: 2000000, price: "", id: 14, color: "#4A6678", edit: "50", ref: "3", gas: 2800, cov: 100, tier: "Legendary", fullAt: "<= 2M" },
       { n: 5, iters: 1000000, price: "30", id: 15, color: "#5F7556", bps: 0 },
       { n: 6, iters: 0, price: "", id: 16, color: "#696F6A" },
     ];
@@ -987,6 +1325,10 @@
         blockId: "",
         images: null,
         liveIters: sample.iters,
+        gasPerIter: sample.gas,
+        coverage: sample.cov,
+        tier: sample.tier || "",
+        fullAt: sample.fullAt || "",
         chainSrc: `data:image/svg+xml,${encodeURIComponent(svg)}`,
         listing: sample.price ? {
           listingId: sample.id,
@@ -1017,23 +1359,60 @@
     renderBar();
   }
 
+  function syncControls() {
+    for (const node of els.filters.querySelectorAll("[data-filter]")) {
+      node.classList.toggle("on", node.dataset.filter === state.filter);
+    }
+    if (els.sort) els.sort.value = SORTS.has(state.sort) ? state.sort : "refined";
+  }
+
+  function restorePrefs() {
+    const view = stored(VIEW_KEY);
+    const sort = stored(SORT_KEY);
+    if (VIEWS.has(view)) state.filter = view;
+    if (SORTS.has(sort)) state.sort = sort;
+    syncControls();
+  }
+
   function boot() {
     if (!bulk || !chain) {
       els.note.hidden = false;
       els.note.textContent = "This page could not load.";
       return;
     }
+    restorePrefs();
     els.filters.addEventListener("click", (event) => {
       const button = event.target.closest("[data-filter]");
       if (!button || state.busy) return;
-      state.filter = button.dataset.filter;
+      const next = button.dataset.filter;
+      state.filter = VIEWS.has(next) ? next : "refined";
+      store(VIEW_KEY, state.filter);
       state.shown = PAGE;
-      for (const node of els.filters.querySelectorAll("[data-filter]")) {
-        node.classList.toggle("on", node === button);
-      }
+      moreArmed = true;
+      syncControls();
       scheduleRender();
     });
+    if (els.sort) {
+      els.sort.addEventListener("change", () => {
+        const next = els.sort.value;
+        state.sort = SORTS.has(next) ? next : "refined";
+        store(SORT_KEY, state.sort);
+        state.shown = PAGE;
+        moreArmed = true;
+        scheduleRender();
+      });
+    }
+    const onRange = () => {
+      state.numMin = readBound(els.numMin);
+      state.numMax = readBound(els.numMax);
+      state.shown = PAGE;
+      moreArmed = true;
+      scheduleRender();
+    };
+    if (els.numMin) els.numMin.addEventListener("input", onRange);
+    if (els.numMax) els.numMax.addEventListener("input", onRange);
     els.more.addEventListener("click", () => {
+      moreArmed = false;
       state.shown += PAGE;
       scheduleRender();
     });
@@ -1061,6 +1440,7 @@
       if (account && (state.preview || keyOf(account) !== keyOf(state.account || ""))) load(account);
       else if (!account && !state.preview) {
         generation += 1;
+        resetQueues();
         state.account = null;
         state.items = [];
         state.byId = new Map();

@@ -32,16 +32,32 @@
   </header>
 
   <section class="controls" id="controls" aria-label="Filters" hidden>
-    <div class="group" id="filters" role="group" aria-label="Wallet">
-      <button type="button" data-filter="refined" class="on">Refined</button>
+    <div class="group" id="filters" role="group" aria-label="View">
       <button type="button" data-filter="all">All</button>
-      <button type="button" data-filter="listed">Listed</button>
-      <button type="button" data-filter="unlisted">Unlisted</button>
+      <button type="button" data-filter="refined" class="on">Refined</button>
+      <button type="button" data-filter="untouched">Untouched</button>
+    </div>
+    <label class="sort pix-sort">
+      <span class="sr">Sort</span>
+      <select id="pix-sort">
+        <option value="refined">Refined first</option>
+        <option value="num-asc">Number ↑</option>
+        <option value="num-desc">Number ↓</option>
+        <option value="gas">Gas / iter</option>
+        <option value="coverage">Coverage</option>
+        <option value="tier">Tier</option>
+      </select>
+    </label>
+    <div class="pix-range">
+      <label for="pix-min">No.</label>
+      <input id="pix-min" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="From" title="Lowest pix number" aria-label="From number">
+      <span class="pix-range-gap" aria-hidden="true">–</span>
+      <input id="pix-max" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="To" title="Highest pix number" aria-label="To number">
     </div>
     <div class="pix-ref-default">
       <label for="pix-ref-default">Ref %</label>
-      <input id="pix-ref-default" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0" title="Default referral for new listings. 0 to 50.">
-      <button type="button" class="pix-ref-apply" id="pix-ref-apply" title="Use this referral on every pix">Apply ref</button>
+      <input id="pix-ref-default" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0" title="Percent, from 0 to 50. 2.5 is 2.5%.">
+      <button type="button" class="pix-ref-apply" id="pix-ref-apply" title="Use this percent on every pix">Apply ref</button>
     </div>
   </section>
 
