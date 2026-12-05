@@ -333,7 +333,6 @@ h1 {
 .more:focus-visible,
 .exit:focus-visible,
 .seed:focus-visible,
-.token-id:focus-visible,
 .copy-seed:focus-visible,
 .wallet-btn:focus-visible,
 .mint-btn:focus-visible,
@@ -512,20 +511,6 @@ button.sale-btn.sale-btn-meta {
   flex-wrap: wrap;
   gap: 4px 12px;
 }
-
-.token-id {
-  appearance: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font: 12px/1.4 ui-monospace, "Menlo", "Consolas", monospace;
-  cursor: copy;
-}
-
-.token-id.is-copied { color: var(--muted); }
 
 button.sale-btn.sale-btn-meta:hover {
   color: var(--ink);
@@ -878,7 +863,7 @@ a.hup-buy-meta {
 .fact-iters .refined { position: relative; top: 0; }
 
 .meta .links { margin-top: 16px; }
-.meta .links a { font-size: 13px; }
+.meta .links a { font-size: 13px; white-space: nowrap; }
 
 .fs {
   position: fixed;
@@ -890,7 +875,7 @@ a.hup-buy-meta {
   padding: 48px 16px 72px;
 }
 
-.fs[hidden] { display: none; }
+.fs[hidden] { display: none !important; }
 
 .fs-frame {
   width: min(92vw, 88vh);
@@ -1662,6 +1647,7 @@ body.has-bulk .theme-switch {
 .pix-page h1 { white-space: nowrap; }
 .pix-card { cursor: default; }
 button.pix-art {
+  -webkit-appearance: none;
   appearance: none;
   display: block;
   width: 100%;
@@ -1670,9 +1656,22 @@ button.pix-art {
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: transparent;
+  background: none;
+  box-shadow: none;
+  line-height: 0;
   color: inherit;
   cursor: zoom-in;
+}
+button.pix-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  vertical-align: top;
+}
+button.pix-art:focus { outline: none; }
+button.pix-art:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: -2px;
 }
 .pix-preview-note {
   margin: 8px 0 0;

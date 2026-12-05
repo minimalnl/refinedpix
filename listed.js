@@ -210,38 +210,25 @@
   }
 
   function indexArchive(indexes) {
-    const map = new Map();
-    for (const index of indexes || []) {
-      if (!index || !Array.isArray(index.items)) continue;
-      const blockId = safeId(index.id);
-      if (!blockId) continue;
-      for (const row of index.items) {
-        if (!row || row.tokenId == null) continue;
-        const tokenId = String(row.tokenId).toLowerCase();
-        if (!TOKEN_RE.test(tokenId)) continue;
-        map.set(tokenId, {
-          blockId,
-          seed: row.seed == null ? "" : String(row.seed),
-          images: row.images && typeof row.images === "object" ? row.images : null,
-          gasPerIter: row.gasPerIter,
-          tier: row.tier ? String(row.tier) : "",
-        });
-      }
-    }
-    return map;
+    const api = sharedBulk();
+    if (!api || typeof api.buildArchive !== "function") return { byToken: new Map(), bySeed: new Map() };
+    return api.buildArchive(indexes);
   }
 
-  function applyArchive(items, map) {
-    if (!map) return 0;
+  function applyArchive(items, archive) {
+    const api = sharedBulk();
+    if (!archive || !api || typeof api.archiveMatch !== "function") return 0;
     let n = 0;
     for (const item of items || []) {
-      const hit = map.get(item.tokenId);
+      const hit = api.archiveMatch(archive, item);
       if (!hit) continue;
-      item.blockId = hit.blockId;
-      item.seed = hit.seed;
-      item.images = hit.images;
-      if (hit.gasPerIter != null && hit.gasPerIter !== "") item.gasPerIter = hit.gasPerIter;
-      if (hit.tier) item.tier = String(hit.tier);
+      if (hit.seed) item.seed = hit.seed;
+      if (hit.blockId) item.blockId = hit.blockId;
+      if (hit.images) item.images = hit.images;
+      item.gasPerIter = hit.gasPerIter;
+      item.tier = hit.tier || "";
+      if (hit.coverage != null) item.coverage = hit.coverage;
+      if (hit.fullAt) item.fullAt = hit.fullAt;
       n += 1;
     }
     return n;
@@ -315,6 +302,7 @@
   };
 
   const PAGE_SIZE = 24;
+  const SEED_KEY = "refinedpix.listed.seeds";
   const home = !!(document.body && document.body.classList.contains("home-page"));
 
   const state = {
@@ -721,13 +709,93 @@
     return path;
   }
 
+  function readSeedCache() {
+    try {
+      const data = JSON.parse(localStorage.getItem(SEED_KEY) || "");
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeSeedCache(data) {
+    try { localStorage.setItem(SEED_KEY, JSON.stringify(data)); } catch {}
+  }
+
+  function knownSeed(item) {
+    return !!(bulk && bulk.canonSeed && bulk.canonSeed(item && item.seed));
+  }
+
+  function applyCachedSeeds() {
+    const cache = readSeedCache();
+    for (const item of state.items) {
+      if (knownSeed(item) || !item.fractal) continue;
+      const seed = bulk && bulk.canonSeed ? bulk.canonSeed(cache[item.fractal]) : "";
+      if (!seed) continue;
+      item.seed = seed;
+      item.seedFailed = false;
+      item.seedPending = false;
+    }
+  }
+
   function useArchive(gen) {
     if (gen !== generation || !archiveMap || !state.items.length) return;
     api.applyArchive(state.items, archiveMap);
-    for (const item of state.items) {
-      if (mediaSrc(item)) paintCard(item);
+    for (const item of state.items) paintCard(item);
+    if (viewerId) refreshOpenViewer();
+  }
+
+  async function resolveSeeds(gen) {
+    const need = state.items.filter((item) => item.fractal && !knownSeed(item) && !item.seedFailed);
+    if (!need.length || !chain || !chain.readSeeds) return;
+    for (const item of need) item.seedPending = true;
+    for (const item of need) paintCard(item);
+    const cache = readSeedCache();
+    try {
+      await chain.readSeeds(need.map((item) => item.fractal), {
+        onBatch: (pairs) => {
+          if (gen !== generation) return;
+          const byFractal = new Map(state.items.map((item) => [item.fractal, item]));
+          for (const [addr, seed] of pairs || []) {
+            const item = byFractal.get(addr);
+            if (!item) continue;
+            item.seedPending = false;
+            if (seed == null) {
+              item.seedFailed = true;
+            } else {
+              item.seed = String(seed);
+              item.seedFailed = false;
+              cache[addr] = item.seed;
+            }
+            if (archiveMap) api.applyArchive([item], archiveMap);
+            paintCard(item);
+          }
+          writeSeedCache(cache);
+          if (viewerId) refreshOpenViewer();
+        },
+      });
+    } catch {
+      // The address stays on the card when seeds() cannot be read.
+    }
+    if (gen !== generation) return;
+    for (const item of need) {
+      item.seedPending = false;
+      if (!knownSeed(item)) item.seedFailed = true;
+      paintCard(item);
     }
     if (viewerId) refreshOpenViewer();
+  }
+
+  async function readIndex(url, id) {
+    try {
+      const reply = await fetch(url);
+      if (!reply.ok) return null;
+      const index = await reply.json();
+      if (index && !index.id && id) index.id = id;
+      return index;
+    } catch {
+      return null;
+    }
   }
 
   async function loadArchive(gen) {
@@ -735,21 +803,19 @@
       const res = await fetch(`${MEDIA}blocks.json`);
       if (!res.ok || gen !== generation) return;
       const blocks = await res.json();
-      const indexes = await Promise.all((blocks || []).map(async (block) => {
-        try {
-          const path = archivePath(block);
-          if (!path) return null;
-          const reply = await fetch(MEDIA + path);
-          if (!reply.ok) return null;
-          const index = await reply.json();
-          if (index && !index.id && block.id) index.id = block.id;
-          return index;
-        } catch {
-          return null;
-        }
+      const blokIndexes = await Promise.all((blocks || []).map(async (block) => {
+        const path = archivePath(block);
+        if (!path) return null;
+        return readIndex(MEDIA + path, block.id);
+      }));
+      const parts = await readIndex("eerste_1m.json", "");
+      const eersteIndexes = await Promise.all((Array.isArray(parts) ? parts : []).map(async (part) => {
+        const path = archivePath(part);
+        if (!path) return null;
+        return readIndex(path, part.id);
       }));
       if (gen !== generation) return;
-      archiveMap = api.indexArchive(indexes);
+      archiveMap = api.indexArchive([...blokIndexes, ...eersteIndexes]);
       useArchive(gen);
     } catch {
       // image() still paints pieces the archive does not list.
@@ -788,12 +854,14 @@
     // One worker document holds every listing. All stays unrendered until that filter is chosen.
     state.items = api.parseListings(data);
     state.byId = new Map(state.items.map((item) => [item.tokenId, item]));
+    applyCachedSeeds();
     useArchive(gen);
     state.loading = false;
     render();
     await archive;
     if (gen !== generation) return;
     useArchive(gen);
+    resolveSeeds(gen);
     watchCards();
   }
 

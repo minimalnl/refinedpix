@@ -138,6 +138,45 @@ test("All listings stay paged until Load more", () => {
   assert.equal(listed.pageSlice(listed.parseListings(feed()), 24, 24).length, 3);
 });
 
+test("gas/iter is copied from the Schatkamer row for that token, else that seed", () => {
+  const token = "0x" + "ab".repeat(32);
+  const [item] = listed.parseListings({
+    listings: { [token]: row(9, "1000000000000000000", MARK) },
+  });
+  const archive = listed.indexArchive([
+    {
+      id: "eerste_1m_01",
+      items: [{ seed: "2980557054", gasPerIter: 1111, tier: "Common" }],
+    },
+    {
+      id: "blok06",
+      items: [{
+        seed: "0002980557054",
+        tokenId: token.toUpperCase(),
+        gasPerIter: 2637,
+        tier: "Legendary",
+        images: { "1m": "img/2980557054_1m.webp" },
+      }],
+    },
+  ]);
+  assert.equal(listed.applyArchive([item], archive), 1);
+  assert.equal(item.seed, "2980557054");
+  assert.equal(item.gasPerIter, 2637);
+  assert.equal(item.tier, "Legendary");
+  assert.equal(listed.labelFor(item), "2980557054");
+  assert.equal(String(item.gasPerIter).includes("#"), false);
+
+  const seedOnly = { tokenId: "0x" + "cd".repeat(32), seed: "311614" };
+  const eerste = listed.indexArchive([{
+    id: "eerste_1m_01",
+    items: [{ seed: 311614, gasPerIter: 2795, tier: "Legendary", images: { "10m": "img/311614_10m.webp" } }],
+  }]);
+  assert.equal(listed.applyArchive([seedOnly], eerste), 1);
+  assert.equal(seedOnly.gasPerIter, 2795);
+  assert.equal(seedOnly.blockId, "eerste_1m_01");
+  assert.equal(bulk.archiveMatch(eerste, { tokenId: "0x" + "cd".repeat(20), seed: "0311614" }).gasPerIter, 2795);
+});
+
 test("a missing seed falls back to a short fractal hex", () => {
   const [item] = listed.parseListings({
     listings: { [TOKEN_75]: row(1724, "75000000000000000000", MARK) },

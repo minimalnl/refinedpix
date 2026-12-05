@@ -45,24 +45,6 @@
     sort: document.getElementById("pix-sort"),
     levels: document.getElementById("pix-levels"),
     refTools: document.querySelector(".pix-ref-default"),
-    overlay: document.getElementById("overlay"),
-    sheet: document.querySelector("#overlay .sheet"),
-    close: document.getElementById("dlg-close"),
-    hero: document.getElementById("dlg-hero"),
-    heroImg: document.getElementById("dlg-hero-img"),
-    noteLine: document.getElementById("dlg-note"),
-    viewBar: document.getElementById("dlg-bar"),
-    dlgIters: document.getElementById("dlg-iters"),
-    thumbs: document.getElementById("dlg-thumbs"),
-    fsOpen: document.getElementById("dlg-fs"),
-    prev: document.getElementById("dlg-prev"),
-    next: document.getElementById("dlg-next"),
-    pos: document.getElementById("dlg-pos"),
-    meta: document.getElementById("dlg-meta"),
-    fs: document.getElementById("fs"),
-    fsClose: document.getElementById("fs-close"),
-    fsImg: document.getElementById("fs-img"),
-    fsIters: document.getElementById("fs-iters"),
   };
 
   const state = {
@@ -92,12 +74,8 @@
   let imagePump = false;
   const imageQueue = [];
   const blobs = [];
-  let archiveBySeed = new Map();
-  let archiveByToken = new Map();
-  let viewerId = "";
-  let viewerIter = "1m";
-  let viewerIterChosen = false;
-  let viewerFocus = null;
+  let archive = { byToken: new Map(), bySeed: new Map() };
+  let panel = null;
 
   function stored(key) {
     try { return localStorage.getItem(key) || ""; } catch { return ""; }
@@ -148,6 +126,26 @@
       seller: row.seller,
       referralBps: row.referralBps == null ? null : row.referralBps,
     };
+  }
+
+  function isMarkAccount() {
+    return String(state.account || "").toLowerCase() === "0x7070b7cb8fae99b6c7ddd0eabe831dcb6c3047fd";
+  }
+
+  function listingForPanel(item) {
+    if (!item || !item.listing) return null;
+    const url = hupHref(item);
+    if (!url) return null;
+    return {
+      price: item.listing.price,
+      decimals: item.listing.decimals,
+      symbol: item.listing.symbol || "LYX",
+      url,
+    };
+  }
+
+  function shownItems() {
+    return visibleItems().slice(0, state.shown);
   }
 
   function hupHref(item) {
@@ -667,6 +665,7 @@
       renderSummary();
       renderGrid();
       renderBar();
+      if (panel && panel.isOpen()) panel.sync();
     });
   }
 
@@ -780,7 +779,7 @@
           item.imageQueued = false;
           const card = cardOf(item);
           if (card) paintCard(card, item);
-          if (viewerId && keyOf(item.tokenId) === viewerId) paintViewerImages();
+          if (panel && panel.isOpen() && panel.item() === item) panel.render();
         }
       }
     } finally {
@@ -901,44 +900,23 @@
     return path;
   }
 
-  function safeBlockId(value) {
-    const id = String(value || "");
-    if (!id || !/^[\w.-]+$/.test(id)) return "";
-    return id;
-  }
-
-  function applyStat(item, row, overwrite) {
-    if (!row) return;
-    const fill = (empty) => overwrite || empty;
-    // Gas comes only from the archive row. A later seed row must not replace a token row.
-    if (fill(item.gasPerIter == null || item.gasPerIter === "") && row.gasPerIter != null && row.gasPerIter !== "") {
-      item.gasPerIter = row.gasPerIter;
-    }
-    if (fill(item.coverage == null) && row.coverage != null && row.coverage !== "") item.coverage = row.coverage;
-    if (fill(!item.tier) && row.tier) item.tier = String(row.tier);
-    if (fill(!item.fullAt) && row.fullAt) item.fullAt = String(row.fullAt);
-  }
-
   function applyArchiveToItem(item) {
-    if (!item) return;
-    const hit = archiveByToken.get(keyOf(item.tokenId));
-    if (hit) {
-      if (hit.seed) item.seed = hit.seed;
-      if (hit.images && hit.blockId) {
-        item.images = hit.images;
-        item.blockId = hit.blockId;
-      }
-      applyStat(item, hit, false);
-    }
-    if (item.seed) {
+    if (!item || !bulk || typeof bulk.archiveMatch !== "function") return;
+    const hit = bulk.archiveMatch(archive, item);
+    if (!hit) return;
+    if (hit.seed) {
+      item.seed = hit.seed;
       item.seedFailed = false;
-      const stat = archiveBySeed.get(String(item.seed));
-      applyStat(item, stat, false);
-      if ((!item.images || !item.blockId) && stat && stat.images && stat.blockId) {
-        item.images = stat.images;
-        item.blockId = stat.blockId;
-      }
+      item.seedPending = false;
     }
+    if (hit.images && hit.blockId) {
+      item.images = hit.images;
+      item.blockId = hit.blockId;
+    }
+    item.gasPerIter = hit.gasPerIter;
+    item.tier = hit.tier || "";
+    if (hit.coverage != null) item.coverage = hit.coverage;
+    if (hit.fullAt) item.fullAt = hit.fullAt;
   }
 
   async function readJson(url) {
@@ -968,59 +946,14 @@
         return readJson(path);
       }));
       if (gen !== generation) return;
-      const bySeed = new Map();
-      const rememberSeed = (row, blockId, overwriteImages) => {
-        if (!row || row.seed == null || row.seed === "") return;
-        const seed = String(row.seed);
-        const prev = bySeed.get(seed) || {};
-        const next = {
-          gasPerIter: overwriteImages && row.gasPerIter != null && row.gasPerIter !== ""
-            ? row.gasPerIter
-            : (prev.gasPerIter != null ? prev.gasPerIter : row.gasPerIter),
-          coverage: prev.coverage != null ? prev.coverage : row.coverage,
-          tier: prev.tier || row.tier,
-          fullAt: prev.fullAt || row.fullAt,
-          images: prev.images || null,
-          blockId: prev.blockId || "",
-        };
-        const id = safeBlockId(blockId);
-        if (row.images && id && (overwriteImages || !next.images)) {
-          next.images = row.images;
-          next.blockId = id;
-        }
-        bySeed.set(seed, next);
-      };
-      for (const index of eersteIndexes) {
-        if (!index || !Array.isArray(index.items)) continue;
-        const blockId = safeBlockId(index.id);
-        for (const row of index.items) rememberSeed(row, blockId, false);
-      }
-      const byToken = new Map();
-      for (const index of blokIndexes) {
-        if (!index || !Array.isArray(index.items)) continue;
-        const blockId = safeBlockId(index.id);
-        for (const row of index.items) {
-          rememberSeed(row, blockId, true);
-          if (!row || !row.tokenId) continue;
-          byToken.set(keyOf(row.tokenId), {
-            seed: row.seed == null ? "" : String(row.seed),
-            images: row.images || null,
-            blockId,
-            gasPerIter: row.gasPerIter,
-            coverage: row.coverage,
-            tier: row.tier,
-            fullAt: row.fullAt,
-            currentIterations: row.currentIterations,
-          });
-        }
-      }
-      archiveBySeed = bySeed;
-      archiveByToken = byToken;
+      const indexes = [];
+      for (const index of blokIndexes) if (index) indexes.push(index);
+      for (const index of eersteIndexes) if (index) indexes.push(index);
+      archive = bulk && typeof bulk.buildArchive === "function"
+        ? bulk.buildArchive(indexes)
+        : { byToken: new Map(), bySeed: new Map() };
       for (const item of state.items) applyArchiveToItem(item);
-      if (viewerId) {
-        paintViewerImages();
-        paintViewerMeta();
-      }
+      if (panel && panel.isOpen()) panel.render();
     } catch {
       // image() still paints pieces the archive does not list.
     } finally {
@@ -1060,6 +993,7 @@
   function retireGasCache() {
     // Estimates used to be stored here and were far from the index values.
     try { localStorage.removeItem(GAS_KEY); } catch {}
+    try { sessionStorage.removeItem(GAS_KEY); } catch {}
   }
 
   function applyCaches(account) {
@@ -1220,7 +1154,10 @@
         return true;
       })
       : [];
-    for (const item of needSeeds) item.seedQueued = true;
+    for (const item of needSeeds) {
+      item.seedQueued = true;
+      if (!item.seed) item.seedPending = true;
+    }
     if (!needIters.length && !needSeeds.length) return;
     const byFractal = new Map(state.items.map((item) => [item.fractal, item]));
     const touch = () => {
@@ -1261,16 +1198,14 @@
             for (const [addr, seed] of pairs || []) {
               const item = byFractal.get(addr);
               if (!item) continue;
+              item.seedPending = false;
               if (seed == null) {
                 if (!quiet && !item.seed) item.seedFailed = true;
               } else {
                 item.seed = String(seed);
                 item.seedFailed = false;
                 applyArchiveToItem(item);
-                if (viewerId && keyOf(item.tokenId) === viewerId) {
-                  paintViewerImages();
-                  paintViewerMeta();
-                }
+                if (panel && panel.isOpen() && panel.item() === item) panel.render();
               }
             }
             if (!quiet) renderChips();
@@ -1294,7 +1229,10 @@
         scheduleRender();
       }
     } finally {
-      for (const item of needSeeds) item.seedQueued = false;
+      for (const item of needSeeds) {
+        item.seedQueued = false;
+        item.seedPending = false;
+      }
     }
   }
 
@@ -1354,6 +1292,7 @@
 
   async function load(account) {
     const gen = ++generation;
+    if (panel) panel.close();
     resetQueues();
     dropBlobs();
     state.preview = false;
@@ -1406,8 +1345,7 @@
       return item;
     });
     state.reading = false;
-    archiveBySeed = new Map();
-    archiveByToken = new Map();
+    archive = { byToken: new Map(), bySeed: new Map() };
     retireGasCache();
     applyCaches(account);
     loadArchive(gen);
@@ -1631,128 +1569,6 @@
     els.sort.value = activeSort();
   }
 
-  function viewerList() {
-    return visibleItems();
-  }
-
-  function viewerItem() {
-    if (!viewerId) return null;
-    return viewerList().find((item) => keyOf(item.tokenId) === viewerId) || null;
-  }
-
-  function preferredIter(item) {
-    const key = bulk.bestPreviewKey ? bulk.bestPreviewKey(item && item.images) : "";
-    if (key && archiveSrc(item, key)) return key;
-    for (const name of ["10m", "5m", "2m", "1m"]) {
-      if (archiveSrc(item, name)) return name;
-    }
-    return "1m";
-  }
-
-  function fillViewerImage(node, src, alt) {
-    if (!node) return;
-    if (src) {
-      node.hidden = false;
-      node.alt = alt || "";
-      if (node.getAttribute("src") !== src) node.src = src;
-    } else {
-      node.removeAttribute("src");
-      node.alt = "";
-      node.hidden = true;
-    }
-  }
-
-  function renderIterBar(root, selected, enabled) {
-    if (!root) return;
-    root.replaceChildren();
-    if (!enabled) return;
-    for (const step of STEPS) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.dataset.iter = step.key;
-      btn.textContent = step.label;
-      btn.classList.toggle("on", step.key === selected);
-      btn.addEventListener("click", () => setViewerIter(step.key));
-      root.append(btn);
-    }
-  }
-
-  function paintViewerImages() {
-    const item = viewerItem();
-    if (!item || !els.overlay) return;
-    const archive = hasArchive(item);
-    if (archive && !viewerIterChosen) viewerIter = preferredIter(item);
-    const step = STEPS.find((row) => row.key === viewerIter) || STEPS[0];
-    const src = archive ? archiveSrc(item, step.key) : (item.chainSrc || "");
-    const alt = archive ? `${item.seed || ""} at ${step.label}` : (item.seed ? String(item.seed) : "");
-    fillViewerImage(els.heroImg, src, alt);
-    fillViewerImage(els.fsImg, src, alt);
-    if (els.hero) els.hero.classList.toggle("empty", !src);
-    if (els.noteLine) els.noteLine.hidden = archive;
-    if (els.viewBar) els.viewBar.hidden = !archive;
-    if (els.thumbs) els.thumbs.hidden = !archive;
-    if (els.fsIters) els.fsIters.hidden = !archive;
-    renderIterBar(els.dlgIters, viewerIter, archive);
-    renderIterBar(els.fsIters, viewerIter, archive);
-    if (els.thumbs && archive) {
-      els.thumbs.replaceChildren();
-      for (const row of STEPS) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.dataset.iter = row.key;
-        btn.classList.toggle("on", row.key === viewerIter);
-        const thumbSrc = archiveSrc(item, row.key);
-        if (thumbSrc) {
-          const img = document.createElement("img");
-          img.src = thumbSrc;
-          img.alt = row.label;
-          btn.append(img);
-        } else {
-          const ph = document.createElement("div");
-          ph.className = "ph";
-          btn.append(ph);
-        }
-        const cap = document.createElement("span");
-        cap.textContent = row.label;
-        btn.append(cap);
-        btn.addEventListener("click", () => setViewerIter(row.key));
-        els.thumbs.append(btn);
-      }
-    } else if (els.thumbs) {
-      els.thumbs.replaceChildren();
-    }
-  }
-
-  function paintViewerMeta() {
-    const item = viewerItem();
-    const detail = window.RefinedPixDetail;
-    if (!item || !els.meta || !detail) return;
-    const list = viewerList();
-    const index = list.findIndex((row) => keyOf(row.tokenId) === viewerId);
-    if (els.pos) els.pos.textContent = `${en.format(index + 1)} / ${en.format(list.length)}`;
-    if (els.prev) els.prev.disabled = index <= 0;
-    if (els.next) els.next.disabled = index < 0 || index >= list.length - 1;
-    els.meta.replaceChildren(detail.renderIdentity(item, (value) => copyText(value)), detail.renderFacts(item));
-    if (!item.tokenId) return;
-    const links = document.createElement("div");
-    links.className = "links";
-    const ue = document.createElement("a");
-    ue.href = `https://universaleverything.io/asset/${chain.BURNT_PIX}/tokenId/${item.tokenId}`;
-    ue.target = "_blank";
-    ue.rel = "noopener";
-    ue.textContent = "Universal Everything ↗";
-    links.append(ue);
-    const href = hupHref(item);
-    if (href) {
-      const hup = document.createElement("a");
-      hup.href = href;
-      hup.target = "_blank";
-      hup.rel = "noopener";
-      hup.textContent = "Hup ↗";
-      links.append(hup);
-    }
-    els.meta.append(links);
-  }
 
   async function copyText(value) {
     const text = String(value || "");
@@ -1779,82 +1595,6 @@
     }
   }
 
-  function renderViewer(focusClose) {
-    const item = viewerItem();
-    if (!item || !els.overlay) return;
-    paintViewerImages();
-    paintViewerMeta();
-    els.overlay.hidden = false;
-    document.body.style.overflow = "hidden";
-    if (focusClose && els.close) els.close.focus();
-  }
-
-  function ensureChainImage(item) {
-    if (!item || hasArchive(item) || item.chainSrc || item.imageFailed || !item.fractal) return;
-    if (item.imageQueued) return;
-    item.imageQueued = true;
-    imageQueue.unshift(item);
-    pumpImages();
-  }
-
-  function openViewer(item) {
-    if (!item) return;
-    viewerFocus = document.activeElement;
-    viewerId = keyOf(item.tokenId);
-    viewerIterChosen = false;
-    viewerIter = hasArchive(item) ? preferredIter(item) : "1m";
-    renderViewer(true);
-    ensureChainImage(item);
-  }
-
-  function shiftViewer(delta) {
-    const list = viewerList();
-    const index = list.findIndex((row) => keyOf(row.tokenId) === viewerId);
-    const next = list[index + delta];
-    if (!next) return;
-    viewerId = keyOf(next.tokenId);
-    viewerIterChosen = false;
-    viewerIter = hasArchive(next) ? preferredIter(next) : "1m";
-    renderViewer(false);
-    ensureChainImage(next);
-  }
-
-  function setViewerIter(key) {
-    if (!STEPS.some((step) => step.key === key)) return;
-    viewerIterChosen = true;
-    viewerIter = key;
-    paintViewerImages();
-  }
-
-  function stepNeighbor(delta) {
-    const index = STEPS.findIndex((step) => step.key === viewerIter);
-    const next = STEPS[index + delta];
-    return next ? next.key : viewerIter;
-  }
-
-  function closeFullscreen() {
-    if (!els.fs || els.fs.hidden) return;
-    els.fs.hidden = true;
-  }
-
-  function openFullscreen() {
-    const item = viewerItem();
-    if (!item || !els.fs) return;
-    paintViewerImages();
-    els.fs.hidden = false;
-    if (els.fsClose) els.fsClose.focus();
-  }
-
-  function closeViewer() {
-    closeFullscreen();
-    if (!els.overlay || els.overlay.hidden) return;
-    els.overlay.hidden = true;
-    document.body.style.overflow = "";
-    viewerId = "";
-    const back = viewerFocus;
-    viewerFocus = null;
-    if (back && typeof back.focus === "function") back.focus();
-  }
 
   function syncControls() {
     for (const node of els.filters.querySelectorAll("[data-filter]")) {
@@ -1880,13 +1620,24 @@
     }
     retireGasCache();
     restorePrefs();
+    panel = window.RefinedPixViewer.mount({
+      list: shownItems,
+      key: (item) => keyOf(item && item.tokenId),
+      follow: "key",
+      image: (item, step) => archiveSrc(item, step),
+      listing: listingForPanel,
+      status: () => (isMarkAccount() ? "mark" : "minted"),
+      isMark: isMarkAccount,
+      copy: copyText,
+      mailBlock: (item) => item && item.blockId,
+    });
     els.filters.addEventListener("click", (event) => {
       const button = event.target.closest("[data-filter]");
       if (!button || state.busy) return;
       const next = button.dataset.filter;
       state.filter = VIEWS.has(next) ? next : "refined";
       state.shown = pageStep();
-      closeViewer();
+      if (panel) panel.close();
       syncControls();
       scheduleRender();
       if (!state.preview && generation) ensureViewDetails(generation);
@@ -1924,53 +1675,10 @@
         copyValue(button);
         return;
       }
-      if (event.target.closest("input, textarea, a, label, .pix-delist")) return;
-      const art = event.target.closest(".pix-art");
-      if (!art) return;
-      const card = art.closest(".pix-card");
+      if (event.target.closest("input, textarea, a, label, .pix-id, .pix-delist")) return;
+      const card = event.target.closest(".pix-card");
       const item = card && state.byId.get(keyOf(card.dataset.id));
-      if (item) openViewer(item);
-    });
-    if (els.close) els.close.addEventListener("click", closeViewer);
-    if (els.overlay) {
-      els.overlay.addEventListener("click", (event) => {
-        if (event.target === els.overlay) closeViewer();
-      });
-    }
-    if (els.hero) els.hero.addEventListener("click", openFullscreen);
-    if (els.fsOpen) els.fsOpen.addEventListener("click", openFullscreen);
-    if (els.prev) els.prev.addEventListener("click", () => shiftViewer(-1));
-    if (els.next) els.next.addEventListener("click", () => shiftViewer(1));
-    if (els.fsClose) {
-      els.fsClose.addEventListener("click", (event) => {
-        event.stopPropagation();
-        closeFullscreen();
-      });
-    }
-    if (els.fs) {
-      els.fs.addEventListener("click", (event) => {
-        if (event.target === els.fs) closeFullscreen();
-      });
-    }
-    document.addEventListener("keydown", (event) => {
-      if (!els.overlay || els.overlay.hidden) return;
-      const typing = event.target && (event.target.closest && event.target.closest("input, textarea"));
-      const fsOpenNow = els.fs && !els.fs.hidden;
-      if (event.key === "Escape") {
-        if (fsOpenNow) closeFullscreen();
-        else closeViewer();
-        return;
-      }
-      if (typing) return;
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        if (fsOpenNow) setViewerIter(stepNeighbor(-1));
-        else shiftViewer(-1);
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        if (fsOpenNow) setViewerIter(stepNeighbor(1));
-        else shiftViewer(1);
-      }
+      if (item && panel) panel.open(item);
     });
     els.more.addEventListener("click", () => {
       state.shown += pageStep();
@@ -2007,6 +1715,7 @@
         state.edits.clear();
         state.overlays.clear();
         dropBlobs();
+        if (panel) panel.close();
         setConnected(false);
       }
     });
