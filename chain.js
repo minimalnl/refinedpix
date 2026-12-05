@@ -180,6 +180,26 @@
     return st.gsBalance;
   }
 
+  async function squareScript() {
+    return loadScript();
+  }
+
+  // LSP8 token ids on this collection are the Square numbers.
+  async function readSquareHoldings(account) {
+    const B = bulkApi();
+    if (!B.isAddr(account)) return [];
+    const raw = await callAt(GEN_SQUARE, B.encodeTokenIdsOf(account));
+    const numbers = B.decodeBytes32Array(raw)
+      .map((id) => Number(BigInt(id)))
+      .filter((n) => n >= 1 && n <= 1000);
+    if (!numbers.length) return [];
+    const seeds = await rpcBatch(numbers.map((n) => (
+      ["eth_call", [{ to: GEN_SQUARE, data: SEL.seedOf + pad(n) }, "latest"]]
+    )));
+    return numbers.map((number, i) => ({ number, seed: Number(BigInt(seeds[i])) }))
+      .sort((a, b) => a.number - b.number);
+  }
+
   async function mintedAddress(seed) {
     const raw = await callAt(BURNT_PIX, SEL.mintedSeed + pad(seed));
     const parsed = parseMintedResult(raw);
@@ -1580,7 +1600,8 @@
     short, isAddr, isPreviewUnlocked, hasSquareAccess,
     getSnapshot, onChange,
     connect, disconnect, ensureChain,
-    refreshSquareBalance, mintedAddress, checkMinted, rememberMinted, tokenIdFromFractal,
+    refreshSquareBalance, readSquareHoldings, squareScript,
+    mintedAddress, checkMinted, rememberMinted, tokenIdFromFractal,
     fractalAddress, checkIterations, readIterations, readSeeds, estimateGasPerIter,
     mintBurntPix, openGg, closeGg,
     readTokenOwners, readOperators, noteOwners, supportsExecuteBatch,
