@@ -507,7 +507,7 @@
   function pixCaption(item) {
     const n = pixNumber(item);
     const addr = String((item && (item.fractal || item.tokenId)) || "");
-    if (n != null) return { text: `#${n.toString()}`, copy: n.toString(), title: addr };
+    if (n != null) return { text: n.toString(), copy: n.toString(), title: addr };
     if (item && item.seedPending) return { text: "…", copy: "", title: addr };
     return { text: shortAddress(addr), copy: addr, title: addr };
   }
@@ -575,12 +575,31 @@
     return list.slice();
   }
 
+  // Untouched has no refined ordering. A stored "Refined first" falls back to Number ↑.
+  function walletSortForView(view, sort) {
+    const untouched = view === "untouched";
+    if (sort === "num-asc" || sort === "num-desc" || sort === "gas") return sort;
+    if (!untouched && sort === "refined") return "refined";
+    return untouched ? "num-asc" : "refined";
+  }
+
   function previewKeysFor(iters) {
     const n = Number(iters) || 0;
     if (n >= 7_000_000) return ["10m", "5m", "2m", "1m"];
     if (n >= 4_000_000) return ["5m", "10m", "2m", "1m"];
     if (n >= 2_000_000) return ["2m", "5m", "1m", "10m"];
     return ["1m", "2m", "5m", "10m"];
+  }
+
+  // The viewer opens on 10M, then the next archive file that exists.
+  function bestPreviewKey(images) {
+    if (!images || typeof images !== "object") return "";
+    for (const key of ["10m", "5m", "2m", "1m"]) {
+      const rel = images[key];
+      if (typeof rel !== "string" || !rel || rel.includes("..") || rel.startsWith("/") || !/^[\w./-]+$/.test(rel)) continue;
+      return key;
+    }
+    return "";
   }
 
   function priceStepLabel(kind, index, total) {
@@ -1153,6 +1172,7 @@
     REFINED_LEVELS,
     sortWalletPix,
     filterWalletPix,
+    walletSortForView,
     passesRefinedLevel,
     pixNumber,
     pixCaption,
@@ -1160,6 +1180,7 @@
     formatHuntLine,
     gasPerIterFromEstimates,
     previewKeysFor,
+    bestPreviewKey,
     isEmptyCode,
     eip1167Implementation,
     codeHasSelector,

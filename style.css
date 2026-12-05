@@ -333,6 +333,7 @@ h1 {
 .more:focus-visible,
 .exit:focus-visible,
 .seed:focus-visible,
+.token-id:focus-visible,
 .copy-seed:focus-visible,
 .wallet-btn:focus-visible,
 .mint-btn:focus-visible,
@@ -490,22 +491,43 @@ a.badge.mark.sale-btn:hover {
 
 .meta-sale { margin: 12px 0 0; }
 
-.sale-btn-meta {
+button.sale-btn.sale-btn-meta {
   display: inline-block;
   margin: 0;
   color: var(--gold);
   border: 1px solid var(--gold);
   border-radius: 0;
-  padding: 3px 9px;
-  font-size: 12px;
+  padding: 1px 6px;
+  font-size: 11px;
   letter-spacing: 0.02em;
-  line-height: 1.4;
+  line-height: 1.3;
   text-decoration: none;
   text-transform: none;
   cursor: pointer;
 }
 
-.sale-btn-meta:hover {
+.detail-id {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.token-id {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font: 12px/1.4 ui-monospace, "Menlo", "Consolas", monospace;
+  cursor: copy;
+}
+
+.token-id.is-copied { color: var(--muted); }
+
+button.sale-btn.sale-btn-meta:hover {
   color: var(--ink);
   border-color: var(--gold);
   background: var(--sand);
@@ -639,7 +661,7 @@ a.hup-buy-meta {
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 120;
   background: rgba(11, 11, 11, 0.42);
   display: flex;
   align-items: center;
@@ -861,7 +883,7 @@ a.hup-buy-meta {
 .fs {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 130;
   background: #0b0b0b;
   display: grid;
   place-items: center;
@@ -1626,9 +1648,42 @@ body.has-bulk .theme-switch {
   display: none !important;
 }
 .pix-page .more-wrap:not(:has(button:not([hidden]))) { display: none; }
+.pix-page .more {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.pix-page .more:hover {
+  color: var(--ink);
+  background: none;
+  text-decoration: underline;
+}
 .pix-page h1 { white-space: nowrap; }
 .pix-card { cursor: default; }
-.pix-art { display: block; height: 100%; }
+button.pix-art {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  cursor: zoom-in;
+}
+.pix-preview-note {
+  margin: 8px 0 0;
+  width: min(100%, 62vh, 580px);
+  color: var(--muted);
+  font-size: 12px;
+}
+.pix-preview-note[hidden],
+.viewer-bar[hidden],
+.thumbs[hidden],
+.fs-bar[hidden] { display: none !important; }
 button.pix-id,
 button.listed-id {
   display: inline-block;
@@ -1637,15 +1692,23 @@ button.listed-id {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--ink);
   font: inherit;
   font-size: 12px;
   letter-spacing: 0.01em;
   text-align: left;
-  cursor: pointer;
+  color: var(--muted);
+  cursor: copy;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
 button.pix-id.is-copied,
-button.listed-id.is-copied { color: var(--muted); }
+button.listed-id.is-copied {
+  color: var(--muted);
+  text-decoration: none;
+}
 .pix-levels {
   display: flex;
   flex-wrap: wrap;
@@ -1832,15 +1895,28 @@ body.pix-busy .pix-ref-apply { opacity: 0.6; }
   object-fit: cover;
   image-rendering: auto;
 }
-.listed-page .cap-top { justify-content: space-between; }
+.listed-page .cap-top {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  align-items: center;
+}
 .listed-page .listed-price {
+  min-width: 0;
   color: var(--ink);
   font-size: 13px;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
+.listed-page .listed-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
 .listed-page .listed-id {
-  margin-top: 2px;
+  margin-top: 0;
+  min-width: 0;
   color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.01em;
@@ -1848,7 +1924,9 @@ body.pix-busy .pix-ref-apply { opacity: 0.6; }
 }
 .listed-page .listed-buy {
   display: inline-block;
-  margin-top: 6px;
+  margin-top: 0;
+  margin-left: auto;
+  flex: 0 0 auto;
   color: var(--gold);
   border: 1px solid var(--gold);
   padding: 1px 6px;

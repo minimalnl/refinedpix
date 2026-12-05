@@ -163,7 +163,7 @@
     const api = sharedBulk();
     if (api && typeof api.pixCaption === "function") return api.pixCaption(item).text;
     if (!item) return "";
-    if (item.seed != null && String(item.seed) !== "") return `#${item.seed}`;
+    if (item.seed != null && String(item.seed) !== "") return String(item.seed);
     const hex = item.fractal || item.tokenId || "";
     if (hex.length < 10) return hex;
     return `${hex.slice(0, 6)}…${hex.slice(-4)}`;
@@ -191,14 +191,20 @@
     return id;
   }
 
-  function mediaSrc(item, base) {
+  function stepSrc(item, key, base) {
     if (!item || !item.images || typeof item.images !== "object") return "";
     const blockId = safeId(item.blockId);
     if (!blockId) return "";
+    const rel = safeRel(item.images[key]);
+    if (!rel) return "";
     const root = String(base || "").replace(/\/?$/, "/");
-    for (const name of previewKeys(item.liveIters)) {
-      const rel = safeRel(item.images[name]);
-      if (rel) return `${root}blocks/${blockId}/${rel}`;
+    return `${root}blocks/${blockId}/${rel}`;
+  }
+
+  function mediaSrc(item, base) {
+    for (const name of previewKeys(item && item.liveIters)) {
+      const src = stepSrc(item, name, base);
+      if (src) return src;
     }
     return "";
   }
@@ -217,6 +223,8 @@
           blockId,
           seed: row.seed == null ? "" : String(row.seed),
           images: row.images && typeof row.images === "object" ? row.images : null,
+          gasPerIter: row.gasPerIter,
+          tier: row.tier ? String(row.tier) : "",
         });
       }
     }
@@ -232,6 +240,8 @@
       item.blockId = hit.blockId;
       item.seed = hit.seed;
       item.images = hit.images;
+      if (hit.gasPerIter != null && hit.gasPerIter !== "") item.gasPerIter = hit.gasPerIter;
+      if (hit.tier) item.tier = String(hit.tier);
       n += 1;
     }
     return n;
@@ -250,6 +260,7 @@
     formatAmount,
     labelFor,
     mediaSrc,
+    stepSrc,
     previewKeys,
     indexArchive,
     applyArchive,
@@ -267,6 +278,12 @@
   const HUP_LISTINGS = "https://hup.refinedpix.com/";
   const IMAGE_BATCH = 4;
   const ITER_BATCH = 8;
+  const STEPS = [
+    { key: "1m", label: "1M" },
+    { key: "2m", label: "2M" },
+    { key: "5m", label: "5M" },
+    { key: "10m", label: "10M" },
+  ];
   const en = new Intl.NumberFormat("en-US");
 
   const els = {
@@ -278,6 +295,23 @@
     empty: document.getElementById("empty"),
     retry: document.getElementById("retry"),
     more: document.getElementById("more"),
+    overlay: document.getElementById("overlay"),
+    close: document.getElementById("dlg-close"),
+    hero: document.getElementById("dlg-hero"),
+    heroImg: document.getElementById("dlg-hero-img"),
+    noteLine: document.getElementById("dlg-note"),
+    viewBar: document.getElementById("dlg-bar"),
+    dlgIters: document.getElementById("dlg-iters"),
+    thumbs: document.getElementById("dlg-thumbs"),
+    fsOpen: document.getElementById("dlg-fs"),
+    prev: document.getElementById("dlg-prev"),
+    next: document.getElementById("dlg-next"),
+    pos: document.getElementById("dlg-pos"),
+    meta: document.getElementById("dlg-meta"),
+    fs: document.getElementById("fs"),
+    fsClose: document.getElementById("fs-close"),
+    fsImg: document.getElementById("fs-img"),
+    fsIters: document.getElementById("fs-iters"),
   };
 
   const PAGE_SIZE = 24;
@@ -297,6 +331,10 @@
 
   let generation = 0;
   let observer = null;
+  let viewerId = "";
+  let viewerIter = "10m";
+  let viewerIterChosen = false;
+  let viewerFocus = null;
   let imagePump = false;
   let iterPump = false;
   let archiveMap = null;
@@ -358,7 +396,7 @@
     el.textContent = cap.text;
     el.dataset.copy = cap.copy || "";
     el.dataset.label = cap.text;
-    el.title = cap.title || "";
+    el.removeAttribute("title");
   }
 
   function chainImageUrl(text) {
@@ -432,6 +470,7 @@
       if (mark) slot.append(mark);
     }
     settle(item);
+    if (viewerId && item.tokenId === viewerId) refreshOpenViewer();
   }
 
   function cardElement(item) {
@@ -444,6 +483,10 @@
 
     const thumb = document.createElement("div");
     thumb.className = "thumb empty";
+    const art = document.createElement("button");
+    art.type = "button";
+    art.className = "pix-art";
+    art.setAttribute("aria-label", `Open refinement previews for ${label}`);
     const img = document.createElement("img");
     img.alt = "";
     img.hidden = true;
@@ -451,7 +494,8 @@
     img.decoding = "async";
     img.width = 1024;
     img.height = 1024;
-    thumb.append(img);
+    art.append(img);
+    thumb.append(art);
     article.append(thumb);
 
     const cap = document.createElement("div");
@@ -462,24 +506,26 @@
     const priceEl = document.createElement("span");
     priceEl.className = "listed-price";
     priceEl.textContent = price;
-    const slot = document.createElement("span");
-    slot.className = "refined-slot";
-    top.append(priceEl, slot);
-    cap.append(top);
-
-    const id = document.createElement("button");
-    id.type = "button";
-    id.className = "listed-id";
-    paintIdentity(id, item);
-    cap.append(id);
-
     const buy = document.createElement("a");
     buy.className = "listed-buy";
     buy.href = item.url || api.buyHref(item.listingId);
     buy.target = "_blank";
     buy.rel = "noopener";
     buy.textContent = "Buy on Hup ↗";
-    cap.append(buy);
+    top.append(priceEl, buy);
+    cap.append(top);
+
+    const foot = document.createElement("div");
+    foot.className = "listed-foot";
+    const id = document.createElement("button");
+    id.type = "button";
+    id.className = "listed-id";
+    id.setAttribute("aria-label", "Copy number");
+    paintIdentity(id, item);
+    const slot = document.createElement("span");
+    slot.className = "refined-slot";
+    foot.append(id, slot);
+    cap.append(foot);
 
     article.append(cap);
     return article;
@@ -681,6 +727,7 @@
     for (const item of state.items) {
       if (mediaSrc(item)) paintCard(item);
     }
+    if (viewerId) refreshOpenViewer();
   }
 
   async function loadArchive(gen) {
@@ -750,6 +797,243 @@
     watchCards();
   }
 
+  function stepSrc(item, key) {
+    return api.stepSrc(item, key, MEDIA);
+  }
+
+  function hasArchive(item) {
+    return STEPS.some((step) => stepSrc(item, step.key));
+  }
+
+  function viewerList() {
+    return visibleItems();
+  }
+
+  function viewerItem() {
+    if (!viewerId) return null;
+    return state.byId.get(viewerId) || null;
+  }
+
+  function preferredIter(item) {
+    const key = bulk && bulk.bestPreviewKey ? bulk.bestPreviewKey(item && item.images) : "";
+    if (key && stepSrc(item, key)) return key;
+    for (const name of ["10m", "5m", "2m", "1m"]) {
+      if (stepSrc(item, name)) return name;
+    }
+    return "1m";
+  }
+
+  function fillViewerImage(node, src, alt) {
+    if (!node) return;
+    if (src) {
+      node.hidden = false;
+      node.alt = alt || "";
+      if (node.getAttribute("src") !== src) node.src = src;
+    } else {
+      node.removeAttribute("src");
+      node.alt = "";
+      node.hidden = true;
+    }
+  }
+
+  function renderIterBar(root, selected, enabled) {
+    if (!root) return;
+    root.replaceChildren();
+    if (!enabled) return;
+    for (const step of STEPS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.iter = step.key;
+      btn.textContent = step.label;
+      btn.classList.toggle("on", step.key === selected);
+      btn.addEventListener("click", () => setViewerIter(step.key));
+      root.append(btn);
+    }
+  }
+
+  function paintViewerImages() {
+    const item = viewerItem();
+    if (!item || !els.overlay) return;
+    const archive = hasArchive(item);
+    if (archive && !viewerIterChosen) viewerIter = preferredIter(item);
+    const step = STEPS.find((row) => row.key === viewerIter) || STEPS[0];
+    const src = archive ? stepSrc(item, step.key) : (item.chainSrc || "");
+    const alt = archive ? `${item.seed || ""} at ${step.label}` : (item.seed ? String(item.seed) : "");
+    fillViewerImage(els.heroImg, src, alt);
+    fillViewerImage(els.fsImg, src, alt);
+    if (els.hero) els.hero.classList.toggle("empty", !src);
+    if (els.noteLine) els.noteLine.hidden = archive;
+    if (els.viewBar) els.viewBar.hidden = !archive;
+    if (els.thumbs) els.thumbs.hidden = !archive;
+    if (els.fsIters) els.fsIters.hidden = !archive;
+    renderIterBar(els.dlgIters, viewerIter, archive);
+    renderIterBar(els.fsIters, viewerIter, archive);
+    if (!els.thumbs) return;
+    els.thumbs.replaceChildren();
+    if (!archive) return;
+    for (const row of STEPS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.iter = row.key;
+      btn.classList.toggle("on", row.key === viewerIter);
+      const thumbSrc = stepSrc(item, row.key);
+      if (thumbSrc) {
+        const img = document.createElement("img");
+        img.src = thumbSrc;
+        img.alt = row.label;
+        btn.append(img);
+      } else {
+        const ph = document.createElement("div");
+        ph.className = "ph";
+        btn.append(ph);
+      }
+      const cap = document.createElement("span");
+      cap.textContent = row.label;
+      btn.append(cap);
+      btn.addEventListener("click", () => setViewerIter(row.key));
+      els.thumbs.append(btn);
+    }
+  }
+
+  async function copyText(value) {
+    const text = String(value || "");
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.readOnly = true;
+      area.style.position = "fixed";
+      area.style.left = "-999px";
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return !!ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function paintViewerMeta() {
+    const item = viewerItem();
+    const detail = window.RefinedPixDetail;
+    if (!item || !els.meta || !detail) return;
+    const list = viewerList();
+    const index = list.findIndex((row) => row.tokenId === viewerId);
+    if (els.pos) els.pos.textContent = `${en.format(Math.max(index, 0) + 1)} / ${en.format(list.length)}`;
+    if (els.prev) els.prev.disabled = index <= 0;
+    if (els.next) els.next.disabled = index < 0 || index >= list.length - 1;
+    els.meta.replaceChildren(detail.renderIdentity(item, copyText), detail.renderFacts(item));
+    const links = document.createElement("div");
+    links.className = "links";
+    if (item.tokenId && chain && chain.BURNT_PIX) {
+      const ue = document.createElement("a");
+      ue.href = `https://universaleverything.io/asset/${chain.BURNT_PIX}/tokenId/${item.tokenId}`;
+      ue.target = "_blank";
+      ue.rel = "noopener";
+      ue.textContent = "Universal Everything ↗";
+      links.append(ue);
+    }
+    const href = item.url || (item.listingId ? api.buyHref(item.listingId) : "");
+    if (href) {
+      const hup = document.createElement("a");
+      hup.href = href;
+      hup.target = "_blank";
+      hup.rel = "noopener";
+      hup.textContent = "Hup ↗";
+      links.append(hup);
+    }
+    if (links.childNodes.length) els.meta.append(links);
+  }
+
+  function refreshOpenViewer() {
+    if (!viewerId || !els.overlay || els.overlay.hidden) return;
+    paintViewerImages();
+    paintViewerMeta();
+  }
+
+  function renderViewer(focusClose) {
+    const item = viewerItem();
+    if (!item || !els.overlay) return;
+    paintViewerImages();
+    paintViewerMeta();
+    els.overlay.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (focusClose && els.close) els.close.focus();
+  }
+
+  function ensureChainImage(item) {
+    if (!item || hasArchive(item) || item.chainSrc || item.imageFailed || !item.fractal) return;
+    if (item.imageQueued) return;
+    item.imageQueued = true;
+    imageQueue.unshift(item);
+    pumpImages();
+  }
+
+  function openViewer(item) {
+    if (!item || !els.overlay) return;
+    viewerFocus = document.activeElement;
+    viewerId = item.tokenId;
+    viewerIterChosen = false;
+    viewerIter = hasArchive(item) ? preferredIter(item) : "10m";
+    renderViewer(true);
+    ensureChainImage(item);
+  }
+
+  function shiftViewer(delta) {
+    const list = viewerList();
+    const index = list.findIndex((row) => row.tokenId === viewerId);
+    const next = list[index + delta];
+    if (!next) return;
+    viewerId = next.tokenId;
+    viewerIterChosen = false;
+    viewerIter = hasArchive(next) ? preferredIter(next) : "10m";
+    renderViewer(false);
+    ensureChainImage(next);
+  }
+
+  function setViewerIter(key) {
+    if (!STEPS.some((step) => step.key === key)) return;
+    viewerIterChosen = true;
+    viewerIter = key;
+    paintViewerImages();
+  }
+
+  function stepNeighbor(delta) {
+    const index = STEPS.findIndex((step) => step.key === viewerIter);
+    const next = STEPS[index + delta];
+    return next ? next.key : viewerIter;
+  }
+
+  function closeFullscreen() {
+    if (!els.fs || els.fs.hidden) return;
+    els.fs.hidden = true;
+  }
+
+  function openFullscreen() {
+    if (!viewerItem() || !els.fs) return;
+    paintViewerImages();
+    els.fs.hidden = false;
+    if (els.fsClose) els.fsClose.focus();
+  }
+
+  function closeViewer() {
+    closeFullscreen();
+    if (!els.overlay || els.overlay.hidden) return;
+    els.overlay.hidden = true;
+    document.body.style.overflow = "";
+    viewerId = "";
+    const back = viewerFocus;
+    viewerFocus = null;
+    if (back && typeof back.focus === "function") back.focus();
+  }
+
   function boot() {
     if (!api || !els.grid || (!state.home && (!els.filters || !els.sort))) {
       if (els.note) {
@@ -761,27 +1045,70 @@
     syncAccount();
     els.grid.addEventListener("click", async (event) => {
       const button = event.target.closest(".listed-id");
-      if (!button) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const value = button.dataset.copy || "";
-      if (!value) return;
-      let ok = false;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(value);
-          ok = true;
-        }
-      } catch {}
-      if (!ok) return;
-      button.textContent = "Copied";
-      button.classList.add("is-copied");
-      clearTimeout(button._copyTimer);
-      button._copyTimer = setTimeout(() => {
-        if (!button.isConnected) return;
-        button.textContent = button.dataset.label || value;
-        button.classList.remove("is-copied");
-      }, 900);
+      if (button) {
+        event.preventDefault();
+        event.stopPropagation();
+        const value = button.dataset.copy || "";
+        if (!value) return;
+        const ok = await copyText(value);
+        if (!ok) return;
+        button.textContent = "Copied";
+        button.classList.add("is-copied");
+        clearTimeout(button._copyTimer);
+        button._copyTimer = setTimeout(() => {
+          if (!button.isConnected) return;
+          button.textContent = button.dataset.label || value;
+          button.classList.remove("is-copied");
+        }, 900);
+        return;
+      }
+      if (event.target.closest("a")) return;
+      const art = event.target.closest(".pix-art");
+      if (!art) return;
+      const card = art.closest(".listed-card");
+      const item = card && state.byId.get(card.dataset.id);
+      if (item) openViewer(item);
+    });
+    if (els.close) els.close.addEventListener("click", closeViewer);
+    if (els.overlay) {
+      els.overlay.addEventListener("click", (event) => {
+        if (event.target === els.overlay) closeViewer();
+      });
+    }
+    if (els.hero) els.hero.addEventListener("click", openFullscreen);
+    if (els.fsOpen) els.fsOpen.addEventListener("click", openFullscreen);
+    if (els.prev) els.prev.addEventListener("click", () => shiftViewer(-1));
+    if (els.next) els.next.addEventListener("click", () => shiftViewer(1));
+    if (els.fsClose) {
+      els.fsClose.addEventListener("click", (event) => {
+        event.stopPropagation();
+        closeFullscreen();
+      });
+    }
+    if (els.fs) {
+      els.fs.addEventListener("click", (event) => {
+        if (event.target === els.fs) closeFullscreen();
+      });
+    }
+    document.addEventListener("keydown", (event) => {
+      if (!els.overlay || els.overlay.hidden) return;
+      const typing = event.target && event.target.closest && event.target.closest("input, textarea");
+      const fsOpenNow = els.fs && !els.fs.hidden;
+      if (event.key === "Escape") {
+        if (fsOpenNow) closeFullscreen();
+        else closeViewer();
+        return;
+      }
+      if (typing) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        if (fsOpenNow) setViewerIter(stepNeighbor(-1));
+        else shiftViewer(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        if (fsOpenNow) setViewerIter(stepNeighbor(1));
+        else shiftViewer(1);
+      }
     });
     if (els.filters) {
       els.filters.addEventListener("click", (event) => {
@@ -791,6 +1118,7 @@
         if (next === state.filter) return;
         if (next === "all") state.shown = PAGE_SIZE;
         state.filter = next;
+        closeViewer();
         render();
       });
     }

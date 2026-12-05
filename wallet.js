@@ -6,6 +6,7 @@
   const bulk = window.RefinedPixBulk;
   const chain = window.RefinedPixChain;
   const PAGE = 120;
+  const UNTOUCHED_PAGE = 200;
   const IMAGE_BATCH = 4;
   const SORT_KEY = "refinedpix.pix.sort";
   const ITER_PREFIX = "refinedpix.pix.iters.";
@@ -14,6 +15,12 @@
   const VIEWS = new Set(["all", "refined", "untouched"]);
   const SORTS = new Set(["refined", "num-asc", "num-desc", "gas"]);
   const LEVELS = bulk && bulk.REFINED_LEVELS ? bulk.REFINED_LEVELS : ["1M", "2M", "3M", "4M", "7M", "10M"];
+  const STEPS = [
+    { key: "1m", label: "1M" },
+    { key: "2m", label: "2M" },
+    { key: "5m", label: "5M" },
+    { key: "10m", label: "10M" },
+  ];
   const MEDIA = "https://media.refinedpix.com/";
   const HUP_LISTINGS = "https://hup.refinedpix.com/";
   const en = new Intl.NumberFormat("en-US");
@@ -38,6 +45,24 @@
     sort: document.getElementById("pix-sort"),
     levels: document.getElementById("pix-levels"),
     refTools: document.querySelector(".pix-ref-default"),
+    overlay: document.getElementById("overlay"),
+    sheet: document.querySelector("#overlay .sheet"),
+    close: document.getElementById("dlg-close"),
+    hero: document.getElementById("dlg-hero"),
+    heroImg: document.getElementById("dlg-hero-img"),
+    noteLine: document.getElementById("dlg-note"),
+    viewBar: document.getElementById("dlg-bar"),
+    dlgIters: document.getElementById("dlg-iters"),
+    thumbs: document.getElementById("dlg-thumbs"),
+    fsOpen: document.getElementById("dlg-fs"),
+    prev: document.getElementById("dlg-prev"),
+    next: document.getElementById("dlg-next"),
+    pos: document.getElementById("dlg-pos"),
+    meta: document.getElementById("dlg-meta"),
+    fs: document.getElementById("fs"),
+    fsClose: document.getElementById("fs-close"),
+    fsImg: document.getElementById("fs-img"),
+    fsIters: document.getElementById("fs-iters"),
   };
 
   const state = {
@@ -64,13 +89,15 @@
   let generation = 0;
   let paintQueued = false;
   let cardObserver = null;
-  let moreObserver = null;
-  let moreArmed = true;
   let imagePump = false;
   const imageQueue = [];
-  const gasQueue = [];
-  let gasPump = false;
   const blobs = [];
+  let archiveBySeed = new Map();
+  let archiveByToken = new Map();
+  let viewerId = "";
+  let viewerIter = "1m";
+  let viewerIterChosen = false;
+  let viewerFocus = null;
 
   function stored(key) {
     try { return localStorage.getItem(key) || ""; } catch { return ""; }
@@ -129,11 +156,22 @@
     return `https://hup.social/nfts/42/collection/${chain.BURNT_PIX}/${item.tokenId}`;
   }
 
+  function archiveSrc(item, key) {
+    if (!item || !item.images || !item.blockId) return "";
+    const rel = safeRel(item.images[key]);
+    if (!rel) return "";
+    return `${MEDIA}blocks/${item.blockId}/${rel}`;
+  }
+
+  function hasArchive(item) {
+    return STEPS.some((step) => archiveSrc(item, step.key));
+  }
+
   function mediaSrc(item) {
-    if (!item.images || !item.blockId) return "";
+    if (!item) return "";
     for (const name of bulk.previewKeysFor(item.liveIters)) {
-      const rel = safeRel(item.images[name]);
-      if (rel) return `${MEDIA}blocks/${item.blockId}/${rel}`;
+      const src = archiveSrc(item, name);
+      if (src) return src;
     }
     return "";
   }
@@ -209,12 +247,30 @@
     return out;
   }
 
+  function activeSort() {
+    return bulk.walletSortForView(state.filter, state.sort);
+  }
+
+  function pageStep() {
+    return state.filter === "untouched" ? UNTOUCHED_PAGE : PAGE;
+  }
+
+  // Seeds, images, and cards follow the open view. Iterations still cover
+  // every pix, because that is what decides Refined and Untouched.
+  function viewNeedsDetail(item) {
+    if (!item) return false;
+    if (state.filter === "all") return true;
+    const n = bulk.liveCount(item);
+    if (state.filter === "untouched") return n === 0;
+    return n != null && n > 0;
+  }
+
   function visibleItems() {
     let filtered = bulk.filterWalletPix(state.items, state.filter);
     if (state.filter === "refined") {
       filtered = filtered.filter((item) => bulk.passesRefinedLevel(item, state.levels));
     }
-    return bulk.sortWalletPix(filtered, state.sort);
+    return bulk.sortWalletPix(filtered, activeSort());
   }
 
   function inputValue(item) {
@@ -229,7 +285,6 @@
     document.body.classList.toggle("pix-ready", !!on);
     if (!on) {
       if (cardObserver) cardObserver.disconnect();
-      if (moreObserver) moreObserver.disconnect();
       els.grid.replaceChildren();
       els.empty.hidden = true;
       els.more.hidden = true;
@@ -390,12 +445,10 @@
 
     const thumb = document.createElement("div");
     thumb.className = "thumb empty";
-    const art = document.createElement("a");
+    const art = document.createElement("button");
+    art.type = "button";
     art.className = "pix-art";
-    art.href = `https://universaleverything.io/asset/${chain.BURNT_PIX}/tokenId/${item.tokenId}`;
-    art.target = "_blank";
-    art.rel = "noopener";
-    art.setAttribute("aria-label", `Open ${labelFor(item)} on Universal Everything`);
+    art.setAttribute("aria-label", `Open refinement previews for ${labelFor(item)}`);
     const img = document.createElement("img");
     img.alt = "";
     img.hidden = true;
@@ -446,6 +499,7 @@
     const id = document.createElement("button");
     id.type = "button";
     id.className = "pix-id";
+    id.setAttribute("aria-label", "Copy number");
     paintIdentity(id, item);
     cap.append(id);
 
@@ -590,7 +644,7 @@
     els.empty.textContent = emptyCopy();
     const left = filtered.length - slice.length;
     els.more.hidden = left <= 0;
-    if (left > 0) els.more.textContent = `Load more (${en.format(left)} left)`;
+    if (left > 0) els.more.textContent = "Load more";
     if (focusId) {
       const match = [...els.grid.querySelectorAll("input[data-token]")].find((input) => {
         return input.dataset.token === focusId && (input.dataset.field || "price") === (focusField || "price");
@@ -603,7 +657,6 @@
       }
     }
     watchCards();
-    watchMore();
   }
 
   function scheduleRender() {
@@ -628,7 +681,6 @@
 
   function resetQueues() {
     imageQueue.length = 0;
-    gasQueue.length = 0;
   }
 
   function inView(el) {
@@ -638,18 +690,13 @@
   }
 
   function consider(item) {
-    if (!item) return;
+    if (!item || !viewNeedsDetail(item)) return;
     if (mediaSrc(item) || item.chainSrc) {
       const card = cardOf(item);
       if (card) paintCard(card, item);
     } else if (state.archiveSettled && !item.imageQueued && !item.imageFailed && item.fractal) {
       item.imageQueued = true;
       imageQueue.push(item);
-    }
-    const refined = bulk.liveCount(item);
-    if (!state.preview && state.archiveSettled && refined != null && refined > 0 && item.gasPerIter == null && !item.gasQueued && !item.gasFailed) {
-      item.gasQueued = true;
-      gasQueue.push(item);
     }
   }
 
@@ -663,7 +710,6 @@
     });
     for (const item of ranked) consider(item);
     pumpImages();
-    pumpGas();
   }
 
   function watchCards() {
@@ -683,29 +729,10 @@
       const item = state.byId.get(keyOf(card.dataset.id));
       if (!item) continue;
       const needsImage = state.archiveSettled && !(mediaSrc(item) || item.chainSrc || item.imageFailed);
-      const count = bulk.liveCount(item);
-      const needsGas = !state.preview && count != null && count > 0 && item.gasPerIter == null && !item.gasFailed;
-      if (needsImage || needsGas) cardObserver.observe(card);
+      if (needsImage) cardObserver.observe(card);
       if (inView(card)) primed.push(item);
     }
     if (primed.length) enqueueVisible(primed);
-  }
-
-  function watchMore() {
-    if (moreObserver) moreObserver.disconnect();
-    if (!els.more || els.more.hidden) return;
-    moreObserver = new IntersectionObserver((entries) => {
-      const hit = entries.some((entry) => entry.isIntersecting);
-      if (!hit) {
-        moreArmed = true;
-        return;
-      }
-      if (!moreArmed || state.busy) return;
-      moreArmed = false;
-      state.shown += PAGE;
-      scheduleRender();
-    }, { root: null, rootMargin: "700px 0px", threshold: 0 });
-    moreObserver.observe(els.more);
   }
 
   async function pumpImages() {
@@ -718,6 +745,10 @@
         while (imageQueue.length && batch.length < IMAGE_BATCH) {
           const item = imageQueue.shift();
           if (!item) continue;
+          if (!viewNeedsDetail(item)) {
+            item.imageQueued = false;
+            continue;
+          }
           if (mediaSrc(item) || item.chainSrc) {
             const card = cardOf(item);
             if (card) paintCard(card, item);
@@ -749,54 +780,12 @@
           item.imageQueued = false;
           const card = cardOf(item);
           if (card) paintCard(card, item);
+          if (viewerId && keyOf(item.tokenId) === viewerId) paintViewerImages();
         }
       }
     } finally {
       imagePump = false;
       if (imageQueue.length && gen === generation) pumpImages();
-    }
-  }
-
-  async function pumpGas() {
-    if (gasPump || state.preview) return;
-    gasPump = true;
-    const gen = generation;
-    const account = state.account;
-    try {
-      while (gasQueue.length && gen === generation) {
-        const batch = [];
-        while (gasQueue.length && batch.length < 2) {
-          const item = gasQueue.shift();
-          if (!item || item.gasPerIter != null || !(bulk.liveCount(item) > 0)) {
-            if (item) item.gasQueued = false;
-            continue;
-          }
-          batch.push(item);
-        }
-        if (!batch.length) continue;
-        await Promise.all(batch.map(async (item) => {
-          let gas = null;
-          try {
-            if (chain && chain.estimateGasPerIter) gas = await chain.estimateGasPerIter(item.tokenId, account);
-          } catch {
-            gas = null;
-          }
-          if (gen !== generation) return;
-          item.gasQueued = false;
-          if (item.gasPerIter != null) return;
-          if (gas == null) item.gasFailed = true;
-          else {
-            item.gasPerIter = gas;
-            rememberGas(item);
-          }
-          const card = cardOf(item);
-          if (card) paintCard(card, item);
-        }));
-        if (gen === generation && state.sort === "gas") scheduleRender();
-      }
-    } finally {
-      gasPump = false;
-      if (gasQueue.length && gen === generation) pumpGas();
     }
   }
 
@@ -921,10 +910,35 @@
   function applyStat(item, row, overwrite) {
     if (!row) return;
     const fill = (empty) => overwrite || empty;
-    if (row.gasPerIter != null && row.gasPerIter !== "") item.gasPerIter = row.gasPerIter;
+    // Gas comes only from the archive row. A later seed row must not replace a token row.
+    if (fill(item.gasPerIter == null || item.gasPerIter === "") && row.gasPerIter != null && row.gasPerIter !== "") {
+      item.gasPerIter = row.gasPerIter;
+    }
     if (fill(item.coverage == null) && row.coverage != null && row.coverage !== "") item.coverage = row.coverage;
     if (fill(!item.tier) && row.tier) item.tier = String(row.tier);
     if (fill(!item.fullAt) && row.fullAt) item.fullAt = String(row.fullAt);
+  }
+
+  function applyArchiveToItem(item) {
+    if (!item) return;
+    const hit = archiveByToken.get(keyOf(item.tokenId));
+    if (hit) {
+      if (hit.seed) item.seed = hit.seed;
+      if (hit.images && hit.blockId) {
+        item.images = hit.images;
+        item.blockId = hit.blockId;
+      }
+      applyStat(item, hit, false);
+    }
+    if (item.seed) {
+      item.seedFailed = false;
+      const stat = archiveBySeed.get(String(item.seed));
+      applyStat(item, stat, false);
+      if ((!item.images || !item.blockId) && stat && stat.images && stat.blockId) {
+        item.images = stat.images;
+        item.blockId = stat.blockId;
+      }
+    }
   }
 
   async function readJson(url) {
@@ -955,25 +969,38 @@
       }));
       if (gen !== generation) return;
       const bySeed = new Map();
+      const rememberSeed = (row, blockId, overwriteImages) => {
+        if (!row || row.seed == null || row.seed === "") return;
+        const seed = String(row.seed);
+        const prev = bySeed.get(seed) || {};
+        const next = {
+          gasPerIter: overwriteImages && row.gasPerIter != null && row.gasPerIter !== ""
+            ? row.gasPerIter
+            : (prev.gasPerIter != null ? prev.gasPerIter : row.gasPerIter),
+          coverage: prev.coverage != null ? prev.coverage : row.coverage,
+          tier: prev.tier || row.tier,
+          fullAt: prev.fullAt || row.fullAt,
+          images: prev.images || null,
+          blockId: prev.blockId || "",
+        };
+        const id = safeBlockId(blockId);
+        if (row.images && id && (overwriteImages || !next.images)) {
+          next.images = row.images;
+          next.blockId = id;
+        }
+        bySeed.set(seed, next);
+      };
       for (const index of eersteIndexes) {
         if (!index || !Array.isArray(index.items)) continue;
-        for (const row of index.items) {
-          if (!row || row.seed == null || row.seed === "") continue;
-          const seed = String(row.seed);
-          const prev = bySeed.get(seed) || {};
-          bySeed.set(seed, {
-            gasPerIter: prev.gasPerIter != null ? prev.gasPerIter : row.gasPerIter,
-            coverage: prev.coverage != null ? prev.coverage : row.coverage,
-            tier: prev.tier || row.tier,
-            fullAt: prev.fullAt || row.fullAt,
-          });
-        }
+        const blockId = safeBlockId(index.id);
+        for (const row of index.items) rememberSeed(row, blockId, false);
       }
       const byToken = new Map();
       for (const index of blokIndexes) {
         if (!index || !Array.isArray(index.items)) continue;
         const blockId = safeBlockId(index.id);
         for (const row of index.items) {
+          rememberSeed(row, blockId, true);
           if (!row || !row.tokenId) continue;
           byToken.set(keyOf(row.tokenId), {
             seed: row.seed == null ? "" : String(row.seed),
@@ -987,20 +1014,12 @@
           });
         }
       }
-      for (const item of state.items) {
-        const hit = byToken.get(keyOf(item.tokenId));
-        if (hit) {
-          if (hit.seed) item.seed = hit.seed;
-          if (hit.images) {
-            item.images = hit.images;
-            item.blockId = hit.blockId || "";
-          }
-          applyStat(item, hit, false);
-        }
-        if (item.seed) {
-          item.seedFailed = false;
-          applyStat(item, bySeed.get(String(item.seed)), true);
-        }
+      archiveBySeed = bySeed;
+      archiveByToken = byToken;
+      for (const item of state.items) applyArchiveToItem(item);
+      if (viewerId) {
+        paintViewerImages();
+        paintViewerMeta();
       }
     } catch {
       // image() still paints pieces the archive does not list.
@@ -1038,18 +1057,15 @@
     return { iters: ITER_PREFIX + id, seeds: SEED_PREFIX + id };
   }
 
-  function rememberGas(item) {
-    if (!item || item.gasPerIter == null) return;
-    const map = readMap(localStorage, GAS_KEY);
-    map[keyOf(item.tokenId)] = item.gasPerIter;
-    try { localStorage.setItem(GAS_KEY, JSON.stringify(map)); } catch {}
+  function retireGasCache() {
+    // Estimates used to be stored here and were far from the index values.
+    try { localStorage.removeItem(GAS_KEY); } catch {}
   }
 
   function applyCaches(account) {
     const keys = cacheKeys(account);
     const iters = { ...readMap(localStorage, keys.iters), ...readMap(sessionStorage, keys.iters) };
     const seeds = { ...readMap(localStorage, keys.seeds), ...readMap(sessionStorage, keys.seeds) };
-    const gas = readMap(localStorage, GAS_KEY);
     for (const item of state.items) {
       const addr = item.fractal;
       if (addr && iters[addr] != null && iters[addr] !== "") {
@@ -1059,11 +1075,6 @@
       if (addr && seeds[addr] != null && /^\d+$/.test(String(seeds[addr]))) {
         item.seed = String(seeds[addr]);
         item.seedFailed = false;
-      }
-      const saved = gas[keyOf(item.tokenId)];
-      if (item.gasPerIter == null && saved != null && saved !== "") {
-        const n = Number(saved);
-        if (Number.isFinite(n) && n > 0) item.gasPerIter = n;
       }
     }
   }
@@ -1093,8 +1104,7 @@
   function pageReady() {
     if (state.preview || !state.items.length) return true;
     if (!state.items.every(itersKnown)) return false;
-    if (state.sort === "num-asc" || state.sort === "num-desc") return state.items.every(seedsKnown);
-    return state.items.every(seedsKnown);
+    return state.items.every((item) => !viewNeedsDetail(item) || seedsKnown(item));
   }
 
   function setCheckNote() {
@@ -1157,7 +1167,7 @@
     el.textContent = cap.text;
     el.dataset.copy = cap.copy || "";
     el.dataset.label = cap.text;
-    el.title = cap.title || "";
+    el.removeAttribute("title");
   }
 
   async function copyValue(el) {
@@ -1197,9 +1207,20 @@
   async function scanFacts(gen, items, opts) {
     const quiet = !!(opts && opts.quiet);
     const fresh = !!(opts && opts.fresh);
+    const seedsOnly = !!(opts && opts.seedsOnly);
+    const itersOnly = !!(opts && opts.itersOnly);
     const list = items || [];
-    const needIters = list.filter((item) => item.fractal && (fresh || item.liveIters == null));
-    const needSeeds = list.filter((item) => item.fractal && (fresh || !item.seed));
+    const needIters = itersOnly || !seedsOnly
+      ? list.filter((item) => item.fractal && (fresh || (item.liveIters == null && !item.iterFailed)))
+      : [];
+    const needSeeds = seedsOnly || !itersOnly
+      ? list.filter((item) => {
+        if (!viewNeedsDetail(item) || !item.fractal || item.seedQueued) return false;
+        if (!fresh && (item.seed || item.seedFailed)) return false;
+        return true;
+      })
+      : [];
+    for (const item of needSeeds) item.seedQueued = true;
     if (!needIters.length && !needSeeds.length) return;
     const byFractal = new Map(state.items.map((item) => [item.fractal, item]));
     const touch = () => {
@@ -1208,12 +1229,14 @@
       renderChips();
       renderSummary();
     };
+    try {
     await Promise.all([
       needIters.length && chain.readIterations
         ? chain.readIterations(needIters.map((item) => item.tokenId), {
           fresh,
           onBatch: (pairs) => {
             if (gen !== generation) return;
+            const born = [];
             for (const [addr, n] of pairs || []) {
               const item = byFractal.get(addr);
               if (!item) continue;
@@ -1222,8 +1245,10 @@
               } else {
                 item.liveIters = n;
                 item.iterFailed = false;
+                if (viewNeedsDetail(item) && !item.seed && !item.seedFailed && !item.seedQueued) born.push(item);
               }
             }
+            if (born.length) scanFacts(gen, born, { seedsOnly: true, quiet });
             touch();
           },
         })
@@ -1241,6 +1266,11 @@
               } else {
                 item.seed = String(seed);
                 item.seedFailed = false;
+                applyArchiveToItem(item);
+                if (viewerId && keyOf(item.tokenId) === viewerId) {
+                  paintViewerImages();
+                  paintViewerMeta();
+                }
               }
             }
             if (!quiet) renderChips();
@@ -1256,6 +1286,16 @@
       if (!item.seed && !quiet) item.seedFailed = true;
     }
     persistFacts();
+    if (!quiet && gen === generation) scheduleRender();
+    } catch {
+      if (!quiet && gen === generation) {
+        for (const item of needSeeds) if (!item.seed) item.seedFailed = true;
+        for (const item of needIters) if (item.liveIters == null) item.iterFailed = true;
+        scheduleRender();
+      }
+    } finally {
+      for (const item of needSeeds) item.seedQueued = false;
+    }
   }
 
   async function resolveFacts(gen) {
@@ -1264,20 +1304,26 @@
     const sessionIters = readMap(sessionStorage, keys.iters);
     const sessionSeeds = readMap(sessionStorage, keys.seeds);
     const sessionFull = state.items.every((item) => {
-      return item.fractal && sessionIters[item.fractal] != null && sessionSeeds[item.fractal] != null;
+      if (!item.fractal || sessionIters[item.fractal] == null) return false;
+      if (!viewNeedsDetail(item)) return true;
+      return sessionSeeds[item.fractal] != null;
     });
-    const missing = state.items.some((item) => item.liveIters == null || !item.seed);
-    if (missing) {
+    const missingIters = state.items.some((item) => item.liveIters == null && !item.iterFailed);
+    const missingSeeds = () => state.items.some((item) => viewNeedsDetail(item) && !seedsKnown(item));
+    if (missingIters || missingSeeds()) {
       state.checking = true;
       setCheckNote();
       scheduleRender();
       try {
-        await scanFacts(gen, state.items, { fresh: false });
+        if (missingIters) await scanFacts(gen, state.items, { fresh: false, itersOnly: true });
+        if (gen === generation && missingSeeds()) {
+          await scanFacts(gen, state.items, { fresh: false, seedsOnly: true });
+        }
       } catch {
         if (gen === generation) {
           for (const item of state.items) {
             if (item.liveIters == null) item.iterFailed = true;
-            if (!item.seed) item.seedFailed = true;
+            if (viewNeedsDetail(item) && !item.seed) item.seedFailed = true;
           }
         }
       }
@@ -1291,9 +1337,19 @@
     clearCheckNote();
     scheduleRender();
     if (!sessionFull) {
-      try { await scanFacts(gen, state.items, { quiet: true, fresh: true }); } catch {}
+      try {
+        await scanFacts(gen, state.items, { quiet: true, fresh: true, itersOnly: true });
+        if (gen === generation) await scanFacts(gen, state.items, { quiet: true, fresh: true, seedsOnly: true });
+      } catch {}
       if (gen === generation) scheduleRender();
     }
+  }
+
+  function ensureViewDetails(gen) {
+    if (state.preview || gen !== generation) return;
+    const want = state.items.filter((item) => viewNeedsDetail(item) && !seedsKnown(item));
+    if (!want.length) return;
+    scanFacts(gen, want, { seedsOnly: true });
   }
 
   async function load(account) {
@@ -1307,7 +1363,7 @@
     state.byId = new Map();
     state.edits = new Map();
     state.overlays = new Map();
-    state.shown = PAGE;
+    state.shown = pageStep();
     state.reading = true;
     setStatus("");
     setConnected(true);
@@ -1350,6 +1406,9 @@
       return item;
     });
     state.reading = false;
+    archiveBySeed = new Map();
+    archiveByToken = new Map();
+    retireGasCache();
     applyCaches(account);
     loadArchive(gen);
     hydrateReferrals(gen);
@@ -1506,7 +1565,7 @@
     if (els.refDefault) els.refDefault.value = "0";
     state.archiveSettled = true;
     const samples = [
-      { n: 1, seed: "311614", iters: 400000, price: "75", id: 11, color: "#8AA184", bps: 200 },
+      { n: 1, seed: "311614", iters: 400000, price: "75", id: 11, color: "#8AA184", bps: 200, blockId: "eerste_1m_01", images: { "1m": "img/311614_1m.webp", "2m": "img/311614_2m.webp", "5m": "img/311614_5m.webp", "10m": "img/311614_10m.webp" } },
       { n: 2, seed: "900001", iters: 1000000, price: "40", id: 12, color: "#6E8F78" },
       { n: 3, seed: "1500000", iters: 3000000, price: "", id: 13, color: "#5A6E86", edit: "50", ref: "3" },
       { n: 4, seed: "4200000", iters: 10000000, price: "30", id: 14, color: "#5C4A30", gas: 2795 },
@@ -1522,8 +1581,8 @@
         fractal: chain.fractalAddress(tokenId),
         seed: sample.seed,
         seedFailed: sample.seed === "",
-        blockId: "",
-        images: null,
+        blockId: sample.blockId || "",
+        images: sample.images || null,
         liveIters: sample.iters,
         gasPerIter: sample.gas,
         coverage: sample.cov,
@@ -1558,13 +1617,250 @@
     renderSummary();
     renderGrid();
     renderBar();
+    loadArchive(generation);
+  }
+
+  function syncSortMenu() {
+    if (!els.sort) return;
+    const untouched = state.filter === "untouched";
+    const option = els.sort.querySelector('option[value="refined"]');
+    if (option) {
+      option.hidden = untouched;
+      option.disabled = untouched;
+    }
+    els.sort.value = activeSort();
+  }
+
+  function viewerList() {
+    return visibleItems();
+  }
+
+  function viewerItem() {
+    if (!viewerId) return null;
+    return viewerList().find((item) => keyOf(item.tokenId) === viewerId) || null;
+  }
+
+  function preferredIter(item) {
+    const key = bulk.bestPreviewKey ? bulk.bestPreviewKey(item && item.images) : "";
+    if (key && archiveSrc(item, key)) return key;
+    for (const name of ["10m", "5m", "2m", "1m"]) {
+      if (archiveSrc(item, name)) return name;
+    }
+    return "1m";
+  }
+
+  function fillViewerImage(node, src, alt) {
+    if (!node) return;
+    if (src) {
+      node.hidden = false;
+      node.alt = alt || "";
+      if (node.getAttribute("src") !== src) node.src = src;
+    } else {
+      node.removeAttribute("src");
+      node.alt = "";
+      node.hidden = true;
+    }
+  }
+
+  function renderIterBar(root, selected, enabled) {
+    if (!root) return;
+    root.replaceChildren();
+    if (!enabled) return;
+    for (const step of STEPS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.iter = step.key;
+      btn.textContent = step.label;
+      btn.classList.toggle("on", step.key === selected);
+      btn.addEventListener("click", () => setViewerIter(step.key));
+      root.append(btn);
+    }
+  }
+
+  function paintViewerImages() {
+    const item = viewerItem();
+    if (!item || !els.overlay) return;
+    const archive = hasArchive(item);
+    if (archive && !viewerIterChosen) viewerIter = preferredIter(item);
+    const step = STEPS.find((row) => row.key === viewerIter) || STEPS[0];
+    const src = archive ? archiveSrc(item, step.key) : (item.chainSrc || "");
+    const alt = archive ? `${item.seed || ""} at ${step.label}` : (item.seed ? String(item.seed) : "");
+    fillViewerImage(els.heroImg, src, alt);
+    fillViewerImage(els.fsImg, src, alt);
+    if (els.hero) els.hero.classList.toggle("empty", !src);
+    if (els.noteLine) els.noteLine.hidden = archive;
+    if (els.viewBar) els.viewBar.hidden = !archive;
+    if (els.thumbs) els.thumbs.hidden = !archive;
+    if (els.fsIters) els.fsIters.hidden = !archive;
+    renderIterBar(els.dlgIters, viewerIter, archive);
+    renderIterBar(els.fsIters, viewerIter, archive);
+    if (els.thumbs && archive) {
+      els.thumbs.replaceChildren();
+      for (const row of STEPS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.iter = row.key;
+        btn.classList.toggle("on", row.key === viewerIter);
+        const thumbSrc = archiveSrc(item, row.key);
+        if (thumbSrc) {
+          const img = document.createElement("img");
+          img.src = thumbSrc;
+          img.alt = row.label;
+          btn.append(img);
+        } else {
+          const ph = document.createElement("div");
+          ph.className = "ph";
+          btn.append(ph);
+        }
+        const cap = document.createElement("span");
+        cap.textContent = row.label;
+        btn.append(cap);
+        btn.addEventListener("click", () => setViewerIter(row.key));
+        els.thumbs.append(btn);
+      }
+    } else if (els.thumbs) {
+      els.thumbs.replaceChildren();
+    }
+  }
+
+  function paintViewerMeta() {
+    const item = viewerItem();
+    const detail = window.RefinedPixDetail;
+    if (!item || !els.meta || !detail) return;
+    const list = viewerList();
+    const index = list.findIndex((row) => keyOf(row.tokenId) === viewerId);
+    if (els.pos) els.pos.textContent = `${en.format(index + 1)} / ${en.format(list.length)}`;
+    if (els.prev) els.prev.disabled = index <= 0;
+    if (els.next) els.next.disabled = index < 0 || index >= list.length - 1;
+    els.meta.replaceChildren(detail.renderIdentity(item, (value) => copyText(value)), detail.renderFacts(item));
+    if (!item.tokenId) return;
+    const links = document.createElement("div");
+    links.className = "links";
+    const ue = document.createElement("a");
+    ue.href = `https://universaleverything.io/asset/${chain.BURNT_PIX}/tokenId/${item.tokenId}`;
+    ue.target = "_blank";
+    ue.rel = "noopener";
+    ue.textContent = "Universal Everything ↗";
+    links.append(ue);
+    const href = hupHref(item);
+    if (href) {
+      const hup = document.createElement("a");
+      hup.href = href;
+      hup.target = "_blank";
+      hup.rel = "noopener";
+      hup.textContent = "Hup ↗";
+      links.append(hup);
+    }
+    els.meta.append(links);
+  }
+
+  async function copyText(value) {
+    const text = String(value || "");
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.readOnly = true;
+      area.style.position = "fixed";
+      area.style.left = "-999px";
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return !!ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderViewer(focusClose) {
+    const item = viewerItem();
+    if (!item || !els.overlay) return;
+    paintViewerImages();
+    paintViewerMeta();
+    els.overlay.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (focusClose && els.close) els.close.focus();
+  }
+
+  function ensureChainImage(item) {
+    if (!item || hasArchive(item) || item.chainSrc || item.imageFailed || !item.fractal) return;
+    if (item.imageQueued) return;
+    item.imageQueued = true;
+    imageQueue.unshift(item);
+    pumpImages();
+  }
+
+  function openViewer(item) {
+    if (!item) return;
+    viewerFocus = document.activeElement;
+    viewerId = keyOf(item.tokenId);
+    viewerIterChosen = false;
+    viewerIter = hasArchive(item) ? preferredIter(item) : "1m";
+    renderViewer(true);
+    ensureChainImage(item);
+  }
+
+  function shiftViewer(delta) {
+    const list = viewerList();
+    const index = list.findIndex((row) => keyOf(row.tokenId) === viewerId);
+    const next = list[index + delta];
+    if (!next) return;
+    viewerId = keyOf(next.tokenId);
+    viewerIterChosen = false;
+    viewerIter = hasArchive(next) ? preferredIter(next) : "1m";
+    renderViewer(false);
+    ensureChainImage(next);
+  }
+
+  function setViewerIter(key) {
+    if (!STEPS.some((step) => step.key === key)) return;
+    viewerIterChosen = true;
+    viewerIter = key;
+    paintViewerImages();
+  }
+
+  function stepNeighbor(delta) {
+    const index = STEPS.findIndex((step) => step.key === viewerIter);
+    const next = STEPS[index + delta];
+    return next ? next.key : viewerIter;
+  }
+
+  function closeFullscreen() {
+    if (!els.fs || els.fs.hidden) return;
+    els.fs.hidden = true;
+  }
+
+  function openFullscreen() {
+    const item = viewerItem();
+    if (!item || !els.fs) return;
+    paintViewerImages();
+    els.fs.hidden = false;
+    if (els.fsClose) els.fsClose.focus();
+  }
+
+  function closeViewer() {
+    closeFullscreen();
+    if (!els.overlay || els.overlay.hidden) return;
+    els.overlay.hidden = true;
+    document.body.style.overflow = "";
+    viewerId = "";
+    const back = viewerFocus;
+    viewerFocus = null;
+    if (back && typeof back.focus === "function") back.focus();
   }
 
   function syncControls() {
     for (const node of els.filters.querySelectorAll("[data-filter]")) {
       node.classList.toggle("on", node.dataset.filter === state.filter);
     }
-    if (els.sort) els.sort.value = SORTS.has(state.sort) ? state.sort : "refined";
+    syncSortMenu();
     if (els.refTools) els.refTools.hidden = state.filter === "refined";
     renderChips();
   }
@@ -1582,24 +1878,29 @@
       els.note.textContent = "This page could not load.";
       return;
     }
+    retireGasCache();
     restorePrefs();
     els.filters.addEventListener("click", (event) => {
       const button = event.target.closest("[data-filter]");
       if (!button || state.busy) return;
       const next = button.dataset.filter;
       state.filter = VIEWS.has(next) ? next : "refined";
-      state.shown = PAGE;
-      moreArmed = true;
+      state.shown = pageStep();
+      closeViewer();
       syncControls();
       scheduleRender();
+      if (!state.preview && generation) ensureViewDetails(generation);
     });
     if (els.sort) {
       els.sort.addEventListener("change", () => {
         const next = els.sort.value;
-        state.sort = SORTS.has(next) ? next : "refined";
+        if (state.filter === "untouched" && next === "refined") {
+          syncSortMenu();
+          return;
+        }
+        state.sort = SORTS.has(next) ? next : activeSort();
         store(SORT_KEY, state.sort);
-        state.shown = PAGE;
-        moreArmed = true;
+        state.shown = pageStep();
         scheduleRender();
       });
     }
@@ -1611,21 +1912,68 @@
         if (!LEVELS.includes(level)) return;
         if (state.levels.has(level)) state.levels.delete(level);
         else state.levels.add(level);
-        state.shown = PAGE;
-        moreArmed = true;
+        state.shown = pageStep();
         scheduleRender();
       });
     }
     els.grid.addEventListener("click", (event) => {
       const button = event.target.closest(".pix-id");
-      if (!button) return;
-      event.preventDefault();
-      event.stopPropagation();
-      copyValue(button);
+      if (button) {
+        event.preventDefault();
+        event.stopPropagation();
+        copyValue(button);
+        return;
+      }
+      if (event.target.closest("input, textarea, a, label, .pix-delist")) return;
+      const art = event.target.closest(".pix-art");
+      if (!art) return;
+      const card = art.closest(".pix-card");
+      const item = card && state.byId.get(keyOf(card.dataset.id));
+      if (item) openViewer(item);
+    });
+    if (els.close) els.close.addEventListener("click", closeViewer);
+    if (els.overlay) {
+      els.overlay.addEventListener("click", (event) => {
+        if (event.target === els.overlay) closeViewer();
+      });
+    }
+    if (els.hero) els.hero.addEventListener("click", openFullscreen);
+    if (els.fsOpen) els.fsOpen.addEventListener("click", openFullscreen);
+    if (els.prev) els.prev.addEventListener("click", () => shiftViewer(-1));
+    if (els.next) els.next.addEventListener("click", () => shiftViewer(1));
+    if (els.fsClose) {
+      els.fsClose.addEventListener("click", (event) => {
+        event.stopPropagation();
+        closeFullscreen();
+      });
+    }
+    if (els.fs) {
+      els.fs.addEventListener("click", (event) => {
+        if (event.target === els.fs) closeFullscreen();
+      });
+    }
+    document.addEventListener("keydown", (event) => {
+      if (!els.overlay || els.overlay.hidden) return;
+      const typing = event.target && (event.target.closest && event.target.closest("input, textarea"));
+      const fsOpenNow = els.fs && !els.fs.hidden;
+      if (event.key === "Escape") {
+        if (fsOpenNow) closeFullscreen();
+        else closeViewer();
+        return;
+      }
+      if (typing) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        if (fsOpenNow) setViewerIter(stepNeighbor(-1));
+        else shiftViewer(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        if (fsOpenNow) setViewerIter(stepNeighbor(1));
+        else shiftViewer(1);
+      }
     });
     els.more.addEventListener("click", () => {
-      moreArmed = false;
-      state.shown += PAGE;
+      state.shown += pageStep();
       scheduleRender();
     });
     els.retry.addEventListener("click", () => {
