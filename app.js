@@ -15,12 +15,6 @@
   // Parts 1..EERSTE_1M_VISIBLE are their own tabs. Later parts stay behind "+".
   // Each week, add the new part to eerste_1m.json and raise this number by one.
   const EERSTE_1M_VISIBLE = 5;
-  const STEPS = [
-    { key: "1m", label: "1M" },
-    { key: "2m", label: "2M" },
-    { key: "5m", label: "5M" },
-    { key: "10m", label: "10M" },
-  ];
 
   const els = {
     summary: document.getElementById("summary"),
@@ -83,9 +77,6 @@
     sort: "gas",
     shown: PAGE_SIZE,
     filtered: [],
-    lastFocus: null,
-    detailIndex: -1,
-    detailIter: "10m",
     listings: new Map(),
     selecting: false,
     selected: new Set(),
@@ -312,150 +303,18 @@
     return num ? `Blok ${num}` : "Blok";
   }
 
-  const MAIL_TO = "mark.minimalnl@gmail.com";
-
-  function mailParts(item) {
-    const num = blockNumber(state.blockId);
-    const label = blockLabel(state.blockId);
-    const subject = `Burnt Pix #${item.seed} (Blok ${num})`;
-    let body = `Hi Mark,\n\nI would like to buy Burnt Pix seed ${item.seed} (${label}).\n\n`;
-    if (item.tokenId) {
-      body += `Token ID: ${item.tokenId}\n`;
-      body += `Universal Everything: ${tokenHref(item.tokenId)}\n`;
-    }
-    body += "My offer (LYX): ";
-    const su = encodeURIComponent(subject);
-    const bd = encodeURIComponent(body);
-    return {
-      subject,
-      body,
-      mailto: `mailto:${MAIL_TO}?subject=${su}&body=${bd}`,
-      gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(MAIL_TO)}&su=${su}&body=${bd}`,
-      copyText: `${MAIL_TO}\n\nSubject: ${subject}\n\n${body}`,
-    };
-  }
+  let panel = null;
 
   function closeMailPop() {
-    const pop = document.getElementById("mail-pop");
-    if (pop) pop.remove();
-    document.querySelectorAll(".sale-btn[aria-expanded='true']").forEach((b) => {
-      b.setAttribute("aria-expanded", "false");
-    });
-  }
-
-  function placeMailPop(pop, anchor) {
-    const r = anchor.getBoundingClientRect();
-    const pad = 8;
-    pop.style.position = "fixed";
-    const w = pop.offsetWidth;
-    const h = pop.offsetHeight;
-    let top = r.bottom + pad;
-    let left = r.left;
-    if (top + h > window.innerHeight - pad) top = r.top - pad - h;
-    if (left + w > window.innerWidth - pad) left = Math.max(pad, r.right - w);
-    if (left < pad) left = pad;
-    if (top < pad) top = pad;
-    pop.style.top = `${top}px`;
-    pop.style.left = `${left}px`;
-  }
-
-  function openMailPop(anchor, item, e) {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    const already = anchor.getAttribute("aria-expanded") === "true";
-    closeMailPop();
-    if (already) return;
-    const parts = mailParts(item);
-    const pop = document.createElement("div");
-    pop.id = "mail-pop";
-    pop.className = "mail-pop";
-    pop.setAttribute("role", "menu");
-
-    const gmail = document.createElement("a");
-    gmail.href = parts.gmail;
-    gmail.target = "_blank";
-    gmail.rel = "noopener noreferrer";
-    gmail.textContent = "Gmail ↗";
-    gmail.setAttribute("role", "menuitem");
-    gmail.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      closeMailPop();
-    });
-
-    const app = document.createElement("a");
-    app.href = parts.mailto;
-    app.textContent = "Mail app ↗";
-    app.setAttribute("role", "menuitem");
-    app.addEventListener("click", (ev) => ev.stopPropagation());
-    app.addEventListener("click", () => closeMailPop());
-
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.textContent = "Copy message";
-    copyBtn.setAttribute("role", "menuitem");
-    copyBtn.addEventListener("click", async (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      const ok = await copyText(parts.copyText);
-      if (ok) {
-        copyBtn.textContent = "Copied";
-        copyBtn.classList.add("done");
-        setTimeout(() => closeMailPop(), 1500);
-      }
-    });
-
-    pop.append(gmail, app, copyBtn);
-    document.body.appendChild(pop);
-    anchor.setAttribute("aria-expanded", "true");
-    placeMailPop(pop, anchor);
+    if (panel) panel.closeMail();
   }
 
   function saleButton(item, variant) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = variant === "meta" ? "sale-btn sale-btn-meta" : "badge mark sale-btn";
-    btn.textContent = "For sale by Mark ↗";
-    btn.title = "Email Mark about this pix";
-    btn.setAttribute("aria-haspopup", "menu");
-    btn.setAttribute("aria-expanded", "false");
-    btn.addEventListener("click", (e) => openMailPop(btn, item, e));
-    return btn;
+    return panel.saleButton(item, variant);
   }
 
-  function formatLyx(price, decimals = 18, symbol = "LYX") {
-    let raw;
-    try {
-      raw = BigInt(typeof price === "bigint" ? price : String(price));
-    } catch {
-      return "";
-    }
-    const places = 4;
-    const dec = Number.isFinite(Number(decimals)) && Number(decimals) >= 0 ? Math.floor(Number(decimals)) : 18;
-    const scale = 10n ** BigInt(dec);
-    const neg = raw < 0n;
-    if (neg) raw = -raw;
-    let whole = raw / scale;
-    const frac = raw % scale;
-    let fracStr = "";
-    if (frac !== 0n) {
-      let digits = frac.toString().padStart(dec, "0");
-      if (digits.length > places) {
-        let rounded = BigInt(digits.slice(0, places));
-        if ((digits[places] || "0") >= "5") rounded += 1n;
-        const limit = 10n ** BigInt(places);
-        if (rounded >= limit) {
-          whole += 1n;
-          digits = "";
-        } else {
-          digits = rounded.toString().padStart(places, "0");
-        }
-      }
-      fracStr = digits.replace(/0+$/, "");
-    }
-    const body = fracStr ? `${whole.toString()}.${fracStr}` : whole.toString();
-    return `${neg ? "-" : ""}${body} ${symbol || "LYX"}`;
+  function formatLyx(price, decimals, symbol) {
+    return window.RefinedPixViewer.formatLyx(price, decimals, symbol);
   }
 
   function listingFor(item) {
@@ -472,44 +331,12 @@
     return !!(isMarkWallet() && item && item.status === "mark" && item.tokenId && !listingFor(item));
   }
 
-  function hupListHref(item) {
-    return `https://hup.social/nfts/42/collection/${COLLECTION}/${String(item.tokenId).toLowerCase()}`;
-  }
-
-  function stopCardClick(el) {
-    el.addEventListener("click", (e) => e.stopPropagation());
-    return el;
-  }
-
   function hupBuyLink(listing, variant) {
-    const price = formatLyx(listing.price, listing.decimals, listing.symbol || "LYX");
-    const a = document.createElement("a");
-    a.href = listing.url;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.className = variant === "meta" ? "hup-buy hup-buy-meta" : "hup-buy";
-    a.textContent = variant === "meta" ? "Buy on Hup ↗" : `${price} · Hup ↗`;
-    if (price) a.title = price;
-    return stopCardClick(a);
+    return panel.hupBuyLink(listing, variant);
   }
 
   function hupListLink(item) {
-    const a = document.createElement("a");
-    a.href = hupListHref(item);
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.className = "hup-list";
-    a.textContent = "List on Hup ↗";
-    return stopCardClick(a);
-  }
-
-  function quietMailLink(item) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "hup-mail";
-    btn.textContent = "Email Mark";
-    btn.addEventListener("click", (e) => openMailPop(btn, item, e));
-    return btn;
+    return panel.hupListLink(item);
   }
 
   function refreshMarketView() {
@@ -804,25 +631,6 @@
     }
   }
 
-  function fillImage(node, src, alt) {
-    node.onerror = null;
-    if (src) {
-      node.removeAttribute("hidden");
-      node.alt = alt || "";
-      node.onerror = () => {
-        node.onerror = null;
-        node.removeAttribute("src");
-        node.classList.add("ph");
-      };
-      node.src = src;
-      node.classList.remove("ph");
-    } else {
-      node.removeAttribute("src");
-      node.alt = "";
-      node.classList.add("ph");
-    }
-  }
-
   function cardHtml(item) {
     const src = imgSrc(state.blockId, item, state.iter);
     const article = document.createElement("article");
@@ -1034,7 +842,7 @@
       paintRefinedOnCard(item);
     }
     const open = detailItem();
-    if (open && open.liveIters != null) renderDetailMeta(open);
+    if (open && open.liveIters != null) renderDetail();
   }
 
   async function checkVisibleMinted(slice) {
@@ -1091,216 +899,19 @@
   }
 
   function detailItem() {
-    return state.filtered[state.detailIndex] || null;
-  }
-
-  function isFullscreenOpen() {
-    return !els.fs.hidden;
-  }
-
-  function renderIterSwitch(root, selected) {
-    root.innerHTML = "";
-    for (const step of STEPS) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.dataset.iter = step.key;
-      btn.textContent = step.label;
-      if (step.key === selected) btn.classList.add("on");
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        setDetailIter(step.key);
-      });
-      root.appendChild(btn);
-    }
-  }
-
-  function renderThumbs(item) {
-    els.thumbs.innerHTML = "";
-    for (const step of STEPS) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.dataset.iter = step.key;
-      if (step.key === state.detailIter) btn.classList.add("on");
-      const src = imgSrc(state.blockId, item, step.key);
-      if (src) {
-        const img = document.createElement("img");
-        img.src = src;
-        img.alt = step.label;
-        btn.appendChild(img);
-      } else {
-        const ph = document.createElement("div");
-        ph.className = "ph";
-        btn.appendChild(ph);
-      }
-      const cap = document.createElement("span");
-      cap.textContent = step.label;
-      btn.appendChild(cap);
-      btn.addEventListener("click", () => setDetailIter(step.key));
-      els.thumbs.appendChild(btn);
-    }
-  }
-
-  function updatePreviewImages() {
-    const item = detailItem();
-    if (!item) return;
-    const src = imgSrc(state.blockId, item, state.detailIter);
-    const label = STEPS.find((s) => s.key === state.detailIter)?.label || "";
-    fillImage(els.heroImg, src, src ? `${item.seed} bij ${label}` : "");
-    els.hero.classList.toggle("empty", !src);
-    fillImage(els.fsImg, src, src ? `${item.seed} bij ${label}` : "");
-    setPressed(els.dlgIters, "iter", state.detailIter);
-    setPressed(els.fsIters, "iter", state.detailIter);
-    for (const btn of els.thumbs.querySelectorAll("[data-iter]")) {
-      btn.classList.toggle("on", btn.dataset.iter === state.detailIter);
-    }
-  }
-
-  function setDetailIter(key) {
-    state.detailIter = key;
-    updatePreviewImages();
-  }
-
-  function stepIter(delta) {
-    const i = STEPS.findIndex((s) => s.key === state.detailIter);
-    const next = i + delta;
-    if (next < 0 || next >= STEPS.length) return;
-    setDetailIter(STEPS[next].key);
-  }
-
-  function renderDetailMeta(item) {
-    const detail = window.RefinedPixDetail;
-    const idRow = detail.renderIdentity(item, copyText);
-    const facts = detail.renderFacts(item);
-
-    els.meta.innerHTML = "";
-    els.meta.append(idRow, facts);
-
-    const listing = listingFor(item);
-    if (listing || item.status === "mark" || item.status === "minted") {
-      const saleRow = document.createElement("div");
-      saleRow.className = "meta-sale";
-      if (listing) {
-        const price = document.createElement("span");
-        price.className = "hup-price";
-        price.textContent = formatLyx(listing.price, listing.decimals, listing.symbol || "LYX");
-        saleRow.append(price, hupBuyLink(listing, "meta"));
-      } else if (item.status === "mark") {
-        saleRow.appendChild(saleButton(item, "meta"));
-      } else {
-        const mintedBadge = document.createElement("div");
-        mintedBadge.className = "badge minted";
-        mintedBadge.textContent = "minted";
-        saleRow.appendChild(mintedBadge);
-      }
-      const metaSlot = document.createElement("span");
-      metaSlot.className = "refined-slot";
-      fillRefinedSlot(metaSlot, item.liveIters);
-      saleRow.appendChild(metaSlot);
-      els.meta.insertBefore(saleRow, facts);
-    }
-
-    if (item.status === "mark" || item.status === "minted" || (listing && item.tokenId)) {
-      const links = document.createElement("div");
-      links.className = "links";
-      if (item.tokenId) {
-        const ue = document.createElement("a");
-        ue.href = tokenHref(item.tokenId);
-        ue.target = "_blank";
-        ue.rel = "noopener";
-        ue.textContent = "Universal Everything ↗";
-        links.appendChild(ue);
-      }
-      if (item.status === "mark") {
-        const hup = document.createElement("a");
-        hup.href = HUP_PROFILE;
-        hup.target = "_blank";
-        hup.rel = "noopener";
-        hup.textContent = "Hup ↗";
-        links.appendChild(hup);
-        if (listing) links.appendChild(quietMailLink(item));
-        else if (canQuickList(item)) links.appendChild(hupListLink(item));
-      }
-      if (links.childNodes.length) els.meta.appendChild(links);
-    } else if (item.status === "free") {
-      const links = document.createElement("div");
-      links.className = "links";
-      const copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.className = "copy-seed";
-      copyBtn.innerHTML = '<span class="copy-idle">Copy seed</span><span class="copy-done">Copied</span>';
-      copyBtn.addEventListener("click", async () => {
-        const ok = await copyText(item.seed);
-        if (ok) flashCopied(copyBtn);
-      });
-      links.appendChild(copyBtn);
-      links.appendChild(mintButton(item));
-      els.meta.appendChild(links);
-    }
+    return panel ? panel.item() : null;
   }
 
   function renderDetail() {
-    const item = detailItem();
-    if (!item) return;
-    const total = state.filtered.length;
-    els.pos.textContent = `${formatCount(state.detailIndex + 1)} / ${formatCount(total)}`;
-    els.prev.disabled = state.detailIndex <= 0;
-    els.next.disabled = state.detailIndex >= total - 1;
-    renderIterSwitch(els.dlgIters, state.detailIter);
-    renderIterSwitch(els.fsIters, state.detailIter);
-    renderThumbs(item);
-    renderDetailMeta(item);
-    updatePreviewImages();
-  }
-
-  function preferredDetailIter(item) {
-    const pick = window.RefinedPixBulk && window.RefinedPixBulk.bestPreviewKey;
-    const key = pick ? pick(item && item.images) : "";
-    return key || "10m";
+    if (panel) panel.render();
   }
 
   function openDetail(item) {
-    const idx = state.filtered.findIndex((i) => i.seed === item.seed);
-    state.detailIndex = idx >= 0 ? idx : 0;
-    state.detailIter = preferredDetailIter(item);
-    state.lastFocus = document.activeElement;
-    renderDetail();
-    els.overlay.hidden = false;
-    document.body.style.overflow = "hidden";
-    els.close.focus();
-  }
-
-  function shiftDetail(delta) {
-    const next = state.detailIndex + delta;
-    if (next < 0 || next >= state.filtered.length) return;
-    state.detailIndex = next;
-    state.detailIter = preferredDetailIter(state.filtered[next]);
-    renderDetail();
-  }
-
-  function openFullscreen() {
-    const item = detailItem();
-    if (!item) return;
-    renderIterSwitch(els.fsIters, state.detailIter);
-    updatePreviewImages();
-    els.fs.hidden = false;
-    els.fsClose.focus();
-  }
-
-  function closeFullscreen() {
-    if (els.fs.hidden) return;
-    els.fs.hidden = true;
+    if (panel) panel.open(item);
   }
 
   function closeDetail() {
-    closeMailPop();
-    closeFullscreen();
-    if (els.overlay.hidden) return;
-    els.overlay.hidden = true;
-    document.body.style.overflow = "";
-    state.detailIndex = -1;
-    if (state.lastFocus && typeof state.lastFocus.focus === "function") {
-      state.lastFocus.focus();
-    }
+    if (panel) panel.close();
   }
 
   function pageLocked() {
@@ -2148,30 +1759,21 @@
     renderGrid();
   });
 
-  els.close.addEventListener("click", closeDetail);
-  els.overlay.addEventListener("click", (e) => {
-    if (e.target === els.overlay) closeDetail();
+  panel = window.RefinedPixViewer.mount({
+    list: () => state.filtered,
+    key: (item) => String(item && item.seed),
+    follow: "index",
+    image: (item, step) => imgSrc(state.blockId, item, step),
+    listing: listingFor,
+    status: (item) => item && item.status,
+    isMark: isMarkWallet,
+    canList: canQuickList,
+    copy: copyText,
+    mintButton,
+    mailBlock: () => state.blockId,
   });
-  els.hero.addEventListener("click", openFullscreen);
-  els.fsOpen.addEventListener("click", openFullscreen);
-  els.prev.addEventListener("click", () => shiftDetail(-1));
-  els.next.addEventListener("click", () => shiftDetail(1));
-  els.fsClose.addEventListener("click", (e) => {
-    e.stopPropagation();
-    closeFullscreen();
-  });
-  els.fs.addEventListener("click", (e) => {
-    if (e.target === els.fs) closeFullscreen();
-  });
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest("#mail-pop") && !e.target.closest(".sale-btn")) closeMailPop();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeMailPop();
-  });
-  window.addEventListener("scroll", closeMailPop, { passive: true });
+
   window.addEventListener("resize", () => {
-    closeMailPop();
     if (document.body.classList.contains("has-bulk")) syncBulkLayout();
   });
 
@@ -2212,32 +1814,6 @@
       renderBulk();
     });
   }
-
-  document.addEventListener("keydown", (e) => {
-    if (els.overlay.hidden) return;
-    const fsOpen = isFullscreenOpen();
-    if (e.key === "Escape") {
-      if (fsOpen) closeFullscreen();
-      else closeDetail();
-      return;
-    }
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      if (fsOpen) stepIter(-1);
-      else shiftDetail(-1);
-      return;
-    }
-    if (e.key === "ArrowRight") {
-      e.preventDefault();
-      if (fsOpen) stepIter(1);
-      else shiftDetail(1);
-      return;
-    }
-    if (fsOpen && ["1", "2", "3", "4"].includes(e.key)) {
-      e.preventDefault();
-      setDetailIter(STEPS[Number(e.key) - 1].key);
-    }
-  });
 
   let archiveBoot = null;
 
