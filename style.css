@@ -68,6 +68,39 @@
   --ref-10m-bg: rgba(228, 201, 138, 0.16);
   color-scheme: dark;
 }
+[data-theme="square"] {
+  --bg: var(--sq-bg);
+  --card: var(--sq-surface);
+  --sand: var(--sq-border);
+  --sand-2: var(--sq-border);
+  --line: var(--sq-border);
+  --ink: var(--sq-text);
+  --muted: var(--sq-muted);
+  --desc: var(--sq-muted);
+  --hint: var(--sq-muted);
+  --gg-sub: var(--sq-muted);
+  --sage: var(--sq-accent);
+  --sage-d: var(--sq-accent);
+  --gold: var(--sq-highlight);
+  --btn-text: var(--sq-on-accent);
+  --btn-text-hover: var(--sq-on-accent);
+  --gg-new-bg: var(--sq-surface);
+  --ref-sub: var(--sq-muted);
+  --ref-sub-bg: transparent;
+  --ref-1m: var(--sq-accent);
+  --ref-1m-bg: color-mix(in srgb, var(--sq-accent) 16%, transparent);
+  --ref-2m: var(--sq-badge);
+  --ref-2m-bg: color-mix(in srgb, var(--sq-badge) 16%, transparent);
+  --ref-3m: var(--sq-highlight);
+  --ref-3m-bg: color-mix(in srgb, var(--sq-highlight) 16%, transparent);
+  --ref-4m: var(--sq-accent);
+  --ref-4m-bg: color-mix(in srgb, var(--sq-accent) 22%, transparent);
+  --ref-7m: var(--sq-badge);
+  --ref-7m-bg: color-mix(in srgb, var(--sq-badge) 22%, transparent);
+  --ref-10m: var(--sq-highlight);
+  --ref-10m-bg: color-mix(in srgb, var(--sq-highlight) 24%, transparent);
+  color-scheme: light;
+}
 [data-theme="wit"] {
   --bg: #ffffff;
   --card: #ffffff;
@@ -1346,11 +1379,14 @@ button.sale-btn {
 .theme-toggle{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--card);box-shadow:0 2px 12px rgba(0,0,0,.08);cursor:pointer;display:grid;place-items:center}
 .theme-toggle:hover,.theme-toggle:focus-visible{border-color:var(--sage)}
 .theme-swatch{width:16px;height:16px;background:var(--sage);border-radius:2px;display:block}
-.theme-menu{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.theme-menu{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,.08);max-height:min(70vh,440px);overflow:auto}
 .theme-menu[hidden]{display:none}
 .theme-menu button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:8px 14px;border-radius:6px;cursor:pointer;text-align:right;min-height:44px}
 .theme-menu button:hover{color:var(--ink);background:var(--sand)}
 .theme-menu button.active{background:var(--sage);color:var(--btn-text)}
+.theme-menu button.theme-square{display:flex;align-items:center;justify-content:flex-end;gap:8px;border-radius:0}
+.theme-square-swatch{width:14px;height:14px;border-radius:0;border:1px solid var(--line);display:grid;place-items:center;flex:0 0 auto}
+.theme-square-swatch span{width:6px;height:6px;border-radius:0;display:block}
 @media (max-width:560px){
   .theme-switch{bottom:16px;right:16px}
 }
