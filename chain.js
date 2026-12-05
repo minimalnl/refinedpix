@@ -32,7 +32,15 @@
     // iterations() on the fractal contract (tokenId last 20 bytes).
     // Verified via stille-feed and live eth_call on LUKSO mainnet.
     iterations: "0x4358d2be",
+    // seeds(address) -> uint32 on the registry. Verified against a Blok seed.
+    seeds: "0x48d0528a",
+    // refine(bytes32,uint256) on the registry. Read-only via eth_estimateGas.
+    refine: "0xea255583",
+    // Multicall3.aggregate((address,bytes)[])
+    aggregate: "0x252dba42",
   };
+  const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
+  const OFF_KEY = "rp_disconnected";
   const ERR = { "0x52df9fe5": "sold out", "0x6871963e": "price changed" };
   const MINTED_TOPIC = "0x5a3358a3d27a5373c0df2604662088d37894d56b7cfd27f315770440f4e0d919";
   const MAX_QTY = 5;
@@ -232,8 +240,123 @@
   }
 
   const itersCache = new Map();
+  const seedCache = new Map();
 
-  async function checkIterations(tokenIds) {
+  function word(value) {
+    return BigInt(value).toString(16).padStart(64, "0");
+  }
+
+  function encodeAggregate(calls) {
+    const heads = [];
+    const tails = [];
+    let offset = 32 * calls.length;
+    for (const call of calls) {
+      heads.push(word(offset));
+      const addr = String(call.to).slice(2).toLowerCase().padStart(64, "0");
+      const raw = String(call.data || "").replace(/^0x/i, "");
+      const blen = raw.length / 2;
+      const padded = raw + "0".repeat((64 - (raw.length % 64)) % 64);
+      const tail = addr + word(64) + word(blen) + padded;
+      tails.push(tail);
+      offset += tail.length / 2;
+    }
+    const body = word(calls.length) + heads.join("") + tails.join("");
+    return SEL.aggregate + word(32) + body;
+  }
+
+  function decodeAggregate(hex) {
+    const h = String(hex || "").replace(/^0x/i, "");
+    if (h.length < 128) return null;
+    const at = (byte) => {
+      const slice = h.slice(byte * 2, byte * 2 + 64);
+      if (slice.length !== 64) return null;
+      return BigInt("0x" + slice);
+    };
+    const arrayAt = at(32);
+    if (arrayAt == null) return null;
+    const base = Number(arrayAt);
+    const lenWord = at(base);
+    if (lenWord == null) return null;
+    const len = Number(lenWord);
+    if (!Number.isFinite(len) || len < 0 || len > 500) return null;
+    // Offsets are relative to the head, the first byte after the length word.
+    const head = base + 32;
+    const out = [];
+    for (let i = 0; i < len; i++) {
+      const relWord = at(head + i * 32);
+      if (relWord == null) return null;
+      const start = head + Number(relWord);
+      const blenWord = at(start);
+      if (blenWord == null) return null;
+      const blen = Number(blenWord);
+      if (!Number.isFinite(blen) || blen < 0 || blen > 4096) return null;
+      out.push("0x" + h.slice((start + 32) * 2, (start + 32) * 2 + blen * 2));
+    }
+    return out;
+  }
+
+  function countFromWord(raw) {
+    if (!raw || raw === "0x") return null;
+    try {
+      const n = Number(BigInt(raw));
+      if (!Number.isFinite(n) || n < 0) return null;
+      return n;
+    } catch {
+      return null;
+    }
+  }
+
+  async function ethCalls(calls) {
+    try {
+      const rows = await rpcBatchTry(calls.map((call) => ["eth_call", [{ to: call.to, data: call.data }, "latest"]]));
+      return rows.map((row) => (row && row.ok ? row.result : null));
+    } catch {
+      return calls.map(() => null);
+    }
+  }
+
+  async function aggregateCalls(calls) {
+    if (!calls.length) return [];
+    try {
+      const raw = await callAt(MULTICALL3, encodeAggregate(calls));
+      const decoded = decodeAggregate(raw);
+      if (decoded && decoded.length === calls.length) return decoded;
+    } catch {
+      // Multicall3 missed this batch. Fall through to plain eth_call.
+    }
+    return ethCalls(calls);
+  }
+
+  async function mapCalls(calls, opts) {
+    const size = 100;
+    const concurrency = 3;
+    const out = new Array(calls.length).fill(null);
+    const starts = [];
+    for (let i = 0; i < calls.length; i += size) starts.push(i);
+    let cursor = 0;
+    let done = 0;
+    async function worker() {
+      while (cursor < starts.length) {
+        const index = starts[cursor++];
+        const slice = calls.slice(index, index + size);
+        const results = await aggregateCalls(slice);
+        results.forEach((value, i) => { out[index + i] = value; });
+        done += slice.length;
+        if (opts && opts.onBatch) {
+          try { opts.onBatch(index, results); } catch {}
+        }
+        if (opts && opts.onProgress) {
+          try { opts.onProgress(Math.min(done, calls.length), calls.length); } catch {}
+        }
+      }
+    }
+    const n = Math.max(1, Math.min(concurrency, starts.length || 1));
+    if (starts.length) await Promise.all(Array.from({ length: n }, () => worker()));
+    return out;
+  }
+
+  async function readIterations(tokenIds, opts) {
+    const fresh = !!(opts && opts.fresh);
     const out = new Map();
     const needed = [];
     const seen = new Set();
@@ -241,42 +364,105 @@
       const addr = fractalAddress(id);
       if (!addr || seen.has(addr)) continue;
       seen.add(addr);
-      if (itersCache.has(addr)) out.set(addr, itersCache.get(addr));
+      if (!fresh && itersCache.has(addr)) out.set(addr, itersCache.get(addr));
       else needed.push(addr);
     }
     if (!needed.length) return out;
-    const size = 100;
-    for (let offset = 0; offset < needed.length; offset += size) {
-      const slice = needed.slice(offset, offset + size);
-      try {
-        const res = await fetch(LUKSO.rpc, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(slice.map((to, id) => ({
-            jsonrpc: "2.0",
-            id,
-            method: "eth_call",
-            params: [{ to, data: SEL.iterations }, "latest"],
-          }))),
+    const calls = needed.map((addr) => ({ to: addr, data: SEL.iterations }));
+    await mapCalls(calls, {
+      onProgress: opts && opts.onProgress,
+      onBatch: (index, results) => {
+        const pairs = [];
+        results.forEach((raw, i) => {
+          const addr = needed[index + i];
+          const n = countFromWord(raw);
+          if (n == null) {
+            pairs.push([addr, null]);
+            return;
+          }
+          itersCache.set(addr, n);
+          out.set(addr, n);
+          pairs.push([addr, n]);
         });
-        if (!res.ok) continue;
-        const json = await res.json();
-        const byId = new Map((Array.isArray(json) ? json : [json]).map((x) => [x.id, x]));
-        slice.forEach((addr, id) => {
-          const x = byId.get(id);
-          if (!x || x.error || !x.result || x.result === "0x") return;
-          try {
-            const n = Number(BigInt(x.result));
-            if (!Number.isFinite(n) || n < 0) return;
-            itersCache.set(addr, n);
-            out.set(addr, n);
-          } catch {}
-        });
-      } catch {
-        // Stay quiet if one batch fails; do not cache the miss.
-      }
-    }
+        if (opts && opts.onBatch) opts.onBatch(pairs);
+      },
+    });
     return out;
+  }
+
+  async function checkIterations(tokenIds) {
+    return readIterations(tokenIds);
+  }
+
+  async function readSeeds(addresses, opts) {
+    const fresh = !!(opts && opts.fresh);
+    const out = new Map();
+    const needed = [];
+    const seen = new Set();
+    for (const value of addresses || []) {
+      const addr = fractalAddress(value) || (isAddr(value) ? value.toLowerCase() : null);
+      if (!addr || seen.has(addr)) continue;
+      seen.add(addr);
+      if (!fresh && seedCache.has(addr)) out.set(addr, seedCache.get(addr));
+      else needed.push(addr);
+    }
+    if (!needed.length) return out;
+    const calls = needed.map((addr) => ({
+      to: BURNT_PIX,
+      data: SEL.seeds + addr.slice(2).padStart(64, "0"),
+    }));
+    await mapCalls(calls, {
+      onProgress: opts && opts.onProgress,
+      onBatch: (index, results) => {
+        const pairs = [];
+        results.forEach((raw, i) => {
+          const addr = needed[index + i];
+          const n = countFromWord(raw);
+          if (n == null) {
+            pairs.push([addr, null]);
+            return;
+          }
+          const seed = String(n);
+          seedCache.set(addr, seed);
+          out.set(addr, seed);
+          pairs.push([addr, seed]);
+        });
+        if (opts && opts.onBatch) opts.onBatch(pairs);
+      },
+    });
+    return out;
+  }
+
+  async function estimateGasPerIter(tokenId, from) {
+    const addr = fractalAddress(tokenId);
+    if (!addr) return null;
+    const sender = isAddr(from) ? from : "0x0000000000000000000000000000000000000001";
+    const id = addr.slice(2).padStart(64, "0");
+    const est = async (n) => {
+      const data = SEL.refine + id + word(n);
+      const raw = await rpc("eth_estimateGas", [{ from: sender, to: BURNT_PIX, data }, "latest"]);
+      return BigInt(raw);
+    };
+    try {
+      const [hi, lo] = await Promise.all([est(1000), est(1)]);
+      const api = window.RefinedPixBulk;
+      if (api && typeof api.gasPerIterFromEstimates === "function") {
+        return api.gasPerIterFromEstimates(hi, lo, 1000);
+      }
+      if (hi <= lo) return null;
+      const per = Number((hi - lo) / 999n);
+      return Number.isFinite(per) && per > 0 ? per : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function optedOut() {
+    try { return localStorage.getItem(OFF_KEY) === "1"; } catch { return false; }
+  }
+
+  function clearOptOut() {
+    try { localStorage.removeItem(OFF_KEY); } catch {}
   }
 
   async function isPaused() {
@@ -327,6 +513,13 @@
     bound.add(w.provider);
     w.provider.on?.("accountsChanged", async (a) => {
       if (st.provider !== w.provider) return;
+      if (optedOut()) {
+        st.account = null;
+        st.gsBalance = null;
+        st.chainOk = false;
+        emit();
+        return;
+      }
       st.account = (a && a[0]) || null;
       st.gsBalance = null;
       if (st.account) {
@@ -422,6 +615,7 @@
       showPicker();
       return null;
     }
+    clearOptOut();
     const pv = st.provider;
     if (!pv) {
       gg.msg = "No wallet found. Install the Universal Profile extension, Rabby, or MetaMask.";
@@ -452,11 +646,17 @@
   }
 
   function disconnect() {
+    const pv = st.provider;
     st.account = null;
     st.gsBalance = null;
     st.chainOk = false;
+    try { localStorage.setItem(OFF_KEY, "1"); } catch {}
+    try { localStorage.removeItem(WKEY); } catch {}
     hideMenu();
     emit();
+    if (pv && pv.request) {
+      pv.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(() => {});
+    }
   }
 
   async function initProvider() {
@@ -467,13 +667,15 @@
       const w = preferred();
       if (!w) { emit(); return; }
       useWallet(w);
-      let saved = null;
-      try { saved = localStorage.getItem(WKEY); } catch {}
-      if (st.wallets.length === 1 || saved === w.info.name) {
-        const allowed = await readAllowed(w.provider);
-        st.account = firstAccount(allowed);
-        if (st.account) {
-          await Promise.all([checkChain(), refreshSquareBalance()]).catch(() => {});
+      if (!optedOut()) {
+        let saved = null;
+        try { saved = localStorage.getItem(WKEY); } catch {}
+        if (st.wallets.length === 1 || saved === w.info.name) {
+          const allowed = await readAllowed(w.provider);
+          st.account = firstAccount(allowed);
+          if (st.account) {
+            await Promise.all([checkChain(), refreshSquareBalance()]).catch(() => {});
+          }
         }
       }
     } catch (e) {
@@ -1379,7 +1581,7 @@
     getSnapshot, onChange,
     connect, disconnect, ensureChain,
     refreshSquareBalance, mintedAddress, checkMinted, rememberMinted, tokenIdFromFractal,
-    fractalAddress, checkIterations,
+    fractalAddress, checkIterations, readIterations, readSeeds, estimateGasPerIter,
     mintBurntPix, openGg, closeGg,
     readTokenOwners, readOperators, noteOwners, supportsExecuteBatch,
     tokenIdsOf, readImages, readHupListings,

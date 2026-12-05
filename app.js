@@ -133,14 +133,18 @@
     if (typeof shared === "function") return shared(n);
     const v = Number(n);
     if (!Number.isFinite(v)) return null;
+    if (v >= 10_000_000) return "10M";
     if (v >= 7_000_000) return "7M";
     if (v >= 4_000_000) return "4M";
+    if (v >= 3_000_000) return "3M";
     if (v >= 2_000_000) return "2M";
     if (v >= 1_000_000) return "1M";
     return null;
   }
 
   function refinedBadge(iters) {
+    const shared = window.RefinedPixBulk && window.RefinedPixBulk.refinedBadge;
+    if (typeof shared === "function") return shared(iters);
     const tier = refinedTier(iters);
     if (!tier) return null;
     const el = document.createElement("span");

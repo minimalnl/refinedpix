@@ -155,9 +155,15 @@
     }
   }
 
+  function sharedBulk() {
+    return globalThis.RefinedPixBulk || null;
+  }
+
   function labelFor(item) {
+    const api = sharedBulk();
+    if (api && typeof api.pixCaption === "function") return api.pixCaption(item).text;
     if (!item) return "";
-    if (item.seed != null && String(item.seed) !== "") return String(item.seed);
+    if (item.seed != null && String(item.seed) !== "") return `#${item.seed}`;
     const hex = item.fractal || item.tokenId || "";
     if (hex.length < 10) return hex;
     return `${hex.slice(0, 6)}…${hex.slice(-4)}`;
@@ -340,17 +346,19 @@
   }
 
   function badge(iters) {
-    if (!bulk || iters == null) return null;
-    const tier = bulk.refinedTier(iters);
-    if (!tier) return null;
-    const el = document.createElement("span");
-    el.className = `refined refined-${tier.toLowerCase()}`;
-    el.title = `${en.format(iters)} iterations on-chain`;
-    const swatch = document.createElement("i");
-    swatch.className = "refined-swatch";
-    swatch.setAttribute("aria-hidden", "true");
-    el.append(swatch, document.createTextNode(tier));
-    return el;
+    if (!bulk || typeof bulk.refinedBadge !== "function") return null;
+    return bulk.refinedBadge(iters);
+  }
+
+  function paintIdentity(el, item) {
+    const cap = bulk && bulk.pixCaption
+      ? bulk.pixCaption(item)
+      : { text: api.labelFor(item), copy: "", title: (item && (item.fractal || item.tokenId)) || "" };
+    if (el.classList.contains("is-copied")) return;
+    el.textContent = cap.text;
+    el.dataset.copy = cap.copy || "";
+    el.dataset.label = cap.text;
+    el.title = cap.title || "";
   }
 
   function chainImageUrl(text) {
@@ -414,10 +422,7 @@
     }
     const id = card.querySelector(".listed-id");
     const label = api.labelFor(item);
-    if (id) {
-      id.textContent = label;
-      id.title = item.seed ? String(item.seed) : (item.fractal || item.tokenId);
-    }
+    if (id) paintIdentity(id, item);
     const price = api.priceLabel(item);
     card.setAttribute("aria-label", price ? `Burnt Pix ${label}, ${price}` : `Burnt Pix ${label}`);
     const slot = card.querySelector(".refined-slot");
@@ -462,10 +467,10 @@
     top.append(priceEl, slot);
     cap.append(top);
 
-    const id = document.createElement("div");
+    const id = document.createElement("button");
+    id.type = "button";
     id.className = "listed-id";
-    id.textContent = label;
-    id.title = item.fractal || item.tokenId;
+    paintIdentity(id, item);
     cap.append(id);
 
     const buy = document.createElement("a");
@@ -754,6 +759,30 @@
       return;
     }
     syncAccount();
+    els.grid.addEventListener("click", async (event) => {
+      const button = event.target.closest(".listed-id");
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const value = button.dataset.copy || "";
+      if (!value) return;
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(value);
+          ok = true;
+        }
+      } catch {}
+      if (!ok) return;
+      button.textContent = "Copied";
+      button.classList.add("is-copied");
+      clearTimeout(button._copyTimer);
+      button._copyTimer = setTimeout(() => {
+        if (!button.isConnected) return;
+        button.textContent = button.dataset.label || value;
+        button.classList.remove("is-copied");
+      }, 900);
+    });
     if (els.filters) {
       els.filters.addEventListener("click", (event) => {
         const button = event.target.closest("[data-filter]");

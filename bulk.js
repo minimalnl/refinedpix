@@ -456,24 +456,26 @@
     return { count, invalid, updates, referrals, lists, cancels, text };
   }
 
+  const REFINED_LEVELS = ["1M", "2M", "3M", "4M", "7M", "10M"];
+  const TIER_RANK = { "1M": 1, "2M": 2, "3M": 3, "4M": 4, "7M": 5, "10M": 6 };
+
   function tierRank(n) {
+    if (n == null) return -1;
     const tier = refinedTier(n);
-    if (tier === "7M") return 4;
-    if (tier === "4M") return 3;
-    if (tier === "2M") return 2;
-    if (tier === "1M") return 1;
-    return 0;
+    if (tier && TIER_RANK[tier]) return TIER_RANK[tier];
+    const v = Number(n);
+    if (Number.isFinite(v) && v > 0) return 0;
+    return -1;
   }
 
   function tokenTie(a, b) {
     return tokenKey(a && a.tokenId).localeCompare(tokenKey(b && b.tokenId));
   }
 
-  // liveIters wins. A hunt-index currentIterations still sorts and filters
-  // until that card's iterations() call returns.
-  function knownIters(item) {
-    const info = refinementOf(item);
-    return info.kind === "unknown" ? null : info.iterations;
+  // View membership uses the chain read only. An index hint is not a count.
+  function liveCount(item) {
+    if (!item || item.liveIters == null || item.liveIters === "") return null;
+    return readCount(item.liveIters);
   }
 
   function pixNumber(item) {
@@ -482,52 +484,32 @@
     try { return BigInt(seed); } catch { return null; }
   }
 
-  function asBound(value) {
-    if (value == null || value === "") return null;
-    if (typeof value === "bigint") return value < 0n ? null : value;
-    const text = String(value).trim();
-    if (!/^\d+$/.test(text)) return null;
-    try { return BigInt(text); } catch { return null; }
-  }
-
-  function numberInRange(item, min, max) {
-    const lo = asBound(min);
-    const hi = asBound(max);
-    if (lo == null && hi == null) return true;
-    const n = pixNumber(item);
-    if (n == null) return false;
-    if (lo != null && n < lo) return false;
-    if (hi != null && n > hi) return false;
-    return true;
-  }
-
-  function fullAtRank(s) {
-    if (!s) return 80;
-    if (String(s).toLowerCase().includes("niet")) return 90;
-    const match = String(s).match(/([\d.]+)\s*M/i);
-    return match ? parseFloat(match[1]) : 80;
-  }
-
-  function huntTierRank(item) {
-    const tier = item && item.tier != null ? String(item.tier).trim() : "";
-    if (!tier) return -1;
-    const key = tier.toLowerCase();
-    if (key === "legendary") return 3;
-    if (key === "exotic") return 2;
-    if (key === "epic") return 1;
-    return 0;
-  }
-
   function formatHuntLine(item) {
     const gas = readCount(item && item.gasPerIter);
-    const coverage = readCount(item && item.coverage);
-    const tier = item && item.tier != null ? String(item.tier).trim() : "";
-    if (gas == null && coverage == null && !tier) return "—";
-    const parts = [];
-    if (gas != null) parts.push(`${new Intl.NumberFormat("en-US").format(gas)} gas/iter`);
-    if (coverage != null) parts.push(`${coverage}%`);
-    if (tier) parts.push(tier);
-    return parts.join(" · ");
+    if (gas == null) return "—";
+    return `${new Intl.NumberFormat("en-US").format(Math.round(gas))} gas/iter`;
+  }
+
+  function gasPerIterFromEstimates(high, low, steps) {
+    try {
+      const hi = BigInt(high);
+      const lo = BigInt(low);
+      const n = BigInt(steps == null ? 1000 : steps);
+      if (n <= 1n || hi <= lo) return null;
+      const per = (hi - lo) / (n - 1n);
+      if (per <= 0n || per > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+      return Number(per);
+    } catch {
+      return null;
+    }
+  }
+
+  function pixCaption(item) {
+    const n = pixNumber(item);
+    const addr = String((item && (item.fractal || item.tokenId)) || "");
+    if (n != null) return { text: `#${n.toString()}`, copy: n.toString(), title: addr };
+    if (item && item.seedPending) return { text: "…", copy: "", title: addr };
+    return { text: shortAddress(addr), copy: addr, title: addr };
   }
 
   function sortWalletPix(items, mode) {
@@ -557,52 +539,37 @@
       });
       return copy;
     }
-    if (mode === "coverage") {
-      copy.sort((a, b) => {
-        const x = readCount(a && a.coverage);
-        const y = readCount(b && b.coverage);
-        if (x == null && y == null) return tokenTie(a, b);
-        if (x == null) return 1;
-        if (y == null) return -1;
-        if (x !== y) return x < y ? 1 : -1;
-        const full = fullAtRank(a && a.fullAt) - fullAtRank(b && b.fullAt);
-        if (full) return full;
-        const gx = readCount(a && a.gasPerIter);
-        const gy = readCount(b && b.gasPerIter);
-        if (gx != null && gy != null && gx !== gy) return gx < gy ? -1 : 1;
-        return tokenTie(a, b);
-      });
-      return copy;
-    }
-    if (mode === "tier") {
-      copy.sort((a, b) => {
-        const rank = huntTierRank(b) - huntTierRank(a);
-        if (rank) return rank;
-        const gx = readCount(a && a.gasPerIter);
-        const gy = readCount(b && b.gasPerIter);
-        if (gx == null && gy != null) return 1;
-        if (gy == null && gx != null) return -1;
-        if (gx != null && gy != null && gx !== gy) return gx < gy ? -1 : 1;
-        return tokenTie(a, b);
-      });
-      return copy;
-    }
     copy.sort((a, b) => {
-      const ib = knownIters(b);
-      const ia = knownIters(a);
+      const ia = liveCount(a);
+      const ib = liveCount(b);
+      if (ia == null && ib == null) return tokenTie(a, b);
+      if (ia == null) return 1;
+      if (ib == null) return -1;
       const rank = tierRank(ib) - tierRank(ia);
       if (rank) return rank;
-      const iters = (Number(ib) || 0) - (Number(ia) || 0);
-      if (iters) return iters;
+      if (ib !== ia) return ib > ia ? 1 : -1;
       return tokenTie(a, b);
     });
     return copy;
   }
 
+  function passesRefinedLevel(item, enabled) {
+    const n = liveCount(item);
+    if (n == null || n <= 0) return false;
+    const tier = refinedTier(n);
+    if (!tier) return true;
+    if (!enabled) return true;
+    if (typeof enabled.has === "function") return enabled.has(tier);
+    return !!enabled[tier];
+  }
+
   function filterWalletPix(items, mode) {
     const list = items || [];
-    if (mode === "refined") return list.filter((item) => refinementOf(item).kind === "refined");
-    if (mode === "untouched") return list.filter((item) => refinementOf(item).kind === "unrefined");
+    if (mode === "refined") return list.filter((item) => {
+      const n = liveCount(item);
+      return n != null && n > 0;
+    });
+    if (mode === "untouched") return list.filter((item) => liveCount(item) === 0);
     if (mode === "listed") return list.filter((item) => !!(item && item.listing));
     if (mode === "unlisted") return list.filter((item) => !(item && item.listing));
     return list.slice();
@@ -705,16 +672,42 @@
     return !!(item && item.tokenId && item.status !== "free");
   }
 
-  // Same tiers as the on-chain refined badge in app.js.
-  // A badge appears only once iterations() reaches 1M, 2M, 4M, or 7M.
+  // Highest threshold reached. Below 1M is not a tier; refinedMark labels it.
   function refinedTier(n) {
     const v = Number(n);
     if (!Number.isFinite(v)) return null;
+    if (v >= 10_000_000) return "10M";
     if (v >= 7_000_000) return "7M";
     if (v >= 4_000_000) return "4M";
+    if (v >= 3_000_000) return "3M";
     if (v >= 2_000_000) return "2M";
     if (v >= 1_000_000) return "1M";
     return null;
+  }
+
+  function refinedMark(n) {
+    const v = readCount(n);
+    if (v == null || v <= 0) return null;
+    const tier = refinedTier(v);
+    if (tier) return { label: tier, rank: tier.toLowerCase(), quiet: false };
+    let tenths = Math.round(v / 100_000);
+    if (tenths >= 10) tenths = 9;
+    if (tenths >= 1) return { label: `${(tenths / 10).toFixed(1)}M`, rank: "sub", quiet: true };
+    return { label: "<1M", rank: "sub", quiet: true };
+  }
+
+  function refinedBadge(iters) {
+    const mark = refinedMark(iters);
+    if (!mark || typeof document === "undefined" || !document.createElement) return null;
+    const el = document.createElement("span");
+    el.className = `refined refined-${mark.rank}${mark.quiet ? " is-quiet" : ""}`;
+    const count = readCount(iters);
+    el.title = `${new Intl.NumberFormat("en-US").format(count == null ? 0 : count)} iterations`;
+    const swatch = document.createElement("i");
+    swatch.className = "refined-swatch";
+    swatch.setAttribute("aria-hidden", "true");
+    el.append(swatch, document.createTextNode(mark.label));
+    return el;
   }
 
   function readCount(value) {
@@ -739,8 +732,10 @@
     const key = String(label || "").trim().toLowerCase();
     if (key === "1m") return 1_000_000;
     if (key === "2m") return 2_000_000;
+    if (key === "3m") return 3_000_000;
     if (key === "4m") return 4_000_000;
     if (key === "7m") return 7_000_000;
+    if (key === "10m") return 10_000_000;
     return null;
   }
 
@@ -1155,11 +1150,15 @@
     parseLyxInput,
     draftChange,
     describePending,
+    REFINED_LEVELS,
     sortWalletPix,
     filterWalletPix,
+    passesRefinedLevel,
     pixNumber,
-    numberInRange,
+    pixCaption,
+    liveCount,
     formatHuntLine,
+    gasPerIterFromEstimates,
     previewKeysFor,
     isEmptyCode,
     eip1167Implementation,
@@ -1178,6 +1177,8 @@
     tokenKey,
     isMintedItem,
     refinedTier,
+    refinedMark,
+    refinedBadge,
     refinementOf,
     pickUnrefined,
     decodeRevert,
