@@ -1,6 +1,6 @@
-// Shared pieces of the refinement viewer: the number and the short token id
-// on one line, then gas, tier, and on-chain iterations. Schatkamer adds the
-// sale button and links around this. My Pix uses the same block.
+// Shared pieces of the refinement viewer: the number, then gas, tier, and
+// on-chain iterations. Schatkamer adds the sale button and links around this.
+// My Pix and Listed use the same block. Gas is the archive row's gasPerIter.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -35,6 +35,16 @@
     }, 1500);
   }
 
+  function caption(item) {
+    try {
+      const api = globalThis.RefinedPixBulk;
+      if (api && typeof api.pixCaption === "function") return api.pixCaption(item);
+    } catch {}
+    const seed = item && item.seed != null && /^\d+$/.test(String(item.seed).trim()) ? String(item.seed).trim() : "";
+    if (seed) return { text: seed, copy: seed };
+    return { text: "—", copy: "" };
+  }
+
   function renderIdentity(item, copy) {
     const row = document.createElement("div");
     row.className = "detail-id";
@@ -42,29 +52,15 @@
     seedBtn.type = "button";
     seedBtn.className = "seed";
     seedBtn.id = "dlg-seed";
-    const seed = item && item.seed != null && item.seed !== "" ? String(item.seed) : "";
-    seedBtn.textContent = seed || "—";
-    if (seed) {
+    const cap = caption(item);
+    seedBtn.textContent = cap.text || "—";
+    seedBtn.setAttribute("aria-label", cap.copy && cap.text !== "…" ? "Copy number" : "Number");
+    if (cap.copy) {
       seedBtn.addEventListener("click", async () => {
-        if (await copy(seed)) flash(seedBtn, "Copied", seed, false);
+        if (await copy(cap.copy)) flash(seedBtn, "Copied", cap.text, false);
       });
     }
     row.append(seedBtn);
-
-    const tokenId = String(item && item.tokenId || "");
-    const fractal = fractalOf(item);
-    const shown = shortFractal(fractal);
-    if (tokenId && shown) {
-      const tokenBtn = document.createElement("button");
-      tokenBtn.type = "button";
-      tokenBtn.className = "token-id";
-      tokenBtn.textContent = shown;
-      tokenBtn.setAttribute("aria-label", "Copy token id");
-      tokenBtn.addEventListener("click", async () => {
-        if (await copy(tokenId)) flash(tokenBtn, "Copied", shown, true);
-      });
-      row.append(tokenBtn);
-    }
     return row;
   }
 

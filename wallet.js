@@ -92,8 +92,7 @@
   let imagePump = false;
   const imageQueue = [];
   const blobs = [];
-  let archiveBySeed = new Map();
-  let archiveByToken = new Map();
+  let archive = { byToken: new Map(), bySeed: new Map() };
   let viewerId = "";
   let viewerIter = "1m";
   let viewerIterChosen = false;
@@ -901,44 +900,23 @@
     return path;
   }
 
-  function safeBlockId(value) {
-    const id = String(value || "");
-    if (!id || !/^[\w.-]+$/.test(id)) return "";
-    return id;
-  }
-
-  function applyStat(item, row, overwrite) {
-    if (!row) return;
-    const fill = (empty) => overwrite || empty;
-    // Gas comes only from the archive row. A later seed row must not replace a token row.
-    if (fill(item.gasPerIter == null || item.gasPerIter === "") && row.gasPerIter != null && row.gasPerIter !== "") {
-      item.gasPerIter = row.gasPerIter;
-    }
-    if (fill(item.coverage == null) && row.coverage != null && row.coverage !== "") item.coverage = row.coverage;
-    if (fill(!item.tier) && row.tier) item.tier = String(row.tier);
-    if (fill(!item.fullAt) && row.fullAt) item.fullAt = String(row.fullAt);
-  }
-
   function applyArchiveToItem(item) {
-    if (!item) return;
-    const hit = archiveByToken.get(keyOf(item.tokenId));
-    if (hit) {
-      if (hit.seed) item.seed = hit.seed;
-      if (hit.images && hit.blockId) {
-        item.images = hit.images;
-        item.blockId = hit.blockId;
-      }
-      applyStat(item, hit, false);
-    }
-    if (item.seed) {
+    if (!item || !bulk || typeof bulk.archiveMatch !== "function") return;
+    const hit = bulk.archiveMatch(archive, item);
+    if (!hit) return;
+    if (hit.seed) {
+      item.seed = hit.seed;
       item.seedFailed = false;
-      const stat = archiveBySeed.get(String(item.seed));
-      applyStat(item, stat, false);
-      if ((!item.images || !item.blockId) && stat && stat.images && stat.blockId) {
-        item.images = stat.images;
-        item.blockId = stat.blockId;
-      }
+      item.seedPending = false;
     }
+    if (hit.images && hit.blockId) {
+      item.images = hit.images;
+      item.blockId = hit.blockId;
+    }
+    item.gasPerIter = hit.gasPerIter;
+    item.tier = hit.tier || "";
+    if (hit.coverage != null) item.coverage = hit.coverage;
+    if (hit.fullAt) item.fullAt = hit.fullAt;
   }
 
   async function readJson(url) {
@@ -968,54 +946,12 @@
         return readJson(path);
       }));
       if (gen !== generation) return;
-      const bySeed = new Map();
-      const rememberSeed = (row, blockId, overwriteImages) => {
-        if (!row || row.seed == null || row.seed === "") return;
-        const seed = String(row.seed);
-        const prev = bySeed.get(seed) || {};
-        const next = {
-          gasPerIter: overwriteImages && row.gasPerIter != null && row.gasPerIter !== ""
-            ? row.gasPerIter
-            : (prev.gasPerIter != null ? prev.gasPerIter : row.gasPerIter),
-          coverage: prev.coverage != null ? prev.coverage : row.coverage,
-          tier: prev.tier || row.tier,
-          fullAt: prev.fullAt || row.fullAt,
-          images: prev.images || null,
-          blockId: prev.blockId || "",
-        };
-        const id = safeBlockId(blockId);
-        if (row.images && id && (overwriteImages || !next.images)) {
-          next.images = row.images;
-          next.blockId = id;
-        }
-        bySeed.set(seed, next);
-      };
-      for (const index of eersteIndexes) {
-        if (!index || !Array.isArray(index.items)) continue;
-        const blockId = safeBlockId(index.id);
-        for (const row of index.items) rememberSeed(row, blockId, false);
-      }
-      const byToken = new Map();
-      for (const index of blokIndexes) {
-        if (!index || !Array.isArray(index.items)) continue;
-        const blockId = safeBlockId(index.id);
-        for (const row of index.items) {
-          rememberSeed(row, blockId, true);
-          if (!row || !row.tokenId) continue;
-          byToken.set(keyOf(row.tokenId), {
-            seed: row.seed == null ? "" : String(row.seed),
-            images: row.images || null,
-            blockId,
-            gasPerIter: row.gasPerIter,
-            coverage: row.coverage,
-            tier: row.tier,
-            fullAt: row.fullAt,
-            currentIterations: row.currentIterations,
-          });
-        }
-      }
-      archiveBySeed = bySeed;
-      archiveByToken = byToken;
+      const indexes = [];
+      for (const index of blokIndexes) if (index) indexes.push(index);
+      for (const index of eersteIndexes) if (index) indexes.push(index);
+      archive = bulk && typeof bulk.buildArchive === "function"
+        ? bulk.buildArchive(indexes)
+        : { byToken: new Map(), bySeed: new Map() };
       for (const item of state.items) applyArchiveToItem(item);
       if (viewerId) {
         paintViewerImages();
@@ -1060,6 +996,7 @@
   function retireGasCache() {
     // Estimates used to be stored here and were far from the index values.
     try { localStorage.removeItem(GAS_KEY); } catch {}
+    try { sessionStorage.removeItem(GAS_KEY); } catch {}
   }
 
   function applyCaches(account) {
@@ -1220,7 +1157,10 @@
         return true;
       })
       : [];
-    for (const item of needSeeds) item.seedQueued = true;
+    for (const item of needSeeds) {
+      item.seedQueued = true;
+      if (!item.seed) item.seedPending = true;
+    }
     if (!needIters.length && !needSeeds.length) return;
     const byFractal = new Map(state.items.map((item) => [item.fractal, item]));
     const touch = () => {
@@ -1261,6 +1201,7 @@
             for (const [addr, seed] of pairs || []) {
               const item = byFractal.get(addr);
               if (!item) continue;
+              item.seedPending = false;
               if (seed == null) {
                 if (!quiet && !item.seed) item.seedFailed = true;
               } else {
@@ -1294,7 +1235,10 @@
         scheduleRender();
       }
     } finally {
-      for (const item of needSeeds) item.seedQueued = false;
+      for (const item of needSeeds) {
+        item.seedQueued = false;
+        item.seedPending = false;
+      }
     }
   }
 
@@ -1406,8 +1350,7 @@
       return item;
     });
     state.reading = false;
-    archiveBySeed = new Map();
-    archiveByToken = new Map();
+    archive = { byToken: new Map(), bySeed: new Map() };
     retireGasCache();
     applyCaches(account);
     loadArchive(gen);

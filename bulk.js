@@ -687,6 +687,81 @@
     return String(id || "").toLowerCase();
   }
 
+  // Decimal seed, without leading zeros. "000311614" and 311614 are one pix.
+  function canonSeed(value) {
+    const text = String(value == null ? "" : value).trim();
+    if (!/^\d+$/.test(text)) return "";
+    try { return BigInt(text).toString(); } catch { return ""; }
+  }
+
+  // Token ids are bytes32. An address-shaped id is the same token, padded.
+  function canonTokenId(value) {
+    const hex = String(value || "").trim().replace(/^0x/i, "").toLowerCase();
+    if (!hex || !/^[0-9a-f]+$/.test(hex) || hex.length > 64 || /^0+$/.test(hex)) return "";
+    return "0x" + hex.padStart(64, "0");
+  }
+
+  function safeBlockId(value) {
+    const id = String(value || "");
+    if (!id || !/^[\w.-]+$/.test(id)) return "";
+    return id;
+  }
+
+  // One archive row, as the Schatkamer stores it. gasPerIter is copied, not recomputed.
+  function archiveRecord(row, blockId) {
+    const images = row && row.images && typeof row.images === "object" ? row.images : null;
+    const gas = row && row.gasPerIter != null && row.gasPerIter !== "" ? row.gasPerIter : null;
+    return {
+      seed: canonSeed(row && row.seed),
+      tokenId: canonTokenId(row && row.tokenId),
+      blockId: safeBlockId(blockId),
+      images,
+      gasPerIter: gas,
+      tier: row && row.tier ? String(row.tier) : "",
+      coverage: row && row.coverage != null && row.coverage !== "" ? row.coverage : null,
+      fullAt: row && row.fullAt ? String(row.fullAt) : "",
+    };
+  }
+
+  function buildArchive(indexes) {
+    const byToken = new Map();
+    const bySeed = new Map();
+    for (const index of indexes || []) {
+      if (!index || !Array.isArray(index.items)) continue;
+      const blockId = safeBlockId(index.id);
+      for (const row of index.items) {
+        const rec = archiveRecord(row, blockId);
+        if (rec.tokenId && !byToken.has(rec.tokenId)) byToken.set(rec.tokenId, rec);
+        if (rec.seed && !bySeed.has(rec.seed)) bySeed.set(rec.seed, rec);
+      }
+    }
+    return { byToken, bySeed };
+  }
+
+  // The Schatkamer card for this token, or the card for this seed when the
+  // token is not in a block index. Gas is that card's gasPerIter.
+  function archiveMatch(archive, item) {
+    if (!archive) return null;
+    const tokenId = canonTokenId(item && item.tokenId);
+    const seed = canonSeed(item && item.seed);
+    const tokenRow = tokenId && archive.byToken ? archive.byToken.get(tokenId) : null;
+    const seedRow = seed && archive.bySeed ? archive.bySeed.get(seed) : null;
+    const row = tokenRow || seedRow;
+    if (!row) return null;
+    const imageRow = (tokenRow && tokenRow.images && tokenRow.blockId) ? tokenRow
+      : ((seedRow && seedRow.images && seedRow.blockId) ? seedRow : row);
+    return {
+      seed: row.seed || (seedRow && seedRow.seed) || "",
+      tokenId: row.tokenId || "",
+      blockId: imageRow.blockId || "",
+      images: imageRow.images || null,
+      gasPerIter: row.gasPerIter,
+      tier: row.tier || "",
+      coverage: row.coverage,
+      fullAt: row.fullAt || "",
+    };
+  }
+
   function isMintedItem(item) {
     return !!(item && item.tokenId && item.status !== "free");
   }
@@ -1196,6 +1271,10 @@
     sendSummary,
     chunk,
     tokenKey,
+    canonSeed,
+    canonTokenId,
+    buildArchive,
+    archiveMatch,
     isMintedItem,
     refinedTier,
     refinedMark,
