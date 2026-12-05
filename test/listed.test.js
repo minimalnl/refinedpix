@@ -110,7 +110,7 @@ test("archive WebP paths follow the refinement preview and reject unsafe names",
   }]);
   assert.equal(listed.applyArchive([item], map), 1);
   assert.equal(item.seed, "207875068");
-  assert.equal(listed.labelFor(item), "#207875068");
+  assert.equal(listed.labelFor(item), "207875068");
   assert.equal(
     listed.mediaSrc(item, "https://media.refinedpix.com"),
     "https://media.refinedpix.com/blocks/blok01/img/207875068_1m.webp",

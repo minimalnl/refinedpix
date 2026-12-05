@@ -55,6 +55,41 @@
     </div>
   </main>
 
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dlg-seed" tabindex="-1">
+      <button type="button" class="exit" id="dlg-close" aria-label="Close">✕</button>
+      <div class="detail">
+        <div class="viewer">
+          <button type="button" class="hero" id="dlg-hero" title="Fullscreen" aria-label="Open fullscreen">
+            <img id="dlg-hero-img" alt="">
+          </button>
+          <p class="pix-preview-note" id="dlg-note" hidden>No refinement previews yet</p>
+          <div class="viewer-bar" id="dlg-bar">
+            <div class="group iter-switch" id="dlg-iters" role="group" aria-label="Preview iterations"></div>
+            <button type="button" class="fs-open" id="dlg-fs">Fullscreen</button>
+          </div>
+          <div class="thumbs" id="dlg-thumbs"></div>
+        </div>
+        <div class="side">
+          <div class="browse">
+            <button type="button" id="dlg-prev" aria-label="Previous pix">←</button>
+            <span id="dlg-pos"></span>
+            <button type="button" id="dlg-next" aria-label="Next pix">→</button>
+          </div>
+          <div class="meta" id="dlg-meta"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fs" id="fs" hidden>
+    <button type="button" class="exit" id="fs-close" aria-label="Close">✕</button>
+    <figure class="fs-frame">
+      <img id="fs-img" alt="">
+    </figure>
+    <div class="group fs-bar" id="fs-iters" role="group" aria-label="Preview iterations"></div>
+  </div>
+
   <div class="theme-switch">
     <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themeMenu" aria-label="Theme">
       <span class="theme-swatch" aria-hidden="true"></span>
@@ -69,6 +104,7 @@
   <script src="bulk.js"></script>
   <script src="chain.js"></script>
   <script src="square-theme.js"></script>
+  <script src="detail.js"></script>
   <script src="listed.js"></script>
 </body>
 </html>

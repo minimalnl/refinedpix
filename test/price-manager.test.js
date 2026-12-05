@@ -278,7 +278,7 @@ test("My Pix sorts by the real number and shows gas per iteration", () => {
   assert.equal(bulk.formatHuntLine(rows[1]), "2,795 gas/iter");
   assert.equal(bulk.formatHuntLine({ seed: "1" }), "—");
   assert.equal(bulk.formatHuntLine({ coverage: 99.95, tier: "Epic" }), "—");
-  assert.equal(bulk.pixCaption(rows[1]).text, "#311614");
+  assert.equal(bulk.pixCaption(rows[1]).text, "311614");
   assert.equal(bulk.pixCaption(rows[1]).copy, "311614");
   assert.equal(bulk.pixCaption(rows[3]).text, "0x4444…4444");
   assert.equal(bulk.gasPerIterFromEstimates(4346088, 358978, 1000), 3991);

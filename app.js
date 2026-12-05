@@ -1168,58 +1168,12 @@
   }
 
   function renderDetailMeta(item) {
-    const seedBtn = document.createElement("button");
-    seedBtn.type = "button";
-    seedBtn.className = "seed";
-    seedBtn.id = "dlg-seed";
-    seedBtn.title = "Copy seed";
-    seedBtn.textContent = item.seed;
-    seedBtn.addEventListener("click", async () => {
-      const ok = await copyText(item.seed);
-      if (!ok) return;
-      seedBtn.textContent = "Copied";
-      seedBtn.classList.add("done");
-      clearTimeout(seedBtn._copyTimer);
-      seedBtn._copyTimer = setTimeout(() => {
-        seedBtn.textContent = item.seed;
-        seedBtn.classList.remove("done");
-      }, 1500);
-    });
-
-    const facts = document.createElement("ul");
-    facts.className = "facts";
-    const rows = [
-      ["status", statusLabel(item.status), item.status === "mark"],
-      ["coverage", `${formatCoverage(item.coverage)}  ·  ${formatFullAt(item.fullAt)}`],
-      ["gas / iter", formatGas(item.gasPerIter)],
-      ["tier", item.tier || "—"],
-    ];
-    if (item.tokenId) rows.push(["token", item.tokenId]);
-    for (const [label, value, gold] of rows) {
-      const li = document.createElement("li");
-      li.innerHTML = `${label}  <strong class="${gold ? "gold" : ""}"></strong>`;
-      li.querySelector("strong").textContent = value;
-      facts.appendChild(li);
-    }
-    const iterLi = document.createElement("li");
-    iterLi.className = "fact-iters";
-    iterLi.appendChild(document.createTextNode("on-chain iterations  "));
-    const live = item.liveIters;
-    const badge = refinedBadge(live);
-    if (badge) {
-      iterLi.appendChild(badge);
-      iterLi.appendChild(document.createTextNode("  "));
-    }
-    const iterVal = document.createElement("strong");
-    if (live != null) iterVal.textContent = en.format(live);
-    else if (item.currentIterations != null) iterVal.textContent = formatIters(item.currentIterations);
-    else iterVal.textContent = "—";
-    iterLi.appendChild(iterVal);
-    facts.appendChild(iterLi);
+    const detail = window.RefinedPixDetail;
+    const idRow = detail.renderIdentity(item, copyText);
+    const facts = detail.renderFacts(item);
 
     els.meta.innerHTML = "";
-    els.meta.appendChild(seedBtn);
-    els.meta.appendChild(facts);
+    els.meta.append(idRow, facts);
 
     const listing = listingFor(item);
     if (listing || item.status === "mark" || item.status === "minted") {
@@ -1298,10 +1252,16 @@
     updatePreviewImages();
   }
 
+  function preferredDetailIter(item) {
+    const pick = window.RefinedPixBulk && window.RefinedPixBulk.bestPreviewKey;
+    const key = pick ? pick(item && item.images) : "";
+    return key || "10m";
+  }
+
   function openDetail(item) {
     const idx = state.filtered.findIndex((i) => i.seed === item.seed);
     state.detailIndex = idx >= 0 ? idx : 0;
-    state.detailIter = state.iter;
+    state.detailIter = preferredDetailIter(item);
     state.lastFocus = document.activeElement;
     renderDetail();
     els.overlay.hidden = false;
@@ -1313,6 +1273,7 @@
     const next = state.detailIndex + delta;
     if (next < 0 || next >= state.filtered.length) return;
     state.detailIndex = next;
+    state.detailIter = preferredDetailIter(state.filtered[next]);
     renderDetail();
   }
 
