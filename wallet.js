@@ -7,12 +7,13 @@
   const chain = window.RefinedPixChain;
   const PAGE = 120;
   const IMAGE_BATCH = 4;
-  const ITER_BATCH = 8;
-  const CLASSIFY_BATCH = 24;
-  const VIEW_KEY = "refinedpix.pix.view";
   const SORT_KEY = "refinedpix.pix.sort";
+  const ITER_PREFIX = "refinedpix.pix.iters.";
+  const SEED_PREFIX = "refinedpix.pix.seeds.";
+  const GAS_KEY = "refinedpix.pix.gas";
   const VIEWS = new Set(["all", "refined", "untouched"]);
-  const SORTS = new Set(["refined", "num-asc", "num-desc", "gas", "coverage", "tier"]);
+  const SORTS = new Set(["refined", "num-asc", "num-desc", "gas"]);
+  const LEVELS = bulk && bulk.REFINED_LEVELS ? bulk.REFINED_LEVELS : ["1M", "2M", "3M", "4M", "7M", "10M"];
   const MEDIA = "https://media.refinedpix.com/";
   const HUP_LISTINGS = "https://hup.refinedpix.com/";
   const en = new Intl.NumberFormat("en-US");
@@ -35,8 +36,8 @@
     refDefault: document.getElementById("pix-ref-default"),
     refApply: document.getElementById("pix-ref-apply"),
     sort: document.getElementById("pix-sort"),
-    numMin: document.getElementById("pix-min"),
-    numMax: document.getElementById("pix-max"),
+    levels: document.getElementById("pix-levels"),
+    refTools: document.querySelector(".pix-ref-default"),
   };
 
   const state = {
@@ -47,9 +48,9 @@
     overlays: new Map(),
     filter: "refined",
     sort: "refined",
-    numMin: null,
-    numMax: null,
+    levels: new Set(LEVELS),
     shown: PAGE,
+    checking: false,
     reading: false,
     archiveSettled: false,
     busy: false,
@@ -66,11 +67,9 @@
   let moreObserver = null;
   let moreArmed = true;
   let imagePump = false;
-  let iterPump = false;
-  let classifyRunning = false;
-  let classifyToken = 0;
   const imageQueue = [];
-  const iterQueue = [];
+  const gasQueue = [];
+  let gasPump = false;
   const blobs = [];
 
   function stored(key) {
@@ -79,15 +78,6 @@
 
   function store(key, value) {
     try { localStorage.setItem(key, value); } catch {}
-  }
-
-  function readBound(input) {
-    if (!input) return null;
-    const text = String(input.value || "").trim();
-    const bad = text !== "" && !/^\d+$/.test(text);
-    input.classList.toggle("is-invalid", bad);
-    if (!text || bad) return null;
-    try { return BigInt(text); } catch { return null; }
   }
 
   function isPreviewRequest() {
@@ -115,8 +105,7 @@
   }
 
   function labelFor(item) {
-    if (item.seed != null && item.seed !== "") return String(item.seed);
-    return bulk.shortAddress(item.fractal || item.tokenId);
+    return bulk.pixCaption(item).text;
   }
 
   function listingFromFeed(feed, tokenId, account) {
@@ -221,9 +210,10 @@
   }
 
   function visibleItems() {
-    const filtered = bulk.filterWalletPix(state.items, state.filter).filter((item) => {
-      return bulk.numberInRange(item, state.numMin, state.numMax);
-    });
+    let filtered = bulk.filterWalletPix(state.items, state.filter);
+    if (state.filter === "refined") {
+      filtered = filtered.filter((item) => bulk.passesRefinedLevel(item, state.levels));
+    }
     return bulk.sortWalletPix(filtered, state.sort);
   }
 
@@ -273,6 +263,10 @@
     const total = state.items.length;
     if (!total) {
       els.summary.textContent = state.account ? "0 Burnt Pix" : "";
+      return;
+    }
+    if (state.checking && !pageReady()) {
+      els.summary.textContent = `${en.format(total)} Burnt Pix`;
       return;
     }
     const refined = bulk.filterWalletPix(state.items, "refined").length;
@@ -325,30 +319,13 @@
   }
 
   function emptyCopy() {
-    if (state.numMin != null || state.numMax != null) return "No pix in this number range.";
     if (state.filter === "untouched") return "No untouched pix in this wallet.";
     if (state.filter === "all") return "No Burnt Pix in this wallet.";
     return "No refined pix in this wallet.";
   }
 
-  function stillClassifying() {
-    if (state.filter === "all") return false;
-    return state.items.some((item) => {
-      return !item.iterFailed && item.liveIters == null && bulk.refinementOf(item).kind === "unknown";
-    });
-  }
-
   function badge(iters) {
-    const tier = bulk.refinedTier(iters);
-    if (!tier) return null;
-    const el = document.createElement("span");
-    el.className = `refined refined-${tier.toLowerCase()}`;
-    el.title = `${en.format(iters)} iterations on-chain`;
-    const swatch = document.createElement("i");
-    swatch.className = "refined-swatch";
-    swatch.setAttribute("aria-hidden", "true");
-    el.append(swatch, document.createTextNode(tier));
-    return el;
+    return bulk.refinedBadge ? bulk.refinedBadge(iters) : null;
   }
 
   function paintCard(card, item) {
@@ -369,7 +346,7 @@
       if (mark) slot.append(mark);
     }
     const id = card.querySelector(".pix-id");
-    if (id) id.textContent = labelFor(item);
+    if (id && !id.classList.contains("is-copied")) paintIdentity(id, item);
     const stats = card.querySelector(".pix-stats");
     if (stats) {
       const text = bulk.formatHuntLine(item);
@@ -466,9 +443,10 @@
     top.append(slot);
     cap.append(top);
 
-    const id = document.createElement("div");
+    const id = document.createElement("button");
+    id.type = "button";
     id.className = "pix-id";
-    id.textContent = labelFor(item);
+    paintIdentity(id, item);
     cap.append(id);
 
     const stats = document.createElement("p");
@@ -590,6 +568,14 @@
   }
 
   function renderGrid() {
+    if (els.refTools) els.refTools.hidden = state.filter === "refined";
+    renderChips();
+    if (!state.preview && state.items.length && !pageReady()) {
+      els.grid.replaceChildren();
+      els.empty.hidden = true;
+      els.more.hidden = true;
+      return;
+    }
     const active = document.activeElement;
     const focusId = active && active.dataset ? active.dataset.token || "" : "";
     const focusField = active && active.dataset && active.dataset.field ? active.dataset.field : "";
@@ -599,7 +585,7 @@
     const frag = document.createDocumentFragment();
     for (const item of slice) frag.append(cardElement(item));
     els.grid.replaceChildren(frag);
-    const waiting = (state.reading || stillClassifying()) && !slice.length;
+    const waiting = (state.reading || (state.checking && !pageReady())) && !slice.length;
     els.empty.hidden = slice.length > 0 || waiting;
     els.empty.textContent = emptyCopy();
     const left = filtered.length - slice.length;
@@ -618,7 +604,6 @@
     }
     watchCards();
     watchMore();
-    ensureClassified();
   }
 
   function scheduleRender() {
@@ -643,8 +628,7 @@
 
   function resetQueues() {
     imageQueue.length = 0;
-    iterQueue.length = 0;
-    classifyToken += 1;
+    gasQueue.length = 0;
   }
 
   function inView(el) {
@@ -662,9 +646,10 @@
       item.imageQueued = true;
       imageQueue.push(item);
     }
-    if (item.liveIters == null && !item.iterQueued && !item.iterFailed && item.fractal) {
-      item.iterQueued = true;
-      iterQueue.push(item);
+    const refined = bulk.liveCount(item);
+    if (!state.preview && state.archiveSettled && refined != null && refined > 0 && item.gasPerIter == null && !item.gasQueued && !item.gasFailed) {
+      item.gasQueued = true;
+      gasQueue.push(item);
     }
   }
 
@@ -678,7 +663,7 @@
     });
     for (const item of ranked) consider(item);
     pumpImages();
-    pumpIters();
+    pumpGas();
   }
 
   function watchCards() {
@@ -698,8 +683,9 @@
       const item = state.byId.get(keyOf(card.dataset.id));
       if (!item) continue;
       const needsImage = state.archiveSettled && !(mediaSrc(item) || item.chainSrc || item.imageFailed);
-      const needsIter = item.liveIters == null && !item.iterFailed;
-      if (needsImage || needsIter) cardObserver.observe(card);
+      const count = bulk.liveCount(item);
+      const needsGas = !state.preview && count != null && count > 0 && item.gasPerIter == null && !item.gasFailed;
+      if (needsImage || needsGas) cardObserver.observe(card);
       if (inView(card)) primed.push(item);
     }
     if (primed.length) enqueueVisible(primed);
@@ -720,18 +706,6 @@
       scheduleRender();
     }, { root: null, rootMargin: "700px 0px", threshold: 0 });
     moreObserver.observe(els.more);
-  }
-
-  function applyLiveIters(item, value) {
-    const before = bulk.refinementOf(item);
-    if (value != null) item.liveIters = value;
-    else item.iterFailed = true;
-    item.iterQueued = false;
-    const card = cardOf(item);
-    if (card) paintCard(card, item);
-    const after = bulk.refinementOf(item);
-    const rankChanged = bulk.refinedTier(before.iterations) !== bulk.refinedTier(after.iterations);
-    return before.kind !== after.kind || rankChanged;
   }
 
   async function pumpImages() {
@@ -783,102 +757,46 @@
     }
   }
 
-  async function pumpIters() {
-    if (iterPump) return;
-    iterPump = true;
+  async function pumpGas() {
+    if (gasPump || state.preview) return;
+    gasPump = true;
     const gen = generation;
+    const account = state.account;
     try {
-      while (iterQueue.length && gen === generation) {
+      while (gasQueue.length && gen === generation) {
         const batch = [];
-        while (iterQueue.length && batch.length < ITER_BATCH) {
-          const item = iterQueue.shift();
-          if (!item || item.liveIters != null) {
-            if (item) item.iterQueued = false;
+        while (gasQueue.length && batch.length < 2) {
+          const item = gasQueue.shift();
+          if (!item || item.gasPerIter != null || !(bulk.liveCount(item) > 0)) {
+            if (item) item.gasQueued = false;
             continue;
           }
           batch.push(item);
         }
         if (!batch.length) continue;
-        let map = new Map();
-        try {
-          if (chain && chain.checkIterations) map = await chain.checkIterations(batch.map((item) => item.tokenId));
-        } catch {
-          map = new Map();
-        }
-        if (gen !== generation) return;
-        let resort = false;
-        for (const item of batch) {
-          const value = map && map.has && map.has(item.fractal) ? map.get(item.fractal) : null;
-          if (applyLiveIters(item, value)) resort = true;
-        }
-        if (resort) scheduleRender();
+        await Promise.all(batch.map(async (item) => {
+          let gas = null;
+          try {
+            if (chain && chain.estimateGasPerIter) gas = await chain.estimateGasPerIter(item.tokenId, account);
+          } catch {
+            gas = null;
+          }
+          if (gen !== generation) return;
+          item.gasQueued = false;
+          if (item.gasPerIter != null) return;
+          if (gas == null) item.gasFailed = true;
+          else {
+            item.gasPerIter = gas;
+            rememberGas(item);
+          }
+          const card = cardOf(item);
+          if (card) paintCard(card, item);
+        }));
+        if (gen === generation && state.sort === "gas") scheduleRender();
       }
     } finally {
-      iterPump = false;
-      if (iterQueue.length && gen === generation) pumpIters();
-    }
-  }
-
-  function nextUnknown(limit) {
-    const out = [];
-    for (const item of state.items) {
-      if (out.length >= limit) break;
-      if (item.iterFailed || item.iterQueued || item.liveIters != null) continue;
-      if (bulk.refinementOf(item).kind !== "unknown") continue;
-      out.push(item);
-    }
-    return out;
-  }
-
-  function classifyNote(pending) {
-    if (!els.note || state.preview) return;
-    if (state.filter === "all" || !pending) {
-      if (els.note.textContent.startsWith("Reading refinements")) {
-        els.note.hidden = true;
-        els.note.textContent = "";
-      }
-      return;
-    }
-    const done = Math.max(0, state.items.length - pending);
-    els.note.hidden = false;
-    els.note.textContent = `Reading refinements · ${en.format(done)} / ${en.format(state.items.length)}`;
-  }
-
-  async function ensureClassified() {
-    if (classifyRunning || state.filter === "all" || state.preview) return;
-    classifyRunning = true;
-    const token = ++classifyToken;
-    const gen = generation;
-    const mode = state.filter;
-    try {
-      while (token === classifyToken && gen === generation && state.filter === mode) {
-        const matched = bulk.filterWalletPix(state.items, mode).filter((item) => {
-          return bulk.numberInRange(item, state.numMin, state.numMax);
-        }).length;
-        const pending = nextUnknown(state.items.length).length;
-        if (matched >= state.shown + PAGE || !pending) break;
-        const batch = nextUnknown(CLASSIFY_BATCH);
-        if (!batch.length) break;
-        classifyNote(pending);
-        for (const item of batch) item.iterQueued = true;
-        let map = new Map();
-        try {
-          map = await chain.checkIterations(batch.map((item) => item.tokenId));
-        } catch {
-          map = new Map();
-        }
-        if (token !== classifyToken || gen !== generation) return;
-        for (const item of batch) {
-          if (map.has(item.fractal)) item.liveIters = map.get(item.fractal);
-          else item.iterFailed = true;
-          item.iterQueued = false;
-        }
-        scheduleRender();
-      }
-    } finally {
-      const mine = token === classifyToken && gen === generation;
-      classifyRunning = false;
-      if (mine) classifyNote(nextUnknown(state.items.length).length);
+      gasPump = false;
+      if (gasQueue.length && gen === generation) pumpGas();
     }
   }
 
@@ -1000,16 +918,13 @@
     return id;
   }
 
-  function applyStat(item, row, withIters, overwrite) {
+  function applyStat(item, row, overwrite) {
     if (!row) return;
     const fill = (empty) => overwrite || empty;
-    if (fill(item.gasPerIter == null) && row.gasPerIter != null && row.gasPerIter !== "") item.gasPerIter = row.gasPerIter;
+    if (row.gasPerIter != null && row.gasPerIter !== "") item.gasPerIter = row.gasPerIter;
     if (fill(item.coverage == null) && row.coverage != null && row.coverage !== "") item.coverage = row.coverage;
     if (fill(!item.tier) && row.tier) item.tier = String(row.tier);
     if (fill(!item.fullAt) && row.fullAt) item.fullAt = String(row.fullAt);
-    if (withIters && item.currentIterations == null && row.currentIterations != null && row.currentIterations !== "") {
-      item.currentIterations = row.currentIterations;
-    }
   }
 
   async function readJson(url) {
@@ -1080,9 +995,12 @@
             item.images = hit.images;
             item.blockId = hit.blockId || "";
           }
-          applyStat(item, hit, true, false);
+          applyStat(item, hit, false);
         }
-        if (item.seed) applyStat(item, bySeed.get(String(item.seed)), false, true);
+        if (item.seed) {
+          item.seedFailed = false;
+          applyStat(item, bySeed.get(String(item.seed)), true);
+        }
       }
     } catch {
       // image() still paints pieces the archive does not list.
@@ -1091,6 +1009,290 @@
         state.archiveSettled = true;
         scheduleRender();
       }
+    }
+  }
+
+  function accountKey(account) {
+    return String(account || "").toLowerCase();
+  }
+
+  function readMap(storage, key) {
+    try {
+      const raw = storage.getItem(key);
+      if (!raw) return {};
+      const data = JSON.parse(raw);
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeMap(key, data) {
+    const text = JSON.stringify(data);
+    try { sessionStorage.setItem(key, text); } catch {}
+    try { localStorage.setItem(key, text); } catch {}
+  }
+
+  function cacheKeys(account) {
+    const id = accountKey(account);
+    return { iters: ITER_PREFIX + id, seeds: SEED_PREFIX + id };
+  }
+
+  function rememberGas(item) {
+    if (!item || item.gasPerIter == null) return;
+    const map = readMap(localStorage, GAS_KEY);
+    map[keyOf(item.tokenId)] = item.gasPerIter;
+    try { localStorage.setItem(GAS_KEY, JSON.stringify(map)); } catch {}
+  }
+
+  function applyCaches(account) {
+    const keys = cacheKeys(account);
+    const iters = { ...readMap(localStorage, keys.iters), ...readMap(sessionStorage, keys.iters) };
+    const seeds = { ...readMap(localStorage, keys.seeds), ...readMap(sessionStorage, keys.seeds) };
+    const gas = readMap(localStorage, GAS_KEY);
+    for (const item of state.items) {
+      const addr = item.fractal;
+      if (addr && iters[addr] != null && iters[addr] !== "") {
+        const n = Number(iters[addr]);
+        if (Number.isFinite(n) && n >= 0) item.liveIters = n;
+      }
+      if (addr && seeds[addr] != null && /^\d+$/.test(String(seeds[addr]))) {
+        item.seed = String(seeds[addr]);
+        item.seedFailed = false;
+      }
+      const saved = gas[keyOf(item.tokenId)];
+      if (item.gasPerIter == null && saved != null && saved !== "") {
+        const n = Number(saved);
+        if (Number.isFinite(n) && n > 0) item.gasPerIter = n;
+      }
+    }
+  }
+
+  function persistFacts() {
+    if (!state.account) return;
+    const keys = cacheKeys(state.account);
+    const iters = {};
+    const seeds = {};
+    for (const item of state.items) {
+      if (!item.fractal) continue;
+      if (item.liveIters != null && item.liveIters !== "") iters[item.fractal] = item.liveIters;
+      if (item.seed != null && item.seed !== "") seeds[item.fractal] = String(item.seed);
+    }
+    writeMap(keys.iters, iters);
+    writeMap(keys.seeds, seeds);
+  }
+
+  function itersKnown(item) {
+    return item.liveIters != null || item.iterFailed;
+  }
+
+  function seedsKnown(item) {
+    return !!(item.seed || item.seedFailed);
+  }
+
+  function pageReady() {
+    if (state.preview || !state.items.length) return true;
+    if (!state.items.every(itersKnown)) return false;
+    if (state.sort === "num-asc" || state.sort === "num-desc") return state.items.every(seedsKnown);
+    return state.items.every(seedsKnown);
+  }
+
+  function setCheckNote() {
+    if (!els.note || state.preview) return;
+    const done = state.items.filter(itersKnown).length;
+    els.note.hidden = false;
+    els.note.textContent = `Checking… ${en.format(done)} / ${en.format(state.items.length)}`;
+  }
+
+  function clearCheckNote() {
+    if (!els.note) return;
+    if (els.note.textContent.startsWith("Checking")) {
+      els.note.hidden = true;
+      els.note.textContent = "";
+    }
+  }
+
+  function levelCounts() {
+    const counts = {};
+    for (const level of LEVELS) counts[level] = 0;
+    for (const item of state.items) {
+      const n = bulk.liveCount(item);
+      if (n == null || n <= 0) continue;
+      const tier = bulk.refinedTier(n);
+      if (tier && counts[tier] != null) counts[tier] += 1;
+    }
+    return counts;
+  }
+
+  function renderChips() {
+    if (!els.levels) return;
+    const show = state.filter === "refined" && !state.reading;
+    els.levels.hidden = !show;
+    if (!show) return;
+    const counts = levelCounts();
+    const frag = document.createDocumentFragment();
+    for (const level of LEVELS) {
+      const count = counts[level] || 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `pix-level refined refined-${level.toLowerCase()}`;
+      btn.dataset.level = level;
+      if (state.levels.has(level)) btn.classList.add("on");
+      if (!count) {
+        btn.classList.add("is-empty");
+        btn.disabled = true;
+      }
+      const swatch = document.createElement("i");
+      swatch.className = "refined-swatch";
+      swatch.setAttribute("aria-hidden", "true");
+      btn.append(swatch, document.createTextNode(`${level} · ${en.format(count)}`));
+      btn.setAttribute("aria-pressed", state.levels.has(level) ? "true" : "false");
+      frag.append(btn);
+    }
+    els.levels.replaceChildren(frag);
+  }
+
+  function paintIdentity(el, item) {
+    const cap = bulk.pixCaption(item);
+    el.textContent = cap.text;
+    el.dataset.copy = cap.copy || "";
+    el.dataset.label = cap.text;
+    el.title = cap.title || "";
+  }
+
+  async function copyValue(el) {
+    const value = el.dataset.copy || "";
+    if (!value) return;
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+        ok = true;
+      }
+    } catch {}
+    if (!ok) {
+      try {
+        const area = document.createElement("textarea");
+        area.value = value;
+        area.readOnly = true;
+        area.style.position = "fixed";
+        area.style.left = "-999px";
+        document.body.append(area);
+        area.select();
+        ok = document.execCommand("copy");
+        area.remove();
+      } catch {}
+    }
+    if (!ok) return;
+    el.textContent = "Copied";
+    el.classList.add("is-copied");
+    clearTimeout(el._copyTimer);
+    el._copyTimer = setTimeout(() => {
+      if (!el.isConnected) return;
+      el.textContent = el.dataset.label || value;
+      el.classList.remove("is-copied");
+    }, 900);
+  }
+
+  async function scanFacts(gen, items, opts) {
+    const quiet = !!(opts && opts.quiet);
+    const fresh = !!(opts && opts.fresh);
+    const list = items || [];
+    const needIters = list.filter((item) => item.fractal && (fresh || item.liveIters == null));
+    const needSeeds = list.filter((item) => item.fractal && (fresh || !item.seed));
+    if (!needIters.length && !needSeeds.length) return;
+    const byFractal = new Map(state.items.map((item) => [item.fractal, item]));
+    const touch = () => {
+      if (gen !== generation || quiet) return;
+      setCheckNote();
+      renderChips();
+      renderSummary();
+    };
+    await Promise.all([
+      needIters.length && chain.readIterations
+        ? chain.readIterations(needIters.map((item) => item.tokenId), {
+          fresh,
+          onBatch: (pairs) => {
+            if (gen !== generation) return;
+            for (const [addr, n] of pairs || []) {
+              const item = byFractal.get(addr);
+              if (!item) continue;
+              if (n == null) {
+                if (!quiet && item.liveIters == null) item.iterFailed = true;
+              } else {
+                item.liveIters = n;
+                item.iterFailed = false;
+              }
+            }
+            touch();
+          },
+        })
+        : null,
+      needSeeds.length && chain.readSeeds
+        ? chain.readSeeds(needSeeds.map((item) => item.fractal), {
+          fresh,
+          onBatch: (pairs) => {
+            if (gen !== generation) return;
+            for (const [addr, seed] of pairs || []) {
+              const item = byFractal.get(addr);
+              if (!item) continue;
+              if (seed == null) {
+                if (!quiet && !item.seed) item.seedFailed = true;
+              } else {
+                item.seed = String(seed);
+                item.seedFailed = false;
+              }
+            }
+            if (!quiet) renderChips();
+          },
+        })
+        : null,
+    ]);
+    if (gen !== generation) return;
+    for (const item of needIters) {
+      if (item.liveIters == null && !quiet) item.iterFailed = true;
+    }
+    for (const item of needSeeds) {
+      if (!item.seed && !quiet) item.seedFailed = true;
+    }
+    persistFacts();
+  }
+
+  async function resolveFacts(gen) {
+    if (state.preview || gen !== generation) return;
+    const keys = cacheKeys(state.account);
+    const sessionIters = readMap(sessionStorage, keys.iters);
+    const sessionSeeds = readMap(sessionStorage, keys.seeds);
+    const sessionFull = state.items.every((item) => {
+      return item.fractal && sessionIters[item.fractal] != null && sessionSeeds[item.fractal] != null;
+    });
+    const missing = state.items.some((item) => item.liveIters == null || !item.seed);
+    if (missing) {
+      state.checking = true;
+      setCheckNote();
+      scheduleRender();
+      try {
+        await scanFacts(gen, state.items, { fresh: false });
+      } catch {
+        if (gen === generation) {
+          for (const item of state.items) {
+            if (item.liveIters == null) item.iterFailed = true;
+            if (!item.seed) item.seedFailed = true;
+          }
+        }
+      }
+      if (gen !== generation) return;
+      state.checking = false;
+      clearCheckNote();
+      scheduleRender();
+      return;
+    }
+    state.checking = false;
+    clearCheckNote();
+    scheduleRender();
+    if (!sessionFull) {
+      try { await scanFacts(gen, state.items, { quiet: true, fresh: true }); } catch {}
+      if (gen === generation) scheduleRender();
     }
   }
 
@@ -1148,14 +1350,10 @@
       return item;
     });
     state.reading = false;
-    if (els.note && els.note.textContent === "Reading the wallet…") {
-      els.note.hidden = true;
-      els.note.textContent = "";
-    }
-    renderSummary();
-    scheduleRender();
+    applyCaches(account);
     loadArchive(gen);
     hydrateReferrals(gen);
+    await resolveFacts(gen);
   }
 
   async function applyChanges() {
@@ -1308,12 +1506,13 @@
     if (els.refDefault) els.refDefault.value = "0";
     state.archiveSettled = true;
     const samples = [
-      { n: 1, iters: 7000000, price: "75", id: 11, color: "#B3A07A", bps: 200, gas: 2795, cov: 100, tier: "Legendary", fullAt: "<= 4M" },
-      { n: 2, iters: 4000000, price: "75", id: 12, color: "#6B5A7A", bps: 300, edit: "90", gas: 3100, cov: 99.5, tier: "Exotic", fullAt: "niet binnen 10M" },
-      { n: 3, iters: 4000000, price: "40", id: 13, color: "#8d7aa0", bps: 300, ref: "5", gas: 4500, cov: 100, tier: "Epic", fullAt: "<= 9M" },
-      { n: 4, iters: 2000000, price: "", id: 14, color: "#4A6678", edit: "50", ref: "3", gas: 2800, cov: 100, tier: "Legendary", fullAt: "<= 2M" },
-      { n: 5, iters: 1000000, price: "30", id: 15, color: "#5F7556", bps: 0 },
-      { n: 6, iters: 0, price: "", id: 16, color: "#696F6A" },
+      { n: 1, seed: "311614", iters: 400000, price: "75", id: 11, color: "#8AA184", bps: 200 },
+      { n: 2, seed: "900001", iters: 1000000, price: "40", id: 12, color: "#6E8F78" },
+      { n: 3, seed: "1500000", iters: 3000000, price: "", id: 13, color: "#5A6E86", edit: "50", ref: "3" },
+      { n: 4, seed: "4200000", iters: 10000000, price: "30", id: 14, color: "#5C4A30", gas: 2795 },
+      { n: 5, seed: "207875068", iters: 7000000, price: "75", id: 15, color: "#7A6544", bps: 0, gas: 3100 },
+      { n: 6, seed: "12", iters: 0, price: "", id: 16, color: "#696F6A" },
+      { n: 7, seed: "", iters: 2000000, price: "", id: 17, color: "#4A6678" },
     ];
     for (const sample of samples) {
       const tokenId = "0x" + sample.n.toString(16).padStart(64, "0");
@@ -1321,7 +1520,8 @@
       const item = {
         tokenId,
         fractal: chain.fractalAddress(tokenId),
-        seed: String(200000000 + sample.n),
+        seed: sample.seed,
+        seedFailed: sample.seed === "",
         blockId: "",
         images: null,
         liveIters: sample.iters,
@@ -1354,6 +1554,7 @@
     }
     setConnected(true);
     els.note.hidden = true;
+    syncControls();
     renderSummary();
     renderGrid();
     renderBar();
@@ -1364,12 +1565,13 @@
       node.classList.toggle("on", node.dataset.filter === state.filter);
     }
     if (els.sort) els.sort.value = SORTS.has(state.sort) ? state.sort : "refined";
+    if (els.refTools) els.refTools.hidden = state.filter === "refined";
+    renderChips();
   }
 
   function restorePrefs() {
-    const view = stored(VIEW_KEY);
     const sort = stored(SORT_KEY);
-    if (VIEWS.has(view)) state.filter = view;
+    state.filter = "refined";
     if (SORTS.has(sort)) state.sort = sort;
     syncControls();
   }
@@ -1386,7 +1588,6 @@
       if (!button || state.busy) return;
       const next = button.dataset.filter;
       state.filter = VIEWS.has(next) ? next : "refined";
-      store(VIEW_KEY, state.filter);
       state.shown = PAGE;
       moreArmed = true;
       syncControls();
@@ -1402,15 +1603,26 @@
         scheduleRender();
       });
     }
-    const onRange = () => {
-      state.numMin = readBound(els.numMin);
-      state.numMax = readBound(els.numMax);
-      state.shown = PAGE;
-      moreArmed = true;
-      scheduleRender();
-    };
-    if (els.numMin) els.numMin.addEventListener("input", onRange);
-    if (els.numMax) els.numMax.addEventListener("input", onRange);
+    if (els.levels) {
+      els.levels.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-level]");
+        if (!button || button.disabled || state.busy) return;
+        const level = button.dataset.level;
+        if (!LEVELS.includes(level)) return;
+        if (state.levels.has(level)) state.levels.delete(level);
+        else state.levels.add(level);
+        state.shown = PAGE;
+        moreArmed = true;
+        scheduleRender();
+      });
+    }
+    els.grid.addEventListener("click", (event) => {
+      const button = event.target.closest(".pix-id");
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      copyValue(button);
+    });
     els.more.addEventListener("click", () => {
       moreArmed = false;
       state.shown += PAGE;

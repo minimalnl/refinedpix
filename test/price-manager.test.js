@@ -227,7 +227,7 @@ test("a new listing uses a custom referral once a price is entered", () => {
   assert.equal(data.slice(0, 10), bulk.SEL.list);
 });
 
-test("wallet sort puts 7M ahead of 4M, 2M, and 1M", () => {
+test("wallet sort orders 10M through 1M, then iterations", () => {
   const items = [
     { tokenId: id(1), liveIters: 1_000_000 },
     { tokenId: id(2), liveIters: 0 },
@@ -235,48 +235,54 @@ test("wallet sort puts 7M ahead of 4M, 2M, and 1M", () => {
     { tokenId: id(4), liveIters: 4_000_000 },
     { tokenId: id(5), liveIters: null },
     { tokenId: id(6), liveIters: 2_000_000 },
+    { tokenId: id(10), liveIters: 10_000_000 },
+    { tokenId: id(11), liveIters: 3_000_000 },
+    { tokenId: id(12), liveIters: 400_000 },
   ];
   assert.deepEqual(bulk.sortWalletPix(items).map((item) => item.liveIters), [
-    7_000_000, 4_000_000, 2_000_000, 1_000_000, 0, null,
+    10_000_000, 7_000_000, 4_000_000, 3_000_000, 2_000_000, 1_000_000, 400_000, 0, null,
   ]);
   assert.deepEqual(bulk.filterWalletPix(items, "refined").map((item) => item.tokenId), [
-    id(1), id(3), id(4), id(6),
+    id(1), id(3), id(4), id(6), id(10), id(11), id(12),
   ]);
   assert.deepEqual(bulk.filterWalletPix(items, "untouched").map((item) => item.tokenId), [id(2)]);
   const hinted = { tokenId: id(7), liveIters: null, currentIterations: 2_000_000, seed: "42" };
   const indexedZero = { tokenId: id(8), currentIterations: 0, seed: "7" };
   assert.equal(bulk.refinementOf(hinted).kind, "refined");
-  assert.deepEqual(bulk.filterWalletPix([hinted, indexedZero, items[1]], "refined").map((item) => item.tokenId), [id(7)]);
+  assert.deepEqual(bulk.filterWalletPix([hinted, indexedZero, items[1]], "refined").map((item) => item.tokenId), []);
   assert.deepEqual(
     bulk.filterWalletPix([hinted, indexedZero, { tokenId: id(9), liveIters: 0, currentIterations: 4_000_000 }], "untouched")
       .map((item) => item.tokenId),
-    [id(8), id(9)],
+    [id(9)],
   );
+  const enabled = new Set(["7M", "1M"]);
+  assert.equal(bulk.passesRefinedLevel(items[2], enabled), true);
+  assert.equal(bulk.passesRefinedLevel(items[3], enabled), false);
+  assert.equal(bulk.passesRefinedLevel(items[8], enabled), true);
   assert.deepEqual(bulk.previewKeysFor(7_000_000)[0], "10m");
   assert.deepEqual(bulk.previewKeysFor(4_000_000)[0], "5m");
   assert.deepEqual(bulk.previewKeysFor(2_000_000)[0], "2m");
   assert.deepEqual(bulk.previewKeysFor(1_000_000)[0], "1m");
 });
 
-test("My Pix sorts and filters by number and hunt efficiency", () => {
+test("My Pix sorts by the real number and shows gas per iteration", () => {
   const rows = [
-    { tokenId: id(1), seed: "30", gasPerIter: 4000, coverage: 90, tier: "Epic", fullAt: "<= 8M" },
-    { tokenId: id(2), seed: "10", gasPerIter: 2795, coverage: 100, tier: "Legendary", fullAt: "<= 4M" },
-    { tokenId: id(3), seed: "20", gasPerIter: 3100, coverage: 100, tier: "Exotic", fullAt: "niet binnen 10M" },
-    { tokenId: id(4), seed: "", gasPerIter: 1000, coverage: 100, tier: "Epic" },
+    { tokenId: id(1), seed: "1500000", fractal: "0x1111111111111111111111111111111111111111", gasPerIter: 4000 },
+    { tokenId: id(2), seed: "311614", fractal: "0x2222222222222222222222222222222222222222", gasPerIter: 2795 },
+    { tokenId: id(3), seed: "900001", fractal: "0x3333333333333333333333333333333333333333", gasPerIter: 3100 },
+    { tokenId: id(4), seed: "", fractal: "0x4444444444444444444444444444444444444444", gasPerIter: 1000 },
   ];
-  assert.deepEqual(bulk.sortWalletPix(rows, "num-asc").map((item) => item.seed), ["10", "20", "30", ""]);
-  assert.deepEqual(bulk.sortWalletPix(rows, "num-desc").map((item) => item.seed), ["30", "20", "10", ""]);
+  assert.deepEqual(bulk.sortWalletPix(rows, "num-asc").map((item) => item.seed), ["311614", "900001", "1500000", ""]);
+  assert.deepEqual(bulk.sortWalletPix(rows, "num-desc").map((item) => item.seed), ["1500000", "900001", "311614", ""]);
   assert.deepEqual(bulk.sortWalletPix(rows, "gas").map((item) => item.tokenId), [id(4), id(2), id(3), id(1)]);
-  assert.deepEqual(bulk.sortWalletPix(rows, "coverage").map((item) => item.seed), ["10", "", "20", "30"]);
-  assert.deepEqual(bulk.sortWalletPix(rows, "tier").map((item) => item.tier), ["Legendary", "Exotic", "Epic", "Epic"]);
-  assert.equal(bulk.numberInRange(rows[1], 10, 20), true);
-  assert.equal(bulk.numberInRange(rows[0], 10, 20), false);
-  assert.equal(bulk.numberInRange(rows[1], null, null), true);
-  assert.equal(bulk.numberInRange(rows[3], 1, 99), false);
-  assert.equal(bulk.formatHuntLine(rows[1]), "2,795 gas/iter · 100% · Legendary");
+  assert.equal(bulk.formatHuntLine(rows[1]), "2,795 gas/iter");
   assert.equal(bulk.formatHuntLine({ seed: "1" }), "—");
-  assert.equal(bulk.formatHuntLine({ coverage: 99.95, tier: "Epic" }), "99.95% · Epic");
+  assert.equal(bulk.formatHuntLine({ coverage: 99.95, tier: "Epic" }), "—");
+  assert.equal(bulk.pixCaption(rows[1]).text, "#311614");
+  assert.equal(bulk.pixCaption(rows[1]).copy, "311614");
+  assert.equal(bulk.pixCaption(rows[3]).text, "0x4444…4444");
+  assert.equal(bulk.gasPerIterFromEstimates(4346088, 358978, 1000), 3991);
+  assert.equal(bulk.gasPerIterFromEstimates(100, 100, 1000), null);
 });
 
 test("Ref % is plain percent in the draft and basis points only in calldata", () => {

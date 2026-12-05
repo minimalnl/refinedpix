@@ -15,18 +15,27 @@ function seeds(result) {
   return result.picked.map((item) => item.seed);
 }
 
-test("refined tiers match the on-chain badge", () => {
+test("refined tiers match the badge thresholds", () => {
   assert.equal(bulk.refinedTier(0), null);
   assert.equal(bulk.refinedTier(999_999), null);
   assert.equal(bulk.refinedTier(1_000_000), "1M");
   assert.equal(bulk.refinedTier(1_999_999), "1M");
   assert.equal(bulk.refinedTier(2_000_000), "2M");
-  assert.equal(bulk.refinedTier(3_999_999), "2M");
+  assert.equal(bulk.refinedTier(2_999_999), "2M");
+  assert.equal(bulk.refinedTier(3_000_000), "3M");
+  assert.equal(bulk.refinedTier(3_999_999), "3M");
   assert.equal(bulk.refinedTier(4_000_000), "4M");
   assert.equal(bulk.refinedTier(6_999_999), "4M");
   assert.equal(bulk.refinedTier(7_000_000), "7M");
+  assert.equal(bulk.refinedTier(9_999_999), "7M");
+  assert.equal(bulk.refinedTier(10_000_000), "10M");
   assert.equal(bulk.refinedTier(null), null);
   assert.equal(bulk.refinedTier("nope"), null);
+  assert.equal(bulk.refinedMark(400_000).label, "0.4M");
+  assert.equal(bulk.refinedMark(400_000).quiet, true);
+  assert.equal(bulk.refinedMark(40_000).label, "<1M");
+  assert.equal(bulk.refinedMark(950_000).label, "0.9M");
+  assert.equal(bulk.refinedMark(0), null);
 });
 
 test("confirmed zero is unrefined, a badge count is refined, and a gap is partial", () => {
