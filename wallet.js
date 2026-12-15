@@ -1,28 +1,20 @@
 (() => {
-  // My Pix: the connected wallet's Burnt Pix, with inline Hup prices.
-  // Nothing here holds a key. Apply sends one Universal Profile batch,
-  // or one transaction per step for a plain account, through the wallet.
+  // The connected wallet's Burnt Pix. Reads only: no listings, no archive,
+  // and no transaction. Previews come from the chain image, or from IPFS
+  // when that image is an IPFS URL.
 
   const bulk = window.RefinedPixBulk;
   const chain = window.RefinedPixChain;
   const PAGE = 120;
   const UNTOUCHED_PAGE = 200;
+  const PREVIEW_PAGE = 4;
   const IMAGE_BATCH = 4;
   const SORT_KEY = "refinedpix.pix.sort";
   const ITER_PREFIX = "refinedpix.pix.iters.";
   const SEED_PREFIX = "refinedpix.pix.seeds.";
-  const GAS_KEY = "refinedpix.pix.gas";
   const VIEWS = new Set(["all", "refined", "untouched"]);
-  const SORTS = new Set(["refined", "num-asc", "num-desc", "gas"]);
+  const SORTS = new Set(["refined", "num-asc", "num-desc"]);
   const LEVELS = bulk && bulk.REFINED_LEVELS ? bulk.REFINED_LEVELS : ["1M", "2M", "3M", "4M", "7M", "10M"];
-  const STEPS = [
-    { key: "1m", label: "1M" },
-    { key: "2m", label: "2M" },
-    { key: "5m", label: "5M" },
-    { key: "10m", label: "10M" },
-  ];
-  const MEDIA = "https://media.refinedpix.com/";
-  const HUP_LISTINGS = "https://hup.refinedpix.com/";
   const en = new Intl.NumberFormat("en-US");
 
   const els = {
@@ -35,37 +27,21 @@
     empty: document.getElementById("empty"),
     more: document.getElementById("more"),
     retry: document.getElementById("retry"),
-    bar: document.getElementById("pix-bar"),
-    count: document.getElementById("pix-count"),
-    status: document.getElementById("pix-status"),
-    reset: document.getElementById("pix-reset"),
-    apply: document.getElementById("pix-apply"),
-    refDefault: document.getElementById("pix-ref-default"),
-    refApply: document.getElementById("pix-ref-apply"),
     sort: document.getElementById("pix-sort"),
     levels: document.getElementById("pix-levels"),
-    refTools: document.querySelector(".pix-ref-default"),
   };
 
   const state = {
     account: null,
     items: [],
     byId: new Map(),
-    edits: new Map(),
-    overlays: new Map(),
-    filter: "refined",
-    sort: "refined",
+    filter: "all",
+    sort: "num-asc",
     levels: new Set(LEVELS),
     shown: PAGE,
     checking: false,
     reading: false,
-    archiveSettled: false,
-    busy: false,
-    status: "",
-    statusError: false,
-    statusHref: "",
     preview: false,
-    defaultRef: "0",
   };
 
   let generation = 0;
@@ -74,7 +50,6 @@
   let imagePump = false;
   const imageQueue = [];
   const blobs = [];
-  let archive = { byToken: new Map(), bySeed: new Map() };
   let panel = null;
 
   function stored(key) {
@@ -95,95 +70,19 @@
     return bulk.tokenKey(id);
   }
 
-  function httpsUrl(value) {
-    try {
-      const url = new URL(value);
-      if (url.protocol === "https:" || url.protocol === "http:") return url.href;
-    } catch {}
-    return "";
-  }
-
-  function safeRel(value) {
-    const rel = String(value || "");
-    if (!rel || rel.includes("..") || rel.startsWith("/") || !/^[\w./-]+$/.test(rel)) return "";
-    return rel;
-  }
-
   function labelFor(item) {
     return bulk.pixCaption(item).text;
   }
 
-  function listingFromFeed(feed, tokenId, account) {
-    if (!feed || !tokenId || !account) return null;
-    const row = feed.get(keyOf(tokenId));
-    if (!row || String(row.seller || "").toLowerCase() !== account.toLowerCase()) return null;
-    return {
-      listingId: row.listingId,
-      price: row.price,
-      decimals: row.decimals == null ? 18 : row.decimals,
-      symbol: row.symbol || "LYX",
-      url: httpsUrl(row.url),
-      seller: row.seller,
-      referralBps: row.referralBps == null ? null : row.referralBps,
-    };
-  }
-
-  function isMarkAccount() {
-    return String(state.account || "").toLowerCase() === "0x7070b7cb8fae99b6c7ddd0eabe831dcb6c3047fd";
-  }
-
-  function listingForPanel(item) {
-    if (!item || !item.listing) return null;
-    const url = hupHref(item);
-    if (!url) return null;
-    return {
-      price: item.listing.price,
-      decimals: item.listing.decimals,
-      symbol: item.listing.symbol || "LYX",
-      url,
-    };
-  }
-
-  function shownItems() {
-    return visibleItems().slice(0, state.shown);
-  }
-
-  function hupHref(item) {
-    if (!item.listing) return "";
-    if (item.listing.url) return item.listing.url;
-    return `https://hup.social/nfts/42/collection/${chain.BURNT_PIX}/${item.tokenId}`;
-  }
-
-  function archiveSrc(item, key) {
-    if (!item || !item.images || !item.blockId) return "";
-    const rel = safeRel(item.images[key]);
-    if (!rel) return "";
-    return `${MEDIA}blocks/${item.blockId}/${rel}`;
-  }
-
-  function hasArchive(item) {
-    return STEPS.some((step) => archiveSrc(item, step.key));
-  }
-
-  function mediaSrc(item) {
-    if (!item) return "";
-    for (const name of bulk.previewKeysFor(item.liveIters)) {
-      const src = archiveSrc(item, name);
-      if (src) return src;
-    }
-    return "";
-  }
-
   function chainImageUrl(text) {
-    const value = String(text || "").trim();
-    if (!value) return "";
-    if (/^data:image\//i.test(value) || /^https?:\/\//i.test(value)) return value;
-    if (value.startsWith("<svg") || value.startsWith("<?xml")) {
-      const url = URL.createObjectURL(new Blob([value], { type: "image/svg+xml" }));
+    const safe = bulk.safePreview(text);
+    if (!safe) return "";
+    if (safe.startsWith("<svg") || safe.startsWith("<?xml")) {
+      const url = URL.createObjectURL(new Blob([safe], { type: "image/svg+xml" }));
       blobs.push(url);
       return url;
     }
-    return "";
+    return safe;
   }
 
   function dropBlobs() {
@@ -193,68 +92,15 @@
     }
   }
 
-  function editFor(item) {
-    return state.edits.get(keyOf(item.tokenId)) || null;
-  }
-
-  function originalPrice(item) {
-    if (item.listing && item.listing.price != null) {
-      try { return bulk.formatLyxAmount(item.listing.price); } catch { return ""; }
-    }
-    return "";
-  }
-
-  function refBaseline(item) {
-    // getListing referralBps is basis points. The field is percent: 200 → 2.
-    if (item.listing && item.listing.referralBps != null) {
-      try { return bulk.formatRefPercent(item.listing.referralBps); } catch { return "0"; }
-    }
-    if (item.listing) return "0";
-    return state.defaultRef;
-  }
-
-  function refValue(item) {
-    const edit = editFor(item);
-    if (edit && edit.refTouched && !edit.delist) return edit.ref;
-    return refBaseline(item);
-  }
-
-  function sameRef(item, ref) {
-    const parsed = bulk.parseRefPercent(ref);
-    const base = bulk.parseRefPercent(refBaseline(item));
-    if (parsed.error || base.error) return String(ref == null ? "" : ref).trim() === String(refBaseline(item)).trim();
-    return parsed.bps === base.bps;
-  }
-
-  function changeFor(item) {
-    const edit = editFor(item);
-    if (!edit) return null;
-    if (edit.delist) return bulk.draftChange(item, edit);
-    if (!item.listing && !edit.refTouched) {
-      return bulk.draftChange(item, { ...edit, ref: state.defaultRef });
-    }
-    return bulk.draftChange(item, edit);
-  }
-
-  function collectChanges() {
-    const out = [];
-    for (const item of state.items) {
-      const change = changeFor(item);
-      if (change) out.push(change);
-    }
-    return out;
-  }
-
   function activeSort() {
     return bulk.walletSortForView(state.filter, state.sort);
   }
 
   function pageStep() {
+    if (state.preview) return PREVIEW_PAGE;
     return state.filter === "untouched" ? UNTOUCHED_PAGE : PAGE;
   }
 
-  // Seeds, images, and cards follow the open view. Iterations still cover
-  // every pix, because that is what decides Refined and Untouched.
   function viewNeedsDetail(item) {
     if (!item) return false;
     if (state.filter === "all") return true;
@@ -271,10 +117,20 @@
     return bulk.sortWalletPix(filtered, activeSort());
   }
 
-  function inputValue(item) {
-    const edit = editFor(item);
-    if (edit) return edit.delist ? "" : edit.text;
-    return originalPrice(item);
+  // A pix with no chain preview is left out of the page, so it never becomes
+  // an empty tile and it does not take a slot away from the next pix.
+  function browsableItems() {
+    return visibleItems().filter((item) => !item.imageFailed);
+  }
+
+  function windowOf() {
+    const rows = browsableItems();
+    const windowItems = rows.slice(0, state.shown);
+    return { windowItems, left: Math.max(0, rows.length - windowItems.length) };
+  }
+
+  function shownItems() {
+    return windowOf().windowItems.filter((item) => item.chainSrc);
   }
 
   function setConnected(on) {
@@ -287,29 +143,11 @@
       els.empty.hidden = true;
       els.more.hidden = true;
       els.summary.textContent = "";
-      syncBar(false);
+      if (els.note) {
+        els.note.hidden = true;
+        els.note.textContent = "";
+      }
     }
-  }
-
-  function setStatus(message, flags) {
-    state.status = message || "";
-    state.statusError = !!(flags && flags.error);
-    state.statusHref = (flags && flags.href) || "";
-  }
-
-  function syncBar(show) {
-    els.bar.hidden = !show;
-    document.body.classList.toggle("has-bulk", !!show);
-    if (!show) {
-      document.documentElement.style.removeProperty("--bulk-h");
-      return;
-    }
-    const measure = () => {
-      const height = els.bar.offsetHeight;
-      if (height) document.documentElement.style.setProperty("--bulk-h", `${height}px`);
-    };
-    measure();
-    requestAnimationFrame(measure);
   }
 
   function renderSummary() {
@@ -323,52 +161,8 @@
       return;
     }
     const refined = bulk.filterWalletPix(state.items, "refined").length;
-    const listed = state.items.filter((item) => item.listing).length;
-    els.summary.textContent = `${en.format(total)} Burnt Pix · ${en.format(refined)} refined · ${en.format(listed)} listed`;
-  }
-
-  function renderBar() {
-    const info = bulk.describePending(collectChanges());
-    const show = state.busy || info.count > 0 || info.invalid > 0 || !!state.status;
-    syncBar(show);
-    if (!show) return;
-    els.count.textContent = info.text;
-    els.status.classList.toggle("is-err", state.statusError);
-    els.status.replaceChildren();
-    if (state.status) {
-      els.status.append(document.createTextNode(state.status));
-      if (state.statusHref) {
-        els.status.append(document.createTextNode(" "));
-        const link = document.createElement("a");
-        link.href = state.statusHref;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = "View ↗";
-        els.status.append(link);
-      }
-    } else if (info.invalid) {
-      const bad = collectChanges().filter((change) => change.kind === "invalid");
-      const refBad = bad.filter((change) => change.invalidField === "ref" || change.invalidField === "both").length;
-      const priceBad = bad.length - bad.filter((change) => change.invalidField === "ref").length;
-      if (refBad && !priceBad) {
-        els.status.textContent = refBad === 1
-          ? "Enter a referral from 0 to 50%."
-          : "Enter a referral from 0 to 50% on each highlighted piece.";
-      } else if (refBad && priceBad) {
-        els.status.textContent = "Check the highlighted price and referral fields.";
-      } else {
-        els.status.textContent = info.invalid === 1
-          ? "Enter a LYX price before applying."
-          : "Enter a LYX price on each highlighted piece.";
-      }
-    } else {
-      els.status.textContent = "";
-    }
-    els.apply.disabled = state.busy || info.count === 0 || info.invalid > 0;
-    els.reset.disabled = state.busy || (info.count === 0 && info.invalid === 0 && !state.status);
-    if (els.refDefault) els.refDefault.disabled = state.busy;
-    if (els.refApply) els.refApply.disabled = state.busy;
-    document.body.classList.toggle("pix-busy", state.busy);
+    const untouched = bulk.filterWalletPix(state.items, "untouched").length;
+    els.summary.textContent = `${en.format(total)} Burnt Pix · ${en.format(refined)} refined · ${en.format(untouched)} untouched`;
   }
 
   function emptyCopy() {
@@ -381,59 +175,12 @@
     return bulk.refinedBadge ? bulk.refinedBadge(iters) : null;
   }
 
-  function paintCard(card, item) {
-    const change = changeFor(item);
-    card.classList.toggle("is-pending", !!(change && change.kind !== "invalid"));
-    const pending = card.querySelector(".pix-pending");
-    if (pending) pending.textContent = change ? change.label : "";
-    const field = card.querySelector(".pix-field:not(.pix-ref)");
-    const refField = card.querySelector(".pix-ref");
-    const invalid = !!(change && change.kind === "invalid");
-    const where = change && change.invalidField;
-    if (field) field.classList.toggle("is-invalid", invalid && where !== "ref");
-    if (refField) refField.classList.toggle("is-invalid", invalid && where !== "price");
-    const slot = card.querySelector(".refined-slot");
-    if (slot) {
-      slot.replaceChildren();
-      const mark = badge(item.liveIters);
-      if (mark) slot.append(mark);
-    }
-    const id = card.querySelector(".pix-id");
-    if (id && !id.classList.contains("is-copied")) paintIdentity(id, item);
-    const stats = card.querySelector(".pix-stats");
-    if (stats) {
-      const text = bulk.formatHuntLine(item);
-      stats.textContent = text;
-      stats.classList.toggle("is-empty", text === "—");
-    }
-    const src = mediaSrc(item) || item.chainSrc || "";
-    const img = card.querySelector("img");
-    const thumb = card.querySelector(".thumb");
-    if (img && src && img.getAttribute("src") !== src) {
-      img.alt = "";
-      img.hidden = false;
-      img.src = src;
-      revealImage(img, thumb, src);
-    } else if (img && src) {
-      revealImage(img, thumb, src);
-    }
-  }
-
-  function revealImage(img, thumb, src) {
-    const done = () => {
-      if (img.getAttribute("src") !== src) return;
-      img.hidden = false;
-      if (thumb) thumb.classList.remove("empty");
-    };
-    if (img.complete && img.naturalWidth > 0) {
-      done();
-      return;
-    }
-    img.addEventListener("load", done, { once: true });
-    img.addEventListener("error", () => {
-      img.hidden = true;
-      if (thumb) thumb.classList.add("empty");
-    }, { once: true });
+  function paintIdentity(el, item) {
+    const cap = bulk.pixCaption(item);
+    el.textContent = cap.text;
+    el.dataset.copy = cap.copy || "";
+    el.dataset.label = cap.text;
+    el.removeAttribute("title");
   }
 
   function cardElement(item) {
@@ -442,55 +189,34 @@
     article.dataset.id = item.tokenId;
 
     const thumb = document.createElement("div");
-    thumb.className = "thumb empty";
+    thumb.className = "thumb";
     const art = document.createElement("button");
     art.type = "button";
     art.className = "pix-art";
-    art.setAttribute("aria-label", `Open refinement previews for ${labelFor(item)}`);
+    art.setAttribute("aria-label", `Open ${labelFor(item)}`);
     const img = document.createElement("img");
     img.alt = "";
-    img.hidden = true;
     img.decoding = "async";
-    img.loading = "lazy";
     img.width = 1024;
     img.height = 1024;
+    img.src = item.chainSrc;
+    img.addEventListener("error", () => {
+      item.imageFailed = true;
+      item.chainSrc = "";
+      scheduleRender();
+    }, { once: true });
     art.append(img);
     thumb.append(art);
     article.append(thumb);
 
     const cap = document.createElement("div");
     cap.className = "cap";
-
     const top = document.createElement("div");
     top.className = "cap-top";
-    if (item.listing) {
-      const href = hupHref(item);
-      const price = (() => {
-        try { return bulk.formatLyxAmount(item.listing.price); } catch { return ""; }
-      })();
-      const text = price ? `${price} LYX · Hup ↗` : "Hup ↗";
-      if (href) {
-        const link = document.createElement("a");
-        link.className = "hup-buy";
-        link.href = href;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = text;
-        top.append(link);
-      } else {
-        const span = document.createElement("span");
-        span.className = "hup-price";
-        span.textContent = text;
-        top.append(span);
-      }
-    } else {
-      const quiet = document.createElement("span");
-      quiet.className = "badge free";
-      quiet.textContent = "Unlisted";
-      top.append(quiet);
-    }
     const slot = document.createElement("span");
     slot.className = "refined-slot";
+    const mark = badge(item.liveIters);
+    if (mark) slot.append(mark);
     top.append(slot);
     cap.append(top);
 
@@ -500,127 +226,11 @@
     id.setAttribute("aria-label", "Copy number");
     paintIdentity(id, item);
     cap.append(id);
-
-    const stats = document.createElement("p");
-    stats.className = "pix-stats";
-    cap.append(stats);
-
-    const row = document.createElement("div");
-    row.className = "pix-price";
-    const field = document.createElement("label");
-    field.className = "pix-field";
-    const sr = document.createElement("span");
-    sr.className = "sr";
-    sr.textContent = `Price in LYX for ${labelFor(item)}`;
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "decimal";
-    input.autocomplete = "off";
-    input.spellcheck = false;
-    input.placeholder = "Price LYX";
-    input.dataset.token = item.tokenId;
-    input.dataset.field = "price";
-    input.value = inputValue(item);
-    input.disabled = state.busy;
-    const unit = document.createElement("span");
-    unit.className = "pix-unit";
-    unit.textContent = "LYX";
-    field.append(sr, input, unit);
-    row.append(field);
-
-    const refField = document.createElement("label");
-    refField.className = "pix-field pix-ref";
-    const refSr = document.createElement("span");
-    refSr.className = "sr";
-    refSr.textContent = `Referral percent for ${labelFor(item)}`;
-    const refTag = document.createElement("span");
-    refTag.className = "pix-ref-tag";
-    refTag.textContent = "Ref %";
-    const refInput = document.createElement("input");
-    refInput.type = "text";
-    refInput.inputMode = "decimal";
-    refInput.autocomplete = "off";
-    refInput.spellcheck = false;
-    refInput.placeholder = "0";
-    refInput.setAttribute("aria-label", `Ref % for ${labelFor(item)}`);
-    refInput.dataset.token = item.tokenId;
-    refInput.dataset.field = "ref";
-    refInput.value = refValue(item);
-    refInput.disabled = state.busy;
-    refField.append(refSr, refTag, refInput);
-    row.append(refField);
-
-    if (item.listing) {
-      const delist = document.createElement("button");
-      delist.type = "button";
-      delist.className = "pix-delist";
-      const change = changeFor(item);
-      delist.textContent = change && change.kind === "cancel" ? "Undo" : "Delist";
-      delist.disabled = state.busy;
-      delist.addEventListener("click", () => toggleDelist(item));
-      row.append(delist);
-    }
-    cap.append(row);
-
-    const pending = document.createElement("p");
-    pending.className = "pix-pending";
-    cap.append(pending);
     article.append(cap);
-
-    input.addEventListener("input", () => onPriceInput(item, input));
-    refInput.addEventListener("input", () => onRefInput(item, refInput));
-    paintCard(article, item);
     return article;
   }
 
-  function syncCard(input, item) {
-    if (state.status && !state.busy) setStatus("");
-    const card = input.closest(".pix-card");
-    if (card) {
-      paintCard(card, item);
-      const button = card.querySelector(".pix-delist");
-      const change = changeFor(item);
-      if (button) button.textContent = change && change.kind === "cancel" ? "Undo" : "Delist";
-    }
-    renderBar();
-  }
-
-  function onPriceInput(item, input) {
-    const text = input.value;
-    const id = keyOf(item.tokenId);
-    const existing = state.edits.get(id);
-    const refTouched = !!(existing && existing.refTouched && !existing.delist);
-    const ref = refTouched ? existing.ref : undefined;
-    const samePrice = text.trim() === originalPrice(item);
-    const refOk = !refTouched || sameRef(item, ref);
-    if (samePrice && refOk) state.edits.delete(id);
-    else state.edits.set(id, { text, delist: false, refTouched, ref });
-    syncCard(input, item);
-  }
-
-  function onRefInput(item, input) {
-    const ref = input.value;
-    const id = keyOf(item.tokenId);
-    const existing = state.edits.get(id);
-    const text = existing && !existing.delist ? existing.text : originalPrice(item);
-    const samePrice = text.trim() === originalPrice(item);
-    const parsed = bulk.parseRefPercent(ref);
-    if (samePrice && !parsed.error && sameRef(item, ref)) state.edits.delete(id);
-    else state.edits.set(id, { text, ref, delist: false, refTouched: true });
-    syncCard(input, item);
-  }
-
-  function toggleDelist(item) {
-    const id = keyOf(item.tokenId);
-    const change = changeFor(item);
-    if (change && change.kind === "cancel") state.edits.delete(id);
-    else state.edits.set(id, { text: "", delist: true });
-    if (state.status && !state.busy) setStatus("");
-    scheduleRender();
-  }
-
   function renderGrid() {
-    if (els.refTools) els.refTools.hidden = state.filter === "refined";
     renderChips();
     if (!state.preview && state.items.length && !pageReady()) {
       els.grid.replaceChildren();
@@ -628,30 +238,26 @@
       els.more.hidden = true;
       return;
     }
-    const active = document.activeElement;
-    const focusId = active && active.dataset ? active.dataset.token || "" : "";
-    const focusField = active && active.dataset && active.dataset.field ? active.dataset.field : "";
-    const caret = active && typeof active.selectionStart === "number" ? active.selectionStart : null;
     const filtered = visibleItems();
-    const slice = filtered.slice(0, state.shown);
+    const { windowItems, left } = windowOf();
+    const ready = windowItems.filter((item) => item.chainSrc);
+    const pending = windowItems.some((item) => !item.chainSrc);
     const frag = document.createDocumentFragment();
-    for (const item of slice) frag.append(cardElement(item));
+    for (const item of ready) frag.append(cardElement(item));
     els.grid.replaceChildren(frag);
-    const waiting = (state.reading || (state.checking && !pageReady())) && !slice.length;
-    els.empty.hidden = slice.length > 0 || waiting;
-    els.empty.textContent = emptyCopy();
-    const left = filtered.length - slice.length;
+    const waiting = state.reading || (state.checking && !pageReady()) || pending;
+    if (!filtered.length) els.empty.textContent = emptyCopy();
+    else els.empty.textContent = "No previews in this view.";
+    els.empty.hidden = ready.length > 0 || waiting || left > 0;
     els.more.hidden = left <= 0;
     if (left > 0) els.more.textContent = "Load more";
-    if (focusId) {
-      const match = [...els.grid.querySelectorAll("input[data-token]")].find((input) => {
-        return input.dataset.token === focusId && (input.dataset.field || "price") === (focusField || "price");
-      });
-      if (match) {
-        match.focus();
-        if (caret != null) {
-          try { match.setSelectionRange(caret, caret); } catch {}
-        }
+    if (els.note && !state.reading && !(state.checking && !pageReady())) {
+      if (pending) {
+        els.note.hidden = false;
+        els.note.textContent = "Loading previews…";
+      } else if (els.note.textContent.startsWith("Loading previews")) {
+        els.note.hidden = true;
+        els.note.textContent = "";
       }
     }
     watchCards();
@@ -664,18 +270,8 @@
       paintQueued = false;
       renderSummary();
       renderGrid();
-      renderBar();
       if (panel && panel.isOpen()) panel.sync();
     });
-  }
-
-  function cardOf(item) {
-    if (!item || !els.grid || item.tokenId == null) return null;
-    try {
-      return els.grid.querySelector(`.pix-card[data-id="${CSS.escape(String(item.tokenId))}"]`);
-    } catch {
-      return null;
-    }
   }
 
   function resetQueues() {
@@ -689,49 +285,28 @@
   }
 
   function consider(item) {
-    if (!item || !viewNeedsDetail(item)) return;
-    if (mediaSrc(item) || item.chainSrc) {
-      const card = cardOf(item);
-      if (card) paintCard(card, item);
-    } else if (state.archiveSettled && !item.imageQueued && !item.imageFailed && item.fractal) {
-      item.imageQueued = true;
-      imageQueue.push(item);
-    }
+    if (!item || !viewNeedsDetail(item) || item.chainSrc || item.imageFailed || item.imageQueued) return;
+    if (!item.fractal) return;
+    item.imageQueued = true;
+    imageQueue.push(item);
   }
 
   function enqueueVisible(items) {
-    const ranked = items.filter(Boolean).slice().sort((a, b) => {
-      const ca = cardOf(a);
-      const cb = cardOf(b);
-      const ta = ca ? ca.getBoundingClientRect().top : 0;
-      const tb = cb ? cb.getBoundingClientRect().top : 0;
-      return ta - tb;
-    });
-    for (const item of ranked) consider(item);
+    for (const item of items) consider(item);
     pumpImages();
   }
 
   function watchCards() {
     if (cardObserver) cardObserver.disconnect();
+    enqueueVisible(windowOf().windowItems.filter((item) => !item.chainSrc));
     if (!els.grid) return;
-    cardObserver = new IntersectionObserver((entries) => {
-      const hit = [];
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const item = state.byId.get(keyOf(entry.target.dataset.id));
-        if (item) hit.push(item);
-      }
-      if (hit.length) enqueueVisible(hit);
-    }, { root: null, rootMargin: "240px 0px 720px 0px", threshold: 0.01 });
-    const primed = [];
     for (const card of els.grid.querySelectorAll(".pix-card")) {
-      const item = state.byId.get(keyOf(card.dataset.id));
-      if (!item) continue;
-      const needsImage = state.archiveSettled && !(mediaSrc(item) || item.chainSrc || item.imageFailed);
-      if (needsImage) cardObserver.observe(card);
-      if (inView(card)) primed.push(item);
+      if (inView(card)) {
+        const item = state.byId.get(keyOf(card.dataset.id));
+        if (item) consider(item);
+      }
     }
-    if (primed.length) enqueueVisible(primed);
+    pumpImages();
   }
 
   async function pumpImages() {
@@ -744,13 +319,7 @@
         while (imageQueue.length && batch.length < IMAGE_BATCH) {
           const item = imageQueue.shift();
           if (!item) continue;
-          if (!viewNeedsDetail(item)) {
-            item.imageQueued = false;
-            continue;
-          }
-          if (mediaSrc(item) || item.chainSrc) {
-            const card = cardOf(item);
-            if (card) paintCard(card, item);
+          if (!viewNeedsDetail(item) || item.chainSrc || item.imageFailed) {
             item.imageQueued = false;
             continue;
           }
@@ -770,197 +339,17 @@
         }
         if (gen !== generation) return;
         for (const item of batch) {
-          if (!mediaSrc(item)) {
-            const svg = map && map.get ? map.get(item.fractal) : "";
-            const src = chainImageUrl(svg);
-            if (src) item.chainSrc = src;
-            else item.imageFailed = true;
-          }
+          const svg = map && map.get ? map.get(item.fractal) : "";
+          const src = chainImageUrl(svg);
+          if (src) item.chainSrc = src;
+          else item.imageFailed = true;
           item.imageQueued = false;
-          const card = cardOf(item);
-          if (card) paintCard(card, item);
-          if (panel && panel.isOpen() && panel.item() === item) panel.render();
         }
+        if (gen === generation) scheduleRender();
       }
     } finally {
       imagePump = false;
       if (imageQueue.length && gen === generation) pumpImages();
-    }
-  }
-
-  async function fetchFeed() {
-    const res = await fetch(HUP_LISTINGS, { cache: "no-store" });
-    if (!res.ok) throw new Error("Hup listings are unavailable.");
-    const data = await res.json();
-    const feed = new Map();
-    const listings = data && data.listings;
-    if (listings && typeof listings === "object") {
-      for (const [id, row] of Object.entries(listings)) {
-        if (id && row) feed.set(keyOf(id), row);
-      }
-    }
-    return feed;
-  }
-
-  async function refreshFeed(account) {
-    let feed = null;
-    try { feed = await fetchFeed(); } catch { return; }
-    for (const item of state.items) {
-      const id = keyOf(item.tokenId);
-      const next = listingFromFeed(feed, item.tokenId, account);
-      const overlay = state.overlays.get(id);
-      const prevBps = item.listing && item.listing.referralBps != null ? item.listing.referralBps : null;
-      if (!overlay) {
-        item.listing = keepReferral(next, prevBps);
-        continue;
-      }
-      if (overlay.kind === "cancel") {
-        if (!next) state.overlays.delete(id);
-        item.listing = null;
-        continue;
-      }
-      if (next) {
-        try {
-          if (BigInt(next.price) === overlay.wei) {
-            const overlayBps = overlay.referralBps == null ? null : BigInt(overlay.referralBps);
-            const feedBps = next.referralBps == null ? null : BigInt(next.referralBps);
-            if (feedBps != null && overlayBps != null && feedBps === overlayBps) state.overlays.delete(id);
-            const kept = overlayBps != null ? overlay.referralBps : prevBps;
-            item.listing = keepReferral(next, kept);
-            continue;
-          }
-        } catch {}
-      }
-      const keptBps = overlay.referralBps == null
-        ? ((next && next.referralBps != null) ? next.referralBps : prevBps)
-        : overlay.referralBps;
-      item.listing = {
-        listingId: (next && next.listingId) || overlay.listingId || "",
-        price: overlay.wei.toString(),
-        decimals: 18,
-        symbol: "LYX",
-        url: (next && next.url) || "",
-        seller: account,
-        referralBps: keptBps,
-        referralKnown: keptBps != null,
-      };
-    }
-  }
-
-  function keepReferral(next, prevBps) {
-    if (!next) return null;
-    if (next.referralBps != null) return next;
-    if (prevBps == null) return next;
-    return { ...next, referralBps: prevBps, referralKnown: true };
-  }
-
-  async function hydrateReferrals(gen) {
-    const ids = [];
-    for (const item of state.items) {
-      if (item.listing && item.listing.listingId != null && item.listing.listingId !== "") {
-        ids.push(item.listing.listingId);
-      }
-    }
-    if (!ids.length || !chain.readHupListings) return;
-    let map;
-    try { map = await chain.readHupListings(ids); } catch { return; }
-    if (gen !== generation) return;
-    let changed = false;
-    for (const item of state.items) {
-      if (!item.listing || item.listing.listingId == null || item.listing.listingId === "") continue;
-      let key = "";
-      try { key = BigInt(item.listing.listingId).toString(); } catch { continue; }
-      const row = map.get(key);
-      if (!row) continue;
-      const id = keyOf(item.tokenId);
-      const overlay = state.overlays.get(id);
-      if (overlay && overlay.kind !== "cancel" && overlay.referralBps != null) {
-        try {
-          const sameBps = BigInt(overlay.referralBps) === row.referralBps;
-          const samePrice = overlay.wei != null && row.price === BigInt(overlay.wei);
-          if (sameBps && samePrice) state.overlays.delete(id);
-          else continue;
-        } catch {
-          continue;
-        }
-      }
-      const prev = item.listing.referralBps == null ? null : (() => {
-        try { return BigInt(item.listing.referralBps); } catch { return null; }
-      })();
-      if (prev !== row.referralBps) changed = true;
-      item.listing.referralBps = row.referralBps;
-      item.listing.referralKnown = true;
-    }
-    if (changed && gen === generation) scheduleRender();
-  }
-
-  function safeBlockPath(value) {
-    const path = String(value || "");
-    if (!path || path.includes("..") || path.startsWith("/") || /^[a-z]+:/i.test(path) || !/^[\w./-]+$/.test(path)) return "";
-    return path;
-  }
-
-  function applyArchiveToItem(item) {
-    if (!item || !bulk || typeof bulk.archiveMatch !== "function") return;
-    const hit = bulk.archiveMatch(archive, item);
-    if (!hit) return;
-    if (hit.seed) {
-      item.seed = hit.seed;
-      item.seedFailed = false;
-      item.seedPending = false;
-    }
-    if (hit.images && hit.blockId) {
-      item.images = hit.images;
-      item.blockId = hit.blockId;
-    }
-    item.gasPerIter = hit.gasPerIter;
-    item.tier = hit.tier || "";
-    if (hit.coverage != null) item.coverage = hit.coverage;
-    if (hit.fullAt) item.fullAt = hit.fullAt;
-  }
-
-  async function readJson(url) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      return await res.json();
-    } catch {
-      return null;
-    }
-  }
-
-  async function loadArchive(gen) {
-    try {
-      const blocks = await readJson(`${MEDIA}blocks.json`);
-      const blokIndexes = await Promise.all((Array.isArray(blocks) ? blocks : []).map(async (block) => {
-        const path = safeBlockPath(block && (block.path || (block.id ? `blocks/${block.id}/index.json` : "")));
-        if (!path) return null;
-        const index = await readJson(MEDIA + path);
-        if (index && block && block.id && !index.id) index.id = block.id;
-        return index;
-      }));
-      const parts = await readJson("eerste_1m.json");
-      const eersteIndexes = await Promise.all((Array.isArray(parts) ? parts : []).map(async (part) => {
-        const path = safeBlockPath(part && part.path);
-        if (!path) return null;
-        return readJson(path);
-      }));
-      if (gen !== generation) return;
-      const indexes = [];
-      for (const index of blokIndexes) if (index) indexes.push(index);
-      for (const index of eersteIndexes) if (index) indexes.push(index);
-      archive = bulk && typeof bulk.buildArchive === "function"
-        ? bulk.buildArchive(indexes)
-        : { byToken: new Map(), bySeed: new Map() };
-      for (const item of state.items) applyArchiveToItem(item);
-      if (panel && panel.isOpen()) panel.render();
-    } catch {
-      // image() still paints pieces the archive does not list.
-    } finally {
-      if (gen === generation) {
-        state.archiveSettled = true;
-        scheduleRender();
-      }
     }
   }
 
@@ -990,12 +379,6 @@
     return { iters: ITER_PREFIX + id, seeds: SEED_PREFIX + id };
   }
 
-  function retireGasCache() {
-    // Estimates used to be stored here and were far from the index values.
-    try { localStorage.removeItem(GAS_KEY); } catch {}
-    try { sessionStorage.removeItem(GAS_KEY); } catch {}
-  }
-
   function applyCaches(account) {
     const keys = cacheKeys(account);
     const iters = { ...readMap(localStorage, keys.iters), ...readMap(sessionStorage, keys.iters) };
@@ -1014,7 +397,7 @@
   }
 
   function persistFacts() {
-    if (!state.account) return;
+    if (!state.account || state.preview) return;
     const keys = cacheKeys(state.account);
     const iters = {};
     const seeds = {};
@@ -1096,37 +479,10 @@
     els.levels.replaceChildren(frag);
   }
 
-  function paintIdentity(el, item) {
-    const cap = bulk.pixCaption(item);
-    el.textContent = cap.text;
-    el.dataset.copy = cap.copy || "";
-    el.dataset.label = cap.text;
-    el.removeAttribute("title");
-  }
-
   async function copyValue(el) {
     const value = el.dataset.copy || "";
-    if (!value) return;
-    let ok = false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(value);
-        ok = true;
-      }
-    } catch {}
-    if (!ok) {
-      try {
-        const area = document.createElement("textarea");
-        area.value = value;
-        area.readOnly = true;
-        area.style.position = "fixed";
-        area.style.left = "-999px";
-        document.body.append(area);
-        area.select();
-        ok = document.execCommand("copy");
-        area.remove();
-      } catch {}
-    }
+    if (!value || value.includes("#")) return;
+    const ok = await copyText(value);
     if (!ok) return;
     el.textContent = "Copied";
     el.classList.add("is-copied");
@@ -1167,61 +523,60 @@
       renderSummary();
     };
     try {
-    await Promise.all([
-      needIters.length && chain.readIterations
-        ? chain.readIterations(needIters.map((item) => item.tokenId), {
-          fresh,
-          onBatch: (pairs) => {
-            if (gen !== generation) return;
-            const born = [];
-            for (const [addr, n] of pairs || []) {
-              const item = byFractal.get(addr);
-              if (!item) continue;
-              if (n == null) {
-                if (!quiet && item.liveIters == null) item.iterFailed = true;
-              } else {
-                item.liveIters = n;
-                item.iterFailed = false;
-                if (viewNeedsDetail(item) && !item.seed && !item.seedFailed && !item.seedQueued) born.push(item);
+      await Promise.all([
+        needIters.length && chain.readIterations
+          ? chain.readIterations(needIters.map((item) => item.tokenId), {
+            fresh,
+            onBatch: (pairs) => {
+              if (gen !== generation) return;
+              const born = [];
+              for (const [addr, n] of pairs || []) {
+                const item = byFractal.get(addr);
+                if (!item) continue;
+                if (n == null) {
+                  if (!quiet && item.liveIters == null) item.iterFailed = true;
+                } else {
+                  item.liveIters = n;
+                  item.iterFailed = false;
+                  if (viewNeedsDetail(item) && !item.seed && !item.seedFailed && !item.seedQueued) born.push(item);
+                }
               }
-            }
-            if (born.length) scanFacts(gen, born, { seedsOnly: true, quiet });
-            touch();
-          },
-        })
-        : null,
-      needSeeds.length && chain.readSeeds
-        ? chain.readSeeds(needSeeds.map((item) => item.fractal), {
-          fresh,
-          onBatch: (pairs) => {
-            if (gen !== generation) return;
-            for (const [addr, seed] of pairs || []) {
-              const item = byFractal.get(addr);
-              if (!item) continue;
-              item.seedPending = false;
-              if (seed == null) {
-                if (!quiet && !item.seed) item.seedFailed = true;
-              } else {
-                item.seed = String(seed);
-                item.seedFailed = false;
-                applyArchiveToItem(item);
-                if (panel && panel.isOpen() && panel.item() === item) panel.render();
+              if (born.length) scanFacts(gen, born, { seedsOnly: true, quiet });
+              touch();
+            },
+          })
+          : null,
+        needSeeds.length && chain.readSeeds
+          ? chain.readSeeds(needSeeds.map((item) => item.fractal), {
+            fresh,
+            onBatch: (pairs) => {
+              if (gen !== generation) return;
+              for (const [addr, seed] of pairs || []) {
+                const item = byFractal.get(addr);
+                if (!item) continue;
+                item.seedPending = false;
+                if (seed == null) {
+                  if (!quiet && !item.seed) item.seedFailed = true;
+                } else {
+                  item.seed = String(seed);
+                  item.seedFailed = false;
+                  if (panel && panel.isOpen() && panel.item() === item) panel.render();
+                }
               }
-            }
-            if (!quiet) renderChips();
-          },
-        })
-        : null,
-    ]);
-    if (gen !== generation) return;
-    for (const item of needIters) {
-      if (item.liveIters == null && !quiet) item.iterFailed = true;
-    }
-    for (const item of needSeeds) {
-      if (!item.seed && !quiet) item.seedFailed = true;
-    }
-    persistFacts();
-    if (!quiet && gen === generation) scheduleRender();
+              if (!quiet) renderChips();
+            },
+          })
+          : null,
+      ]);
+      if (gen !== generation) return;
+      for (const item of needIters) {
+        if (item.liveIters == null && !quiet) item.iterFailed = true;
+      }
+      for (const item of needSeeds) {
+        if (!item.seed && !quiet) item.seedFailed = true;
+      }
+      persistFacts();
+      if (!quiet && gen === generation) scheduleRender();
     } catch {
       if (!quiet && gen === generation) {
         for (const item of needSeeds) if (!item.seed) item.seedFailed = true;
@@ -1296,15 +651,11 @@
     resetQueues();
     dropBlobs();
     state.preview = false;
-    state.archiveSettled = false;
     state.account = account;
     state.items = [];
     state.byId = new Map();
-    state.edits = new Map();
-    state.overlays = new Map();
     state.shown = pageStep();
     state.reading = true;
-    setStatus("");
     setConnected(true);
     els.retry.hidden = true;
     els.summary.textContent = "Reading the wallet…";
@@ -1312,7 +663,6 @@
     els.note.textContent = "Reading the wallet…";
     els.grid.replaceChildren();
     els.empty.hidden = true;
-    renderBar();
     let ids = [];
     try {
       ids = await chain.tokenIdsOf(account);
@@ -1326,190 +676,38 @@
       return;
     }
     if (gen !== generation) return;
-    let feed = new Map();
-    try { feed = await fetchFeed(); } catch { feed = new Map(); }
-    if (gen !== generation) return;
     state.items = ids.map((tokenId) => {
       const fractal = chain.fractalAddress(tokenId);
       const item = {
         tokenId,
         fractal,
         seed: "",
-        blockId: "",
-        images: null,
         liveIters: null,
         chainSrc: "",
-        listing: listingFromFeed(feed, tokenId, account),
       };
       state.byId.set(keyOf(tokenId), item);
       return item;
     });
     state.reading = false;
-    archive = { byToken: new Map(), bySeed: new Map() };
-    retireGasCache();
+    els.note.hidden = true;
     applyCaches(account);
-    loadArchive(gen);
-    hydrateReferrals(gen);
     await resolveFacts(gen);
-  }
-
-  async function applyChanges() {
-    if (state.busy || state.preview) return;
-    const changes = collectChanges().filter((change) => change.kind !== "invalid");
-    const info = bulk.describePending(changes);
-    if (!info.count) return;
-    const account = chain.getSnapshot().account;
-    if (!account) return;
-    state.busy = true;
-    setStatus("Checking listings…");
-    renderBar();
-    try {
-      const watched = changes.filter((change) => change.kind === "update" || change.kind === "cancel");
-      if (watched.length) {
-        const onchain = await chain.readHupListings(watched.map((change) => change.listingId));
-        for (const change of watched) {
-          const row = onchain.get(BigInt(change.listingId).toString());
-          if (!row || row.status !== bulk.LISTING_ACTIVE || row.seller.toLowerCase() !== account.toLowerCase()) {
-            throw new Error("A listing is no longer active. Refresh and try again.");
-          }
-          if (row.token.toLowerCase() !== bulk.ZERO_ADDRESS) {
-            throw new Error("A listing is not priced in LYX.");
-          }
-          if (change.kind === "update" && !change.referralChanged) change.referralBps = row.referralBps;
-          if (change.kind === "update" && change.referralChanged) {
-            const bps = BigInt(change.referralBps);
-            if (bps < 0n || bps > BigInt(bulk.MAX_REFERRAL_BPS)) {
-              throw new Error("Enter a referral from 0 to 50%.");
-            }
-          }
-        }
-      }
-      const lists = changes.filter((change) => change.kind === "list");
-      const operators = lists.length
-        ? await chain.readOperators(bulk.HUP_TRADE, lists.map((change) => change.tokenId))
-        : new Map();
-      const prepared = bulk.preparePriceChanges(changes, { account, operators });
-      const result = await chain.submitPriceChanges({
-        prepared,
-        onStatus: (message) => {
-          setStatus(message);
-          renderBar();
-        },
-      });
-      const done = new Set((result.doneIds || []).map(keyOf));
-      if (done.size) {
-        for (const change of changes) {
-          if (!done.has(keyOf(change.tokenId))) continue;
-          state.edits.delete(keyOf(change.tokenId));
-          if (change.kind === "cancel" || change.kind === "update" || change.kind === "list") {
-            state.overlays.set(keyOf(change.tokenId), {
-              kind: change.kind,
-              wei: change.wei,
-              listingId: change.listingId,
-              referralBps: change.referralBps,
-            });
-          }
-        }
-        await refreshFeed(account);
-        await hydrateReferrals(generation);
-      }
-      setStatus(result.message || "", {
-        error: !!result.error && !result.cancelled,
-        href: result.href || "",
-      });
-      if (result.ok) {
-        setTimeout(() => {
-          if (!state.busy && bulk.describePending(collectChanges()).count === 0) {
-            setStatus("");
-            renderBar();
-          }
-        }, 4200);
-      }
-    } catch (error) {
-      setStatus(error && error.message ? error.message : "Could not apply the changes.", { error: true });
-    } finally {
-      state.busy = false;
-      scheduleRender();
-    }
-  }
-
-  function resetEdits() {
-    if (state.busy) return;
-    state.edits.clear();
-    setStatus("");
-    scheduleRender();
-  }
-
-  async function applyDefaultRef() {
-    if (state.busy) return;
-    const gen = generation;
-    const parsed = bulk.parseRefPercent(state.defaultRef);
-    if (parsed.error) {
-      if (els.refDefault) els.refDefault.classList.add("is-invalid");
-      setStatus(parsed.error, { error: true });
-      renderBar();
-      return;
-    }
-    const text = bulk.formatRefPercent(parsed.bps);
-    state.defaultRef = text;
-    if (els.refDefault) {
-      els.refDefault.value = text;
-      els.refDefault.classList.remove("is-invalid");
-    }
-    const unknown = state.items.some((item) => item.listing && item.listing.referralBps == null);
-    if (unknown && !state.preview) {
-      setStatus("Reading referrals…");
-      renderBar();
-      await hydrateReferrals(gen);
-      if (gen !== generation || state.busy) return;
-    }
-    let skipped = 0;
-    for (const item of state.items) {
-      const id = keyOf(item.tokenId);
-      const existing = state.edits.get(id);
-      if (existing && existing.delist) continue;
-      if (!item.listing) {
-        if (existing && existing.refTouched) {
-          if (String(existing.text || "").trim() === "") state.edits.delete(id);
-          else state.edits.set(id, { text: existing.text, delist: false, refTouched: false });
-        }
-        continue;
-      }
-      if (item.listing.referralBps == null) {
-        skipped += 1;
-        continue;
-      }
-      const priceText = existing && !existing.delist ? existing.text : originalPrice(item);
-      const known = bulk.formatRefPercent(item.listing.referralBps);
-      if (priceText.trim() === originalPrice(item) && text === known) {
-        state.edits.delete(id);
-        continue;
-      }
-      state.edits.set(id, { text: priceText, ref: text, delist: false, refTouched: true });
-    }
-    if (skipped) setStatus("Referral is still unknown on some listings.");
-    else if (state.status && !state.busy) setStatus("");
-    scheduleRender();
   }
 
   function showPreview() {
     state.preview = true;
     state.account = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
-    state.edits = new Map();
-    state.overlays = new Map();
     state.items = [];
     state.byId = new Map();
-    state.defaultRef = "0";
-    if (els.refDefault) els.refDefault.value = "0";
-    state.archiveSettled = true;
+    state.shown = pageStep();
     const samples = [
-      { n: 1, seed: "311614", iters: 400000, price: "75", id: 11, color: "#8AA184", bps: 200, blockId: "eerste_1m_01", images: { "1m": "img/311614_1m.webp", "2m": "img/311614_2m.webp", "5m": "img/311614_5m.webp", "10m": "img/311614_10m.webp" } },
-      { n: 2, seed: "900001", iters: 1000000, price: "40", id: 12, color: "#6E8F78" },
-      { n: 3, seed: "1500000", iters: 3000000, price: "", id: 13, color: "#5A6E86", edit: "50", ref: "3" },
-      { n: 4, seed: "4200000", iters: 10000000, price: "30", id: 14, color: "#5C4A30", gas: 2795 },
-      { n: 5, seed: "207875068", iters: 7000000, price: "75", id: 15, color: "#7A6544", bps: 0, gas: 3100 },
-      { n: 6, seed: "12", iters: 0, price: "", id: 16, color: "#696F6A" },
-      { n: 7, seed: "", iters: 2000000, price: "", id: 17, color: "#4A6678" },
+      { n: 1, seed: "311614", iters: 4000000, color: "#8AA184" },
+      { n: 2, seed: "900001", iters: 1000000, color: "#6E8F78" },
+      { n: 3, seed: "1500000", iters: 3000000, color: "#5A6E86" },
+      { n: 4, seed: "4200000", iters: 10000000, color: "#5C4A30" },
+      { n: 5, seed: "12", iters: 0, color: "#696F6A" },
+      { n: 6, seed: "77", iters: 200000, color: "#4A6678", blank: true },
+      { n: 7, seed: "880001", iters: 7000000, color: "#7A6544" },
     ];
     for (const sample of samples) {
       const tokenId = "0x" + sample.n.toString(16).padStart(64, "0");
@@ -1518,44 +716,17 @@
         tokenId,
         fractal: chain.fractalAddress(tokenId),
         seed: sample.seed,
-        seedFailed: sample.seed === "",
-        blockId: sample.blockId || "",
-        images: sample.images || null,
         liveIters: sample.iters,
-        gasPerIter: sample.gas,
-        coverage: sample.cov,
-        tier: sample.tier || "",
-        fullAt: sample.fullAt || "",
-        chainSrc: `data:image/svg+xml,${encodeURIComponent(svg)}`,
-        listing: sample.price ? {
-          listingId: sample.id,
-          price: bulk.lyxToWei(sample.price).toString(),
-          decimals: 18,
-          symbol: "LYX",
-          url: `https://hup.social/nfts/42/${sample.id}`,
-          seller: state.account,
-          referralBps: BigInt(sample.bps || 0),
-          referralKnown: true,
-        } : null,
+        chainSrc: sample.blank ? "" : chainImageUrl(svg),
+        imageFailed: !!sample.blank,
       };
-      if (sample.edit || sample.ref) {
-        state.edits.set(keyOf(tokenId), {
-          text: sample.edit || sample.price || "",
-          ref: sample.ref,
-          delist: false,
-          refTouched: sample.ref != null,
-        });
-      }
       state.items.push(item);
       state.byId.set(keyOf(tokenId), item);
     }
     setConnected(true);
     els.note.hidden = true;
     syncControls();
-    renderSummary();
-    renderGrid();
-    renderBar();
-    loadArchive(generation);
+    scheduleRender();
   }
 
   function syncSortMenu() {
@@ -1569,10 +740,9 @@
     els.sort.value = activeSort();
   }
 
-
   async function copyText(value) {
     const text = String(value || "");
-    if (!text) return false;
+    if (!text || text.includes("#")) return false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
@@ -1595,47 +765,42 @@
     }
   }
 
-
   function syncControls() {
     for (const node of els.filters.querySelectorAll("[data-filter]")) {
       node.classList.toggle("on", node.dataset.filter === state.filter);
     }
     syncSortMenu();
-    if (els.refTools) els.refTools.hidden = state.filter === "refined";
     renderChips();
   }
 
   function restorePrefs() {
     const sort = stored(SORT_KEY);
-    state.filter = "refined";
-    if (SORTS.has(sort)) state.sort = sort;
+    state.filter = "all";
+    state.sort = SORTS.has(sort) ? sort : "num-asc";
     syncControls();
   }
 
   function boot() {
-    if (!bulk || !chain) {
-      els.note.hidden = false;
-      els.note.textContent = "This page could not load.";
+    if (!bulk || !chain || !els.grid || !els.filters) {
+      if (els.note) {
+        els.note.hidden = false;
+        els.note.textContent = "This page could not load.";
+      }
       return;
     }
-    retireGasCache();
     restorePrefs();
     panel = window.RefinedPixViewer.mount({
       list: shownItems,
       key: (item) => keyOf(item && item.tokenId),
       follow: "key",
-      image: (item, step) => archiveSrc(item, step),
-      listing: listingForPanel,
-      status: () => (isMarkAccount() ? "mark" : "minted"),
-      isMark: isMarkAccount,
+      image: (item, step) => (step ? "" : (item && item.chainSrc) || ""),
       copy: copyText,
-      mailBlock: (item) => item && item.blockId,
     });
     els.filters.addEventListener("click", (event) => {
       const button = event.target.closest("[data-filter]");
-      if (!button || state.busy) return;
+      if (!button) return;
       const next = button.dataset.filter;
-      state.filter = VIEWS.has(next) ? next : "refined";
+      state.filter = VIEWS.has(next) ? next : "all";
       state.shown = pageStep();
       if (panel) panel.close();
       syncControls();
@@ -1658,7 +823,7 @@
     if (els.levels) {
       els.levels.addEventListener("click", (event) => {
         const button = event.target.closest("[data-level]");
-        if (!button || button.disabled || state.busy) return;
+        if (!button || button.disabled) return;
         const level = button.dataset.level;
         if (!LEVELS.includes(level)) return;
         if (state.levels.has(level)) state.levels.delete(level);
@@ -1675,10 +840,10 @@
         copyValue(button);
         return;
       }
-      if (event.target.closest("input, textarea, a, label, .pix-id, .pix-delist")) return;
+      if (event.target.closest("a")) return;
       const card = event.target.closest(".pix-card");
       const item = card && state.byId.get(keyOf(card.dataset.id));
-      if (item && panel) panel.open(item);
+      if (item && item.chainSrc && panel) panel.open(item);
     });
     els.more.addEventListener("click", () => {
       state.shown += pageStep();
@@ -1687,21 +852,6 @@
     els.retry.addEventListener("click", () => {
       const account = chain.getSnapshot().account;
       if (account) load(account);
-    });
-    els.reset.addEventListener("click", resetEdits);
-    els.apply.addEventListener("click", () => { applyChanges(); });
-    if (els.refDefault) {
-      els.refDefault.addEventListener("input", () => {
-        state.defaultRef = els.refDefault.value;
-        const parsed = bulk.parseRefPercent(state.defaultRef);
-        els.refDefault.classList.toggle("is-invalid", !!parsed.error);
-        if (state.status && !state.busy) setStatus("");
-        scheduleRender();
-      });
-    }
-    if (els.refApply) els.refApply.addEventListener("click", () => { applyDefaultRef(); });
-    window.addEventListener("resize", () => {
-      if (!els.bar.hidden) syncBar(true);
     });
     chain.onChange(() => {
       const account = chain.getSnapshot().account;
@@ -1712,8 +862,6 @@
         state.account = null;
         state.items = [];
         state.byId = new Map();
-        state.edits.clear();
-        state.overlays.clear();
         dropBlobs();
         if (panel) panel.close();
         setConnected(false);
