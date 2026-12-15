@@ -1,15 +1,12 @@
-// The one pix viewer. Schatkamer and My Pix both open this panel:
-// pager, 10M previews, number, sale or price, gas, tier, iterations, and the
-// same outbound links. The page supplies the list and the image URLs.
+// The pix viewer: pager, the chain preview, the number, and iterations.
+// Step buttons appear only when a preview exists for that step. There is no
+// sale control and no mint or copy-seed action.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.RefinedPixViewer = api;
 })(typeof globalThis !== "undefined" ? globalThis : null, function () {
   const COLLECTION = "0x3983151e0442906000dab83c8b1cf3f2d2535f82";
-  const UE_ASSET = `https://universaleverything.io/asset/${COLLECTION}/tokenId/`;
-  const HUP_PROFILE = "https://hup.social/@minimalnl";
-  const MAIL_TO = "mark.minimalnl@gmail.com";
   const STEPS = [
     { key: "1m", label: "1M" },
     { key: "2m", label: "2M" },
@@ -22,107 +19,14 @@
     return en.format(n ?? 0);
   }
 
-  function formatLyx(price, decimals = 18, symbol = "LYX") {
-    let raw;
-    try {
-      raw = BigInt(typeof price === "bigint" ? price : String(price));
-    } catch {
-      return "";
-    }
-    const places = 4;
-    const dec = Number.isFinite(Number(decimals)) && Number(decimals) >= 0 ? Math.floor(Number(decimals)) : 18;
-    const scale = 10n ** BigInt(dec);
-    const neg = raw < 0n;
-    if (neg) raw = -raw;
-    let whole = raw / scale;
-    const frac = raw % scale;
-    let fracStr = "";
-    if (frac !== 0n) {
-      let digits = frac.toString().padStart(dec, "0");
-      if (digits.length > places) {
-        let rounded = BigInt(digits.slice(0, places));
-        if ((digits[places] || "0") >= "5") rounded += 1n;
-        const limit = 10n ** BigInt(places);
-        if (rounded >= limit) {
-          whole += 1n;
-          digits = "";
-        } else {
-          digits = rounded.toString().padStart(places, "0");
-        }
-      }
-      fracStr = digits.replace(/0+$/, "");
-    }
-    const body = fracStr ? `${whole.toString()}.${fracStr}` : whole.toString();
-    return `${neg ? "-" : ""}${body} ${symbol || "LYX"}`;
-  }
-
-  function globals() {
-    return typeof globalThis !== "undefined" ? globalThis : {};
-  }
-
-  function preferredIter(item) {
-    const bulk = globals().RefinedPixBulk;
-    const pick = bulk && bulk.bestPreviewKey;
-    const key = pick ? pick(item && item.images) : "";
-    return key || "10m";
-  }
-
-  function statusOf(item, host) {
-    if (host && typeof host.status === "function") {
-      const value = host.status(item);
-      if (value) return value;
-    }
-    return item && item.status || "";
-  }
-
-  function listingOf(item, host) {
-    if (!host || typeof host.listing !== "function") return null;
-    return host.listing(item) || null;
-  }
-
-  function canListItem(item, listing, host) {
-    if (host && typeof host.canList === "function") return !!host.canList(item);
-    const mark = host && typeof host.isMark === "function" && host.isMark();
-    return !!(mark && statusOf(item, host) === "mark" && item && item.tokenId && !listing);
-  }
-
-  // Which sale control and which links the Schatkamer panel draws.
-  function decidePanel(item, listing, canList) {
-    const status = item && item.status || "";
-    let sale = "";
-    if (listing) sale = "price";
-    else if (status === "mark") sale = "for-sale";
-    else if (status === "minted") sale = "minted";
-    const links = [];
-    if (status === "mark" || status === "minted" || (listing && item && item.tokenId)) {
-      if (item && item.tokenId) links.push("ue");
-      if (status === "mark") {
-        links.push("hup");
-        if (listing) links.push("email");
-        else if (canList) links.push("list");
-      }
-    } else if (status === "free") {
-      links.push("copy", "mint");
-    }
-    return { sale, links };
-  }
-
   function tokenHref(tokenId) {
-    return `${UE_ASSET}${tokenId}`;
+    return `https://universaleverything.io/asset/${COLLECTION}/tokenId/${tokenId}`;
   }
 
-  function hupListHref(item) {
-    return `https://hup.social/nfts/42/collection/${COLLECTION}/${String(item.tokenId).toLowerCase()}`;
-  }
-
-  function blockNumber(id) {
-    const match = String(id || "").match(/(\d+)/);
-    return match ? match[1].padStart(2, "0") : "";
-  }
-
-  function blockLabel(id) {
-    const num = blockNumber(id);
-    return num ? `Blok ${num}` : "Blok";
+  // Owned pix link out to the token. Free-seed mint and copy actions are gone.
+  function viewerLinks(item) {
+    if (item && item.tokenId) return ["ue"];
+    return [];
   }
 
   function mount(host) {
@@ -133,6 +37,8 @@
       close: doc.getElementById("dlg-close"),
       hero: doc.getElementById("dlg-hero"),
       heroImg: doc.getElementById("dlg-hero-img"),
+      note: doc.getElementById("dlg-note"),
+      bar: doc.getElementById("dlg-bar"),
       dlgIters: doc.getElementById("dlg-iters"),
       thumbs: doc.getElementById("dlg-thumbs"),
       fsOpen: doc.getElementById("dlg-fs"),
@@ -148,7 +54,7 @@
 
     let index = -1;
     let currentKey = "";
-    let iter = "10m";
+    let iter = "";
     let lastFocus = null;
     let opened = false;
 
@@ -182,324 +88,113 @@
       return rows[index] || null;
     }
 
-    function mailBlockId(row) {
-      if (typeof host.mailBlock === "function") return host.mailBlock(row) || "";
-      return row && row.blockId || "";
-    }
-
-    function mailParts(row) {
-      const id = mailBlockId(row);
-      const num = blockNumber(id);
-      const label = blockLabel(id);
-      const subject = `Burnt Pix #${row.seed} (Blok ${num})`;
-      let body = `Hi Mark,\n\nI would like to buy Burnt Pix seed ${row.seed} (${label}).\n\n`;
-      if (row.tokenId) {
-        body += `Token ID: ${row.tokenId}\n`;
-        body += `Universal Everything: ${tokenHref(row.tokenId)}\n`;
+    function stepSources(row) {
+      const found = [];
+      for (const step of STEPS) {
+        const src = imageOf(row, step.key);
+        if (src) found.push({ key: step.key, label: step.label, src });
       }
-      body += "My offer (LYX): ";
-      const su = encodeURIComponent(subject);
-      const bd = encodeURIComponent(body);
-      return {
-        subject,
-        body,
-        mailto: `mailto:${MAIL_TO}?subject=${su}&body=${bd}`,
-        gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(MAIL_TO)}&su=${su}&body=${bd}`,
-        copyText: `${MAIL_TO}\n\nSubject: ${subject}\n\n${body}`,
-      };
+      return found;
     }
 
-    function closeMail() {
-      if (!doc) return;
-      const pop = doc.getElementById("mail-pop");
-      if (pop) pop.remove();
-      doc.querySelectorAll(".sale-btn[aria-expanded='true']").forEach((btn) => {
-        btn.setAttribute("aria-expanded", "false");
-      });
-    }
-
-    function placeMailPop(pop, anchor) {
-      const rect = anchor.getBoundingClientRect();
-      const pad = 8;
-      pop.style.position = "fixed";
-      const width = pop.offsetWidth;
-      const height = pop.offsetHeight;
-      let top = rect.bottom + pad;
-      let left = rect.left;
-      if (top + height > window.innerHeight - pad) top = rect.top - pad - height;
-      if (left + width > window.innerWidth - pad) left = Math.max(pad, rect.right - width);
-      if (left < pad) left = pad;
-      if (top < pad) top = pad;
-      pop.style.top = `${top}px`;
-      pop.style.left = `${left}px`;
-    }
-
-    function openMailPop(anchor, row, event) {
-      if (event) {
-        event.preventDefault();
-        event.stopPropagation();
+    function heroOf(row) {
+      const steps = stepSources(row);
+      if (steps.length) {
+        return steps.find((step) => step.key === iter) || steps[steps.length - 1];
       }
-      const already = anchor.getAttribute("aria-expanded") === "true";
-      closeMail();
-      if (already) return;
-      const parts = mailParts(row);
-      const pop = doc.createElement("div");
-      pop.id = "mail-pop";
-      pop.className = "mail-pop";
-      pop.setAttribute("role", "menu");
-
-      const gmail = doc.createElement("a");
-      gmail.href = parts.gmail;
-      gmail.target = "_blank";
-      gmail.rel = "noopener noreferrer";
-      gmail.textContent = "Gmail ↗";
-      gmail.setAttribute("role", "menuitem");
-      gmail.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        closeMail();
-      });
-
-      const app = doc.createElement("a");
-      app.href = parts.mailto;
-      app.textContent = "Mail app ↗";
-      app.setAttribute("role", "menuitem");
-      app.addEventListener("click", (ev) => ev.stopPropagation());
-      app.addEventListener("click", () => closeMail());
-
-      const copyBtn = doc.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.textContent = "Copy message";
-      copyBtn.setAttribute("role", "menuitem");
-      copyBtn.addEventListener("click", async (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const ok = await copy(parts.copyText);
-        if (ok) {
-          copyBtn.textContent = "Copied";
-          copyBtn.classList.add("done");
-          setTimeout(() => closeMail(), 1500);
-        }
-      });
-
-      pop.append(gmail, app, copyBtn);
-      doc.body.appendChild(pop);
-      anchor.setAttribute("aria-expanded", "true");
-      placeMailPop(pop, anchor);
-    }
-
-    function stopClick(el) {
-      el.addEventListener("click", (event) => event.stopPropagation());
-      return el;
-    }
-
-    function saleButton(row, variant) {
-      const btn = doc.createElement("button");
-      btn.type = "button";
-      btn.className = variant === "meta" ? "sale-btn sale-btn-meta" : "badge mark sale-btn";
-      btn.textContent = "For sale by Mark ↗";
-      btn.title = "Email Mark about this pix";
-      btn.setAttribute("aria-haspopup", "menu");
-      btn.setAttribute("aria-expanded", "false");
-      btn.addEventListener("click", (event) => openMailPop(btn, row, event));
-      return btn;
-    }
-
-    function hupBuyLink(listing, variant) {
-      const price = formatLyx(listing.price, listing.decimals, listing.symbol || "LYX");
-      const link = doc.createElement("a");
-      link.href = listing.url;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.className = variant === "meta" ? "hup-buy hup-buy-meta" : "hup-buy";
-      link.textContent = variant === "meta" ? "Buy on Hup ↗" : `${price} · Hup ↗`;
-      if (price) link.title = price;
-      return stopClick(link);
-    }
-
-    function hupListLink(row) {
-      const link = doc.createElement("a");
-      link.href = hupListHref(row);
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.className = "hup-list";
-      link.textContent = "List on Hup ↗";
-      return stopClick(link);
-    }
-
-    function quietMailLink(row) {
-      const btn = doc.createElement("button");
-      btn.type = "button";
-      btn.className = "hup-mail";
-      btn.textContent = "Email Mark";
-      btn.addEventListener("click", (event) => openMailPop(btn, row, event));
-      return btn;
+      const src = imageOf(row) || "";
+      return src ? { key: "", label: "", src } : null;
     }
 
     function fillImage(node, src, alt) {
       if (!node) return;
       node.onerror = null;
-      if (src) {
-        node.removeAttribute("hidden");
-        node.alt = alt || "";
-        node.onerror = () => {
-          node.onerror = null;
-          node.removeAttribute("src");
-          node.classList.add("ph");
-        };
-        node.src = src;
-        node.classList.remove("ph");
-      } else {
+      if (!src) {
         node.removeAttribute("src");
         node.alt = "";
-        node.classList.add("ph");
+        node.hidden = true;
+        return;
       }
+      node.hidden = false;
+      node.alt = alt || "";
+      node.onerror = () => {
+        node.onerror = null;
+        node.removeAttribute("src");
+        node.hidden = true;
+      };
+      if (node.getAttribute("src") !== src) node.src = src;
     }
 
-    function renderIterSwitch(box, selected) {
-      if (!box) return;
-      box.innerHTML = "";
-      for (const step of STEPS) {
-        const btn = doc.createElement("button");
-        btn.type = "button";
-        btn.dataset.iter = step.key;
-        btn.textContent = step.label;
-        if (step.key === selected) btn.classList.add("on");
-        btn.addEventListener("click", (event) => {
-          event.stopPropagation();
-          setIter(step.key);
-        });
-        box.appendChild(btn);
+    function renderSteps(row) {
+      const steps = stepSources(row);
+      const show = steps.length > 1;
+      if (els.dlgIters) els.dlgIters.hidden = !show;
+      if (els.thumbs) els.thumbs.hidden = !show;
+      if (els.fsIters) els.fsIters.hidden = !show;
+      if (els.bar) els.bar.hidden = false;
+      if (!show) {
+        if (els.dlgIters) els.dlgIters.replaceChildren();
+        if (els.thumbs) els.thumbs.replaceChildren();
+        if (els.fsIters) els.fsIters.replaceChildren();
+        return steps;
       }
-    }
-
-    function renderThumbs(row) {
-      if (!els.thumbs) return;
-      els.thumbs.innerHTML = "";
-      for (const step of STEPS) {
-        const btn = doc.createElement("button");
-        btn.type = "button";
-        btn.dataset.iter = step.key;
-        if (step.key === iter) btn.classList.add("on");
-        const src = imageOf(row, step.key);
-        if (src) {
+      const paint = (box) => {
+        if (!box) return;
+        box.replaceChildren();
+        for (const step of steps) {
+          const btn = doc.createElement("button");
+          btn.type = "button";
+          btn.dataset.iter = step.key;
+          btn.textContent = step.label;
+          if (step.key === iter) btn.classList.add("on");
+          btn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            setIter(step.key);
+          });
+          box.append(btn);
+        }
+      };
+      paint(els.dlgIters);
+      paint(els.fsIters);
+      if (els.thumbs) {
+        els.thumbs.replaceChildren();
+        for (const step of steps) {
+          const btn = doc.createElement("button");
+          btn.type = "button";
+          btn.dataset.iter = step.key;
+          if (step.key === iter) btn.classList.add("on");
           const img = doc.createElement("img");
-          img.src = src;
+          img.src = step.src;
           img.alt = step.label;
-          btn.appendChild(img);
-        } else {
-          const ph = doc.createElement("div");
-          ph.className = "ph";
-          btn.appendChild(ph);
-        }
-        const cap = doc.createElement("span");
-        cap.textContent = step.label;
-        btn.appendChild(cap);
-        btn.addEventListener("click", () => setIter(step.key));
-        els.thumbs.appendChild(btn);
-      }
-    }
-
-    function updatePreviewImages(row) {
-      const src = imageOf(row, iter);
-      const label = STEPS.find((step) => step.key === iter)?.label || "";
-      const alt = src ? `${row.seed} bij ${label}` : "";
-      fillImage(els.heroImg, src, alt);
-      if (els.hero) els.hero.classList.toggle("empty", !src);
-      fillImage(els.fsImg, src, alt);
-      for (const box of [els.dlgIters, els.fsIters, els.thumbs]) {
-        if (!box) continue;
-        for (const btn of box.querySelectorAll("[data-iter]")) {
-          btn.classList.toggle("on", btn.dataset.iter === iter);
+          const cap = doc.createElement("span");
+          cap.textContent = step.label;
+          btn.append(img, cap);
+          btn.addEventListener("click", () => setIter(step.key));
+          els.thumbs.append(btn);
         }
       }
-    }
-
-    function fillRefinedSlot(slot, iters) {
-      if (!slot) return;
-      slot.innerHTML = "";
-      const bulk = globals().RefinedPixBulk;
-      const badge = bulk && typeof bulk.refinedBadge === "function" ? bulk.refinedBadge(iters) : null;
-      if (badge) slot.appendChild(badge);
-    }
-
-    function flashCopied(btn) {
-      clearTimeout(btn._copyTimer);
-      btn.classList.add("done");
-      btn._copyTimer = setTimeout(() => btn.classList.remove("done"), 1500);
+      return steps;
     }
 
     function renderMeta(row) {
-      const detail = globals().RefinedPixDetail;
+      const detail = typeof globalThis !== "undefined" ? globalThis.RefinedPixDetail : null;
       if (!row || !els.meta || !detail) return;
-      closeMail();
-      const listing = listingOf(row, host);
-      const view = Object.assign({}, row, { status: statusOf(row, host) });
-      const choice = decidePanel(view, listing, canListItem(row, listing, host));
       const idRow = detail.renderIdentity(row, (value) => copy(value));
       const facts = detail.renderFacts(row);
-      els.meta.innerHTML = "";
-      els.meta.append(idRow, facts);
-
-      if (choice.sale) {
-        const saleRow = doc.createElement("div");
-        saleRow.className = "meta-sale";
-        if (choice.sale === "price") {
-          const price = doc.createElement("span");
-          price.className = "hup-price";
-          price.textContent = formatLyx(listing.price, listing.decimals, listing.symbol || "LYX");
-          saleRow.append(price, hupBuyLink(listing, "meta"));
-        } else if (choice.sale === "for-sale") {
-          saleRow.appendChild(saleButton(row, "meta"));
-        } else {
-          const mintedBadge = doc.createElement("div");
-          mintedBadge.className = "badge minted";
-          mintedBadge.textContent = "minted";
-          saleRow.appendChild(mintedBadge);
-        }
-        const metaSlot = doc.createElement("span");
-        metaSlot.className = "refined-slot";
-        fillRefinedSlot(metaSlot, row.liveIters);
-        saleRow.appendChild(metaSlot);
-        els.meta.insertBefore(saleRow, facts);
+      els.meta.replaceChildren(idRow, facts);
+      const links = viewerLinks(row);
+      if (!links.length) return;
+      const box = doc.createElement("div");
+      box.className = "links";
+      if (links.includes("ue")) {
+        const ue = doc.createElement("a");
+        ue.href = tokenHref(row.tokenId);
+        ue.target = "_blank";
+        ue.rel = "noopener";
+        ue.textContent = "Universal Everything ↗";
+        box.append(ue);
       }
-
-      if (choice.links.length) {
-        const links = doc.createElement("div");
-        links.className = "links";
-        if (choice.links.includes("ue")) {
-          const ue = doc.createElement("a");
-          ue.href = tokenHref(row.tokenId);
-          ue.target = "_blank";
-          ue.rel = "noopener";
-          ue.textContent = "Universal Everything ↗";
-          links.appendChild(ue);
-        }
-        if (choice.links.includes("hup")) {
-          const hup = doc.createElement("a");
-          hup.href = HUP_PROFILE;
-          hup.target = "_blank";
-          hup.rel = "noopener";
-          hup.textContent = "Hup ↗";
-          links.appendChild(hup);
-        }
-        if (choice.links.includes("email")) links.appendChild(quietMailLink(row));
-        if (choice.links.includes("list")) links.appendChild(hupListLink(row));
-        if (choice.links.includes("copy")) {
-          const copyBtn = doc.createElement("button");
-          copyBtn.type = "button";
-          copyBtn.className = "copy-seed";
-          copyBtn.innerHTML = '<span class="copy-idle">Copy seed</span><span class="copy-done">Copied</span>';
-          copyBtn.addEventListener("click", async () => {
-            const ok = await copy(row.seed);
-            if (ok) flashCopied(copyBtn);
-          });
-          links.appendChild(copyBtn);
-        }
-        if (choice.links.includes("mint") && typeof host.mintButton === "function") {
-          links.appendChild(host.mintButton(row));
-        }
-        if (links.childNodes.length) els.meta.appendChild(links);
-      }
+      els.meta.append(box);
     }
 
     function render() {
@@ -518,26 +213,31 @@
       if (els.pos) els.pos.textContent = `${formatCount(index + 1)} / ${formatCount(total)}`;
       if (els.prev) els.prev.disabled = index <= 0;
       if (els.next) els.next.disabled = index >= total - 1;
-      renderIterSwitch(els.dlgIters, iter);
-      renderIterSwitch(els.fsIters, iter);
-      renderThumbs(row);
+      const steps = renderSteps(row);
+      if (steps.length && !steps.some((step) => step.key === iter)) iter = steps[steps.length - 1].key;
+      const hero = heroOf(row);
+      const alt = hero && hero.label ? `${row.seed || "Pix"} at ${hero.label}` : (row.seed || "Pix");
+      fillImage(els.heroImg, hero && hero.src, alt);
+      fillImage(els.fsImg, hero && hero.src, alt);
+      if (els.hero) els.hero.classList.toggle("empty", !(hero && hero.src));
+      if (els.note) els.note.hidden = !!(hero && hero.src);
       renderMeta(row);
-      updatePreviewImages(row);
     }
 
     function setIter(key) {
-      if (!STEPS.some((step) => step.key === key)) return;
-      iter = key;
       const row = item();
-      if (!row) return;
-      updatePreviewImages(row);
+      if (!row || !stepSources(row).some((step) => step.key === key)) return;
+      iter = key;
+      render();
     }
 
     function stepIter(delta) {
-      const at = STEPS.findIndex((step) => step.key === iter);
+      const row = item();
+      const steps = row ? stepSources(row) : [];
+      const at = steps.findIndex((step) => step.key === iter);
       const next = at + delta;
-      if (next < 0 || next >= STEPS.length) return;
-      setIter(STEPS[next].key);
+      if (next < 0 || next >= steps.length) return;
+      setIter(steps[next].key);
     }
 
     function fullscreen() {
@@ -546,10 +246,9 @@
 
     function openFullscreen() {
       const row = item();
-      if (!row || !els.fs) return;
-      renderIterSwitch(els.fsIters, iter);
-      updatePreviewImages(row);
+      if (!row || !els.fs || !heroOf(row)) return;
       els.fs.hidden = false;
+      render();
       if (els.fsClose) els.fsClose.focus();
     }
 
@@ -568,7 +267,8 @@
       }
       index = at;
       currentKey = keyOf(rows[at] || row);
-      iter = preferredIter(rows[at] || row);
+      const steps = stepSources(rows[at] || row);
+      iter = steps.length ? steps[steps.length - 1].key : "";
       lastFocus = doc.activeElement;
       opened = true;
       render();
@@ -584,12 +284,12 @@
       if (next < 0 || next >= rows.length) return;
       index = next;
       currentKey = keyOf(rows[next]);
-      iter = preferredIter(rows[next]);
+      const steps = stepSources(rows[next]);
+      iter = steps.length ? steps[steps.length - 1].key : "";
       render();
     }
 
     function close() {
-      closeMail();
       closeFullscreen();
       opened = false;
       index = -1;
@@ -629,12 +329,10 @@
           if (event.target === els.fs) closeFullscreen();
         });
       }
-      doc.addEventListener("click", (event) => {
-        if (!event.target.closest("#mail-pop") && !event.target.closest(".sale-btn")) closeMail();
-      });
       doc.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && doc.getElementById("mail-pop")) closeMail();
         if (!els.overlay || els.overlay.hidden) return;
+        const typing = event.target && /^(input|textarea|select)$/i.test(event.target.tagName || "");
+        if (typing) return;
         const fsOpenNow = fullscreen();
         if (event.key === "Escape") {
           if (fsOpenNow) closeFullscreen();
@@ -643,45 +341,20 @@
         }
         if (event.key === "ArrowLeft") {
           event.preventDefault();
-          if (fsOpenNow) stepIter(-1);
+          if (fsOpenNow && stepSources(item()).length > 1) stepIter(-1);
           else shift(-1);
           return;
         }
         if (event.key === "ArrowRight") {
           event.preventDefault();
-          if (fsOpenNow) stepIter(1);
+          if (fsOpenNow && stepSources(item()).length > 1) stepIter(1);
           else shift(1);
-          return;
-        }
-        if (fsOpenNow && ["1", "2", "3", "4"].includes(event.key)) {
-          event.preventDefault();
-          setIter(STEPS[Number(event.key) - 1].key);
         }
       });
-      window.addEventListener("scroll", closeMail, { passive: true });
-      window.addEventListener("resize", closeMail);
     }
 
-    return {
-      open,
-      close,
-      shift,
-      render,
-      sync,
-      item,
-      isOpen,
-      fullscreen,
-      setIter,
-      stepIter,
-      openFullscreen,
-      closeFullscreen,
-      closeMail,
-      saleButton,
-      hupBuyLink,
-      hupListLink,
-      quietMailLink,
-    };
+    return { open, close, shift, render, sync, item, isOpen, fullscreen, setIter, openFullscreen, closeFullscreen };
   }
 
-  return { mount, formatLyx, preferredIter, decidePanel, tokenHref, hupListHref };
+  return { mount, tokenHref, viewerLinks, STEPS };
 });
