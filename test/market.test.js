@@ -89,3 +89,78 @@ test("reject a recipient without the UP interface before each transfer simulatio
   const C={callAt:async()=>"0x"+B.word(0)};
   await assert.rejects(M.prepare(C,{account,action:"transfer",to,tokens}),/Recipient/);
 });
+
+test("only the exact saved pair can opt into direct delivery",()=>{
+  const destination="0x1F63a5d9d073206cF0CE33bcE8c8499A2d71Eb1f";
+  assert.equal(M.savedRecipient(G.HOME),destination);
+  assert.equal(M.savedRecipient(account),"");
+  const direct={account:G.HOME,action:"transfer",to:destination,direct:true,tokens};
+  const sender=G.HOME.toLowerCase();
+  const owned=rows.map(r=>({...r,owner:sender}));
+  const forced=B.encodeTransferBatch({from:[sender,sender],to:[destination,destination],tokenIds:tokens,force:[true,true],data:["0x","0x"]});
+  assert.ok(M.build(direct,owned).data.includes(forced.slice(2)));
+  assert.ok(!M.build({...direct,direct:false},owned).data.includes(forced.slice(2)));
+  for(const change of [{account},{to},{action:"list"},{direct:"true"},{to:destination.slice(0,-1)+"0"}])
+    assert.throws(()=>M.validate({...direct,...change}));
+});
+test("direct transfers stop if the recipient has code or the RPC returns incomplete data",async()=>{
+  for(const code of ["0xabc","0x00",null]){
+    const C={rpc:async()=>code};
+    await assert.rejects(M.prepare(C,{account:G.HOME,action:"transfer",to:M.savedRecipient(G.HOME),tokens,direct:true}),/contract code/);
+  }
+});
+
+test("1F63 can return only to 7070, via the registry with force off",()=>{
+  const sender=M.savedRecipient(G.HOME);
+  const from=sender.toLowerCase();
+  const recipient=M.savedRecipient(sender);
+  assert.equal(recipient,G.HOME);
+  assert.ok(Object.isFrozen(M));
+  const d={account:sender,to:recipient,tokens,action:"transfer"};
+  const facts=rows.map(r=>({...r,owner:from}));
+  assert.deepEqual(M.build(d,facts),{from,to:B.BURNT_PIX,value:"0x0",
+    data:B.encodeTransferBatch({from:[from,from],to:[recipient,recipient],tokenIds:tokens,force:[false,false],data:["0x","0x"]})});
+  for(const change of [{to},{direct:true},{to:recipient.slice(0,-1)+"0"}])
+    assert.throws(()=>M.build({...d,...change},facts));
+  assert.throws(()=>M.build(d,rows));
+});
+test("reject a changed 1F63 sender and a destination without UP support",async()=>{
+  const d={account:M.savedRecipient(G.HOME),to:G.HOME,tokens,action:"transfer"};
+  await assert.rejects(M.prepare({callAt:async()=>"0x"},d),/Universal Profile/);
+  const C={callAt:async()=>"0x"+B.word(1),rpc:async method=>method==="eth_chainId"?"0x2a":"0x01"};
+  await assert.rejects(M.prepare(C,d),/sending address/);
+});
+
+test("public gallery combines one block of holdings, deduplicates and flags a missing wallet",async()=>{
+  const C={rpc:async()=>"0x1a",tokenIdsOf:async(owner,block)=>{
+    assert.equal(block,"0x1a");
+    return owner===G.HOME?[tokens[0]]:tokens;
+  }};
+  const result=await G.combined(C);
+  assert.equal(result.entries.size,2);
+  assert.equal(result.entries.get(tokens[1]),"1F63");
+  C.tokenIdsOf=async owner=>{if(owner===G.SECOND) throw Error();return tokens;};
+  const partial=await G.combined(C);
+  assert.equal(partial.missing,"1F63");
+  assert.equal(partial.entries.get(tokens[1]),"7070");
+});
+test("1F63 listings separate permission, listing, cancellation and revocation",()=>{
+  const sender=G.SECOND,owner=sender.toLowerCase(),token=tokens[0];
+  const d={...request,account:sender,tokens:[token]};
+  const row={owner,token,approved:false};
+  const auth=M.build(d,[row]);
+  assert.equal(auth.to,B.BURNT_PIX);
+  assert.equal(auth.data,B.encodeAuthorizeOperator(B.HUP_TRADE,token,"0x"));
+  row.approved=true;
+  const list=M.build(d,[row]);
+  assert.equal(list.to,B.HUP_TRADE);
+  assert.equal(list.data,B.encodeList({seller:owner,tokenId:token,price:M.parse(d.price,18),referralBps:325n}));
+  const listed={...row,listing:{seller:owner,id:17,tokenId:token}};
+  assert.equal(M.build({...d,action:"delist"},[listed]).data,B.encodeCancelListing(17));
+  assert.throws(()=>M.build({...d,action:"revoke"},[listed]));
+  const revoke=M.build({...d,action:"revoke"},[row]);
+  assert.equal(revoke.to,B.BURNT_PIX);
+  assert.ok(revoke.data.startsWith("0xdb8c9663"+B.word(B.HUP_TRADE)+B.word(token)));
+  assert.throws(()=>M.validate({...d,tokens}));
+  assert.throws(()=>M.validate({...d,account:G.HOME,action:"revoke"}));
+});

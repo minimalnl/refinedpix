@@ -1,5 +1,17 @@
 (function(root,B,M) {
   const HOME = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
+  const SECOND = M.savedRecipient(HOME);
+  async function combined(C) {
+    // Read both wallets at one block to avoid gaps or double counts during transfers.
+    const block=await C.rpc("eth_blockNumber",[]);
+    const parts=await Promise.all([HOME,SECOND].map(a=>C.tokenIdsOf(a,block).catch(()=>null)));
+    if(!parts[0] && !parts[1]) throw Error("No wallet data.");
+    const entries=new Map();
+    parts.forEach((ids,i)=>{
+      for(const token of ids||[]) entries.set(token,i?"1F63":"7070");
+    });
+    return {entries,missing:!parts[0]?"7070":!parts[1]?"1F63":""};
+  }
   const STEPS = ["1m","2m","4m","7m","10m"];
   function row([hex,seed,iters,gas,listing,home]) {
     if (!/^[a-f0-9]{40}$/.test(hex) || BigInt("0x"+hex)===0n) throw Error("Invalid token.");
@@ -62,7 +74,7 @@
       } catch {r.saleUnknown=true;}
     });
   }
-  const api = {HOME,STEPS,row,search,stepsFor,populate,sales};
+  const api = {HOME,SECOND,combined,STEPS,row,search,stepsFor,populate,sales};
   if(typeof module!=="undefined") module.exports=api;
   root.RefinedPixGallery=api;
 })(globalThis,globalThis.RefinedPixBulk || require("./bulk.js"),globalThis.RefinedPixMarket || require("./market.js"));

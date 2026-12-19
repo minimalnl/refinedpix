@@ -354,10 +354,10 @@
     return out;
   }
 
-  async function tokenIdsOf(owner) {
+  async function tokenIdsOf(owner, block="latest") {
     const B = bulkApi();
     if (!B.isAddr(owner)) return [];
-    const raw = await callAt(BURNT_PIX, B.encodeTokenIdsOf(owner));
+    const raw = await rpc("eth_call",[{to:BURNT_PIX,data:B.encodeTokenIdsOf(owner)},block]);
     const ids = B.decodeBytes32Array(raw);
     if (raw !== "0x"+B.word(32)+B.word(ids.length)+ids.map(id=>id.slice(2)).join("")) throw Error("Incomplete wallet data.");
     return ids;
@@ -411,7 +411,7 @@
       setTimeout(() => {
         window.removeEventListener("eip6963:announceProvider", on);
         if (window.lukso && !seen.some(isUP)) add({ name: "Universal Profile" }, window.lukso);
-        if (window.ethereum && !seen.length) {
+        if (window.ethereum && (!seen.length || (window.ethereum.isRabby && !seen.some(w=>/rabby/i.test(w.info.name))))) {
           add({
             name: window.ethereum.isRabby ? "Rabby" : window.ethereum.isMetaMask ? "MetaMask" : "Browser wallet",
           }, window.ethereum);
@@ -429,6 +429,11 @@
 
   const bound = new WeakSet();
   function useWallet(w) {
+    if (st.provider && st.provider!==w.provider) {
+      st.account=null;
+      st.chainOk=false;
+      st.gsBalance=null;
+    }
     st.wallet = w;
     st.provider = w.provider;
     if (bound.has(w.provider)) return;
@@ -490,7 +495,8 @@
     const unchanged = () => valid() && pv && pv === st.provider && st.account?.toLowerCase() === account;
     if (!unchanged()) throw Error("Wallet changed.");
     const {tx,fee,rows} = await window.RefinedPixMarket.prepare(window.RefinedPixChain, draft);
-    if (tx.data !== reviewed.tx.data || fee !== reviewed.fee ||
+    if (tx.from !== reviewed.tx.from || tx.to !== reviewed.tx.to || tx.value !== reviewed.tx.value ||
+        tx.data !== reviewed.tx.data || fee !== reviewed.fee ||
         rows.some((r,i)=>r.seed !== reviewed.rows[i].seed || r.listing?.price !== reviewed.rows[i].listing?.price)) {
       throw Error("Details changed. Check again.");
     }

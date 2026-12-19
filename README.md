@@ -5,8 +5,7 @@ http://127.0.0.1:4381/. Run `node --test` for the offline tests.
 
 ## Gallery
 
-- Home shows the public holdings of 0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD.
-- The 1F63 tab opens the public collection at 0x1F63a5d9d073206cF0CE33bcE8c8499A2d71Eb1f.
+- Gallery combines 7070 and 1F63 at the same LUKSO block. Each wallet has its own public filter.
 - `?view=collection` covers the enumerable Burnt Pix registry. `?wallet=0x…` displays a public collection by address. Public routes do not need wallet access.
 - `?view=mine` opens the connected wallet workspace. Search supports a single number fragment, token ID, address or a list of exact numbers.
 - `node tools/index.cjs` rebuilds catalog.json using public reads at one LUKSO block. Each row contains the fractal address without 0x, seed, iterations, gas per iteration, listing ID and an optional 7070 flag. Refresh this snapshot before publishing. Wallet holdings and new registry entries are read on load. The initial filters and ordering use the snapshot. Visible cards check iterations and HUP listings again. Listed also scans the full view.
@@ -29,8 +28,8 @@ This loads 123_1m.webp and the other declared stages from that base. Each stage 
 
 ## Owner actions
 
-In My Pix, select up to 50 Pix for a transfer or up to 10 for listing or delisting. HUP listings use LYX and one price and referral percentage per batch. A delist also revokes existing HUP operator permission on the selected Pix. Transfer requires a different LUKSO Universal Profile and uses force=false. Listed Pix must be delisted before transfer.
+In My Pix, select up to 50 Pix for a transfer or up to 10 for listing or delisting from a Universal Profile. The direct 1F63 account handles one listing at a time. Permission and listing are separate transactions, as are cancellation and revocation. Check each wallet prompt. Use Revoke HUP if an approval remains after an interrupted flow. HUP listings use LYX and one price and referral percentage per batch. A delist also revokes existing HUP operator permission on the selected Pix. Standard transfers require a different LUKSO Universal Profile and use force=false. The one explicit exception is the saved direct route from 7070 to 1F63. It requires the exact address pair, empty destination code, a manual address confirmation and force=true. For the return trip, 1F63 can send only to 7070 using a direct LSP8 transferBatch with force=false. The connected sending address pays network gas. Listed Pix must be delisted before transfer.
 
-Before submission the app checks ownership, active listing state, HUP runtime SHA-256, network, sender, price and approvals and simulates the batch as the profile owner. The extension must authorize the actual operation. Permissions, fees, availability and chain state can change. No keys are stored. No user-signed transactions have been tested. Check the first small operation and receipt independently before relying on larger batches.
+Before submission the app checks ownership, active listing state, HUP runtime SHA-256, network, sender, price and approvals and simulates the batch as the profile owner or the sending account for returns. The extension must authorize the actual operation. Permissions, fees, availability and chain state can change. No keys are stored. No user-signed transactions have been tested. Check the first small operation and receipt independently before relying on larger batches.
 
 HUP code references are [contracts.js](https://github.com/web3senior/hupsocial/blob/main/src/config/contracts.js) and [HupTrade.sol](https://github.com/web3senior/hupsocial/blob/main/src/contracts/v2/Extensions/HupTrade.sol).

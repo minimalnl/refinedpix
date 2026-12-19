@@ -5,6 +5,7 @@
   const params = new URLSearchParams(location.search);
   const mode = ["collection","mine"].includes(params.get("view")) ? params.get("view") : "home";
   const shared = C.isAddr(params.get("wallet")) ? params.get("wallet") : null;
+  const combined = mode==="home" && !shared;
   const ownerMode = mode === "mine";
   const en = new Intl.NumberFormat("en-US");
   const levels = new Set(B.REFINED_LEVELS), selected = new Set();
@@ -105,6 +106,7 @@
     if(badge) line.append(badge);
     const stats=node("div","pix-stats",r.gasPerIter ?
       (r.estimated?"≈ ":"")+en.format(r.gasPerIter)+" gas / iter" : r.liveIters===0?"0 iterations":"Gas unavailable");
+    if(r.source) stats.append(node("span","origin",r.source));
     const links=node("div","links");
     link(links,V.tokenHref(r.tokenId),"Universal Everything");
     addHup(links,r);
@@ -151,9 +153,14 @@
     $("actions").hidden=!picking;
     $("selected").textContent=selected.size+" / "+M.TRANSFER_LIMIT+" selected";
     $("select").textContent=picking?"Done":"Select";
-    $("hup-limit").hidden=selected.size<=M.HUP_LIMIT;
+    const returning=M.isDirectAccount(owner);
+    $("hup-limit").hidden=selected.size<=M.actionLimit("list",owner);
+    $("hup-limit").textContent=returning?"HUP actions · one Pix at a time":"HUP listings and delistings · max 10";
     for(const button of document.querySelectorAll("[data-action]")) {
-      button.disabled=!selected.size || selected.size>M.limitFor(button.dataset.action);
+      const transfer=button.dataset.action==="transfer";
+      button.hidden=button.dataset.action==="revoke"&&!returning;
+      if(transfer) button.textContent=returning?"Transfer to 7070":"Transfer";
+      button.disabled=!selected.size || selected.size>M.actionLimit(button.dataset.action,owner);
     }
     for(const [r,card] of cards) {
       const box=card.querySelector(".pick");
@@ -265,7 +272,7 @@
     $("info").textContent="";
     if(ownerMode && !account) { $("gate").hidden=false;return; }
     note("Reading Burnt Pix…");
-    const live=account?C.tokenIdsOf(account):C.callAt(B.BURNT_PIX,"0x18160ddd").then(Number);
+    const live=combined?G.combined(C):account?C.tokenIdsOf(account):C.callAt(B.BURNT_PIX,"0x18160ddd").then(Number);
     const [data,manifest,result,gas]=await Promise.all([snapshot,previews,live.catch(()=>null),estimates]);
     if(gen!==revision) return;
     config=manifest;
@@ -273,7 +280,13 @@
     const index=new Map(all.map(r=>[r.tokenId,r]));
     const fallback=result==null;
     if(fallback && (!all.length || (account && account.toLowerCase()!==G.HOME.toLowerCase()) || ownerMode)) throw Error("Wallet unavailable.");
-    if(account) {
+    if(combined) {
+      items=fallback ? all.filter(r=>r.home) : Array.from(result.entries,([t,source])=>{
+        const item=index.get(t)||G.row([t.slice(-40)]);
+        item.source=source;
+        return item;
+      });
+    } else if(account) {
       items=fallback?all.filter(r=>r.home):result.map(t=>index.get(t)||G.row([t.slice(-40)]));
     } else {
       items=all;
@@ -297,11 +310,13 @@
       }
     }
     $("step-picker").hidden=!items.some(r=>Object.keys(r.steps).length);
-    $("share").hidden=!account;
+    $("share").hidden=!account&&!combined;
     $("select").hidden=!ownerMode||!items.length;
     $("controls").hidden=false;
-    $("retry").hidden=!fallback;
-    note(fallback?"Showing a saved snapshot. Current ownership could not be verified.":"");
+    const partial=combined && result?.missing;
+    $("retry").hidden=!fallback&&!partial;
+    note(partial ? "Could not read "+partial+". Showing one wallet only." :
+      fallback ? (combined?"Showing the saved 7070 snapshot only.":"Showing a saved snapshot. Current ownership could not be verified."):"");
     $("info").textContent=data?"Index · block "+en.format(Number(data.block))+" · ≈ Estimated gas / iter at 1M":"LUKSO";
     refilter();
   }
@@ -338,15 +353,15 @@
     render();
   }
 
-  $("home").setAttribute("aria-label","7070 gallery");
-  const secondary = $("gallery-1f63");
-  const secondAddress = secondary && new URL(secondary.href).searchParams.get("wallet");
-  const isHome = !shared || shared.toLowerCase()===G.HOME.toLowerCase();
-  if (mode!=="home" || isHome) $(mode).setAttribute("aria-current","page");
-  else if (shared.toLowerCase()===secondAddress?.toLowerCase()) secondary.setAttribute("aria-current","page");
-  $("title").textContent=ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":shared?C.short(shared):"7070";
-  $("title").hidden=mode==="home"&&!shared;
-  $("share").onclick=()=>flash($("share"),new URL(owner.toLowerCase()===G.HOME.toLowerCase()?"./":"?wallet="+owner,location.href).href);
+  const sourceId=combined?"both":shared?.toLowerCase()===G.HOME.toLowerCase()?"gallery-7070":
+    shared?.toLowerCase()===G.SECOND.toLowerCase()?"gallery-1f63":null;
+  const showSources=mode==="home" && !!sourceId;
+  $("sources").hidden=!showSources;
+  if(showSources) $(sourceId).setAttribute("aria-current","page");
+  $(mode).setAttribute("aria-current","page");
+  $("title").textContent=ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":C.short(shared);
+  $("title").hidden=showSources;
+  $("share").onclick=()=>flash($("share"),new URL(combined?"./":"?wallet="+owner,location.href).href);
   $("retry").onclick=()=>start(owner);
   $("more").onclick=()=>{limit+=filter==="untouched"?200:120;render();};
   $("select").onclick=()=>{picking=!picking;selected.clear();render();};
@@ -384,19 +399,48 @@
   } else start(mode==="collection"?null:shared||G.HOME);
   let review=null, draft=null, sending=false, requestId=0;
   const dialog=$("batch");
+  function setRecipient(direct) {
+    const saved=draft.action==="transfer" && M.savedRecipient(draft.account);
+    const returning=draft.action==="transfer" && M.isDirectAccount(draft.account);
+    draft.direct=!!(saved && direct && !returning);
+    $("destinations").hidden=!saved || returning;
+    $("fixed-title").textContent=returning?"Return to 7070":"Direct transfer to";
+    $("fixed-help").textContent=returning?"The sending address pays network gas in LYX. Check the recipient before signing.":"This address has no receiving contract. Check it on your device. Try one Pix first.";
+    $("fixed-address").textContent=saved||"";
+    $("fixed-recipient").hidden=!draft.direct && !returning;
+    $("recipient").hidden=draft.action!=="transfer" || draft.direct || returning;
+    $("to").disabled=$("recipient").hidden;
+    $("to").value="";
+    for(const id of ["profile-option","direct-option"]) {
+      const active=(id==="direct-option")===draft.direct;
+      $(id).classList.toggle("on",active);
+      $(id).setAttribute("aria-pressed",String(active));
+    }
+    $("review").textContent="";
+    $("direct-verified").checked=false;
+    $("direct-check").hidden=true;
+    $("confirm").disabled=draft.direct;
+  }
+  $("profile-option").onclick=()=>setRecipient(false);
+  $("direct-option").onclick=()=>setRecipient(true);
+  $("direct-verified").onchange=()=>{ $("confirm").disabled=!$("direct-verified").checked; };
+  function lockDraft(busy) {
+    for(const id of ["profile-option","direct-option","check-batch"]) $(id).disabled=busy;
+    for(const id of ["price","ref","to"]) $(id).readOnly=busy;
+  }
   function openBatch(action) {
-    if(!ownerMode||!owner||sending||!selected.size||selected.size>M.limitFor(action)) return;
+    if(!ownerMode||!owner||sending||!selected.size||selected.size>M.actionLimit(action,owner)) return;
     review=null;
     requestId++;
     draft={account:owner,action,tokens:[...selected].map(r=>r.tokenId)};
-    $("batch-title").textContent=({list:"List on HUP",delist:"Delist from HUP",transfer:"Transfer"})[action]+" · "+selected.size+" Pix";
+    $("batch-title").textContent=({list:"List on HUP",delist:"Delist from HUP",revoke:"Revoke HUP permission",transfer:"Transfer"})[action]+" · "+selected.size+" Pix";
     $("from").textContent="From "+owner+" · LUKSO";
     $("numbers").textContent=[...selected].map(r=>B.pixCaption(r).text).join(", ");
     $("draft").hidden=false;
     $("draft").reset();
-    $("draft").querySelector("button").disabled=false;
+    lockDraft(false);
     $("terms").hidden=action!=="list";
-    $("recipient").hidden=action!=="transfer";
+    setRecipient(false);
     $("review").textContent="";
     $("confirm").hidden=true;
     $("receipt").hidden=true;
@@ -406,18 +450,23 @@
   $("cancel").onclick=()=>dialog.close();
   dialog.oncancel=e=>{if(sending) e.preventDefault();};
   dialog.onclose=()=>{requestId++;review=null;};
-  $("draft").onsubmit=async e=>{
+  $("draft").onsubmit=e=>{
     e.preventDefault();
+    const d={...draft,price:$("price").value.trim(),ref:$("ref").value.trim()||"0",to:(draft.direct||M.isDirectAccount(draft.account))?M.savedRecipient(draft.account):$("to").value.trim()};
+    checkBatch(d);
+  };
+  async function checkBatch(d, expectedStep=null) {
     const id=++requestId;
-    const d={...draft,price:$("price").value.trim(),ref:$("ref").value.trim()||"0",to:$("to").value.trim()};
-    const submit=$("draft").querySelector("button");
-    submit.disabled=true;
+    review=null;
+    $("confirm").hidden=true;
+    lockDraft(true);
     $("review").textContent="Checking ownership and simulating…";
     try {
       if(!C.getSnapshot().chainOk) throw Error("Switch your wallet to LUKSO.");
       M.validate(d);
       const plan=await M.prepare(C,d);
       if(id!==requestId||!dialog.open) return;
+      if(expectedStep && plan.step!==expectedStep) throw Error("State changed. Close and check again.");
       $("numbers").textContent=plan.rows.map(r=>r.seed+(r.listing?" ("+M.label(r.listing)+")":"")).join(", ");
       let lines=[];
       if(d.action==="list") {
@@ -427,23 +476,37 @@
           "Referral "+M.format(ref,2)+"% · HUP fee "+M.format(plan.fee,2)+"%",
           "After both deductions · "+M.format(net)+" LYX each",
           "HUP gets transfer permission for these Pix only."];
+        if(plan.step==="approve") {
+          lines.unshift("Step 1 · Grant HUP permission for this Pix. Listing requires a separate signature.");
+          lines.push("If you stop after approval, use Revoke HUP to remove permission.");
+        } else if(plan.step==="list") lines.unshift("List this Pix on HUP with the existing permission.");
+      } else if(d.action==="revoke") {
+        lines=["Remove HUP transfer permission for this Pix."];
       } else if(d.action==="delist") {
-        lines=["Cancel these listings and remove HUP transfer permission for these Pix."];
+        lines=[plan.step ? "Cancel the listing."+(plan.next?" Revoke permission in a separate transaction.":"") :
+          "Cancel these listings and remove HUP transfer permission for these Pix."];
       } else lines=["To "+d.to,"This transfer is irreversible. Check the full address."];
+      if(d.direct) {
+        lines.push("Direct transfer · LSP8 force enabled. To return Pix, connect the receiving account with a compatible wallet and keep LYX for gas.");
+        $("direct-check").hidden=false;
+      }
       if(d.action!=="transfer") lines.push("HUP · "+B.HUP_TRADE);
       lines.push("Check network gas in your wallet.");
+      if(expectedStep) lines.unshift("Previous transaction confirmed. Review the next step.");
+      $("confirm").textContent=({approve:"Approve in wallet",list:"List in wallet",delist:"Delist in wallet",revoke:"Revoke in wallet"})[plan.step]||"Confirm in wallet";
       $("review").textContent=lines.join("\n");
       $("draft").hidden=true;
       $("confirm").hidden=false;
       draft=d;
       review=plan;
     } catch(err) {
-      if(id===requestId) $("review").textContent=err.message||"Check failed.";
-    } finally {submit.disabled=false;}
+      if(id===requestId) $("review").textContent=(expectedStep?"Previous transaction confirmed. Check the remaining HUP permission. ":"")+(err.message||"Check failed.");
+    } finally {if(id===requestId) lockDraft(false);}
   };
   $("confirm").onclick=async()=>{
-    if(!dialog.open || !review || sending) return;
-    const id=requestId, account=owner, action=draft.action;
+    if(!dialog.open || !review || sending || (draft.direct && !$("direct-verified").checked)) return;
+    $("direct-check").hidden=true;
+    const id=requestId, account=owner, action=draft.action, next=review.next;
     sending=true;
     $("confirm").hidden=true;
     $("cancel").disabled=true;
@@ -451,6 +514,7 @@
     try {
       const hash=await C.sendBatch(draft,review,()=>id===requestId && dialog.open);
       if(!/^0x[0-9a-f]{64}$/i.test(hash)) throw Error("Check your wallet for the transaction status.");
+      if(id!==requestId || owner!==account) return;
       $("receipt").href=C.LUKSO.explorer+"/tx/"+hash;
       $("receipt").hidden=false;
       $("review").textContent="Waiting for confirmation…";
@@ -461,6 +525,12 @@
         if(receipt.status!=="0x1") throw Error("Transaction failed. Check the receipt.");
         if(owner===account && id===requestId) {
           $("review").textContent="Confirmed on LUKSO.";
+          if(next) {
+            const followUp={...draft,action:next};
+            if(next==="revoke") $("batch-title").textContent="Revoke HUP permission";
+            await checkBatch(followUp,next);
+            return;
+          }
           selected.clear();
           picking=false;
           if(action==="transfer") {
@@ -480,7 +550,7 @@
     } finally {
       sending=false;
       $("cancel").disabled=false;
-      review=null;
+      if(id===requestId) review=null;
     }
   };
 })();
