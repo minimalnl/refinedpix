@@ -1,13 +1,23 @@
-// Read-only helpers for the wallet view: token reads, captions, and sorts.
-// Nothing here builds a transaction.
+// Pure wallet, display and contract encoding helpers.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.RefinedPixBulk = api;
 })(typeof globalThis !== "undefined" ? globalThis : null, function () {
   const BURNT_PIX = "0x3983151e0442906000dab83c8b1cf3f2d2535f82";
+  const HUP_TRADE = "0x4bad88a02d8a4926fe50f69a12a3e095e433cec0";
+  const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
   const SEL = {
+    tokenOwnerOf: "0x217b2270",
     tokenIdsOf: "0xa3b261f2",
+    isOperatorFor: "0x2a3654a4",
+    authorizeOperator: "0x86a10ddd",
+    transferBatch: "0x7e87632c",
+    list: "0x42932a06",
+    cancelListing: "0x305a67a8",
+    getListing: "0x107a274a",
+    executeBatch: "0x31858452",
+    supportsInterface: "0x01ffc9a7",
     image: "0xf3ccaac0",
   };
   const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
@@ -33,6 +43,168 @@
 
   function encodeTokenIdsOf(owner) {
     return SEL.tokenIdsOf + addrWord(owner);
+  }
+
+  function bytes32Word(value) {
+    const hex = String(value || "").replace(/^0x/i, "").toLowerCase();
+    if (!/^[0-9a-f]{1,64}$/.test(hex)) throw new Error("Invalid token id");
+    return hex.padStart(64, "0");
+  }
+
+  function cleanBytes(data) {
+    const hex = String(data == null ? "0x" : data).replace(/^0x/i, "").toLowerCase();
+    if (hex.length % 2 || !/^[0-9a-f]*$/.test(hex)) throw new Error("Invalid bytes");
+    return hex;
+  }
+
+  function encodeBytes(data) {
+    const hex = cleanBytes(data);
+    const len = hex.length / 2;
+    const padded = hex.padEnd(Math.ceil(hex.length / 64) * 64, "0");
+    return word(len) + padded;
+  }
+
+  function encodeWordArray(words) {
+    return word(words.length) + words.join("");
+  }
+
+  function encodeBytesArray(datas) {
+    const bodies = datas.map((data) => encodeBytes(data));
+    let cursor = datas.length * 32;
+    let head = "";
+    let tail = "";
+    for (const body of bodies) {
+      head += word(cursor);
+      tail += body;
+      cursor += body.length / 2;
+    }
+    return word(datas.length) + head + tail;
+  }
+
+  function encodeDynamicTuple(parts) {
+    let cursor = parts.length * 32;
+    let head = "";
+    let tail = "";
+    for (const part of parts) {
+      head += word(cursor);
+      tail += part;
+      cursor += part.length / 2;
+    }
+    return head + tail;
+  }
+
+  function withSelector(selector, body) {
+    return selector + body;
+  }
+
+  function encodeTokenOwnerOf(tokenId) {
+    return withSelector(SEL.tokenOwnerOf, bytes32Word(tokenId));
+  }
+
+  function encodeIsOperatorFor(operator, tokenId) {
+    return withSelector(SEL.isOperatorFor, addrWord(operator) + bytes32Word(tokenId));
+  }
+
+  function encodeAuthorizeOperator(operator, tokenId, data) {
+    const tail = encodeBytes(data == null ? "0x" : data);
+    const head = addrWord(operator) + bytes32Word(tokenId) + word(96);
+    return withSelector(SEL.authorizeOperator, head + tail);
+  }
+
+  function encodeCancelListing(listingId) {
+    return withSelector(SEL.cancelListing, word(listingId));
+  }
+
+  function encodeGetListing(listingId) {
+    return withSelector(SEL.getListing, word(listingId));
+  }
+
+  function encodeList(opts) {
+    const price = BigInt(opts.price);
+    const bps = BigInt(opts.referralBps || 0);
+    if (price <= 0n) throw new Error("Enter a price above 0.");
+    if (bps < 0n || bps > 5000n) throw new Error("Referral bps cannot exceed 5000.");
+    return withSelector(SEL.list, [
+      addrWord(opts.seller),
+      addrWord(opts.collection || BURNT_PIX),
+      bytes32Word(opts.tokenId),
+      word(opts.isLsp8 === false ? 0 : 1),
+      addrWord(opts.token == null ? ZERO_ADDRESS : opts.token),
+      word(opts.isTokenLsp7 ? 1 : 0),
+      word(price),
+      word(bps),
+    ].join(""));
+  }
+
+  function encodeTransferBatch(opts) {
+    const from = opts.from || [];
+    const to = opts.to || [];
+    const tokenIds = opts.tokenIds || [];
+    const force = opts.force || [];
+    const data = opts.data || [];
+    const n = tokenIds.length;
+    if (from.length !== n || to.length !== n || force.length !== n || data.length !== n) {
+      throw new Error("Batch length mismatch");
+    }
+    if (!n) throw new Error("Nothing to send.");
+    const parts = [
+      encodeWordArray(from.map(addrWord)),
+      encodeWordArray(to.map(addrWord)),
+      encodeWordArray(tokenIds.map(bytes32Word)),
+      encodeWordArray(force.map((flag) => word(flag ? 1 : 0))),
+      encodeBytesArray(data),
+    ];
+    return withSelector(SEL.transferBatch, encodeDynamicTuple(parts));
+  }
+
+  function encodeExecuteBatch(opts) {
+    const operationsType = opts.operationsType || [];
+    const targets = opts.targets || [];
+    const values = opts.values || [];
+    const datas = opts.datas || [];
+    const n = datas.length;
+    if (operationsType.length !== n || targets.length !== n || values.length !== n) {
+      throw new Error("Batch length mismatch");
+    }
+    if (!n) throw new Error("Nothing to send.");
+    const parts = [
+      encodeWordArray(operationsType.map((op) => word(op))),
+      encodeWordArray(targets.map(addrWord)),
+      encodeWordArray(values.map((value) => word(value))),
+      encodeBytesArray(datas),
+    ];
+    return withSelector(SEL.executeBatch, encodeDynamicTuple(parts));
+  }
+
+  function encodeSupportsInterface(interfaceId) {
+    const hex = String(interfaceId || "").replace(/^0x/i, "").toLowerCase();
+    if (!/^[0-9a-f]{8}$/.test(hex)) throw new Error("Invalid interface id");
+    return SEL.supportsInterface + hex.padEnd(64, "0");
+  }
+
+  function decodeListing(raw) {
+    const words = hexWords(raw);
+    if (words.length < 10) return null;
+    const addr = (value) => {
+      const address = "0x" + value.slice(24);
+      return BigInt(address) === 0n ? ZERO_ADDRESS : address;
+    };
+    try {
+      return {
+        seller: addr(words[0]),
+        collection: addr(words[1]),
+        tokenId: "0x" + words[2],
+        isLsp8: BigInt("0x" + words[3]) !== 0n,
+        token: addr(words[4]),
+        isTokenLsp7: BigInt("0x" + words[5]) !== 0n,
+        price: BigInt("0x" + words[6]),
+        referralBps: BigInt("0x" + words[7]),
+        listedAt: BigInt("0x" + words[8]),
+        status: Number(BigInt("0x" + words[9])),
+      };
+    } catch {
+      return null;
+    }
   }
 
   function hexWords(raw) {
@@ -166,6 +338,7 @@
 
   function sortWalletPix(items, mode) {
     const copy = (items || []).slice();
+    if (mode === "gas") return copy.sort((a,b) => (a.gasPerIter || Infinity) - (b.gasPerIter || Infinity) || Number(a.seed) - Number(b.seed));
     if (mode === "num-asc" || mode === "num-desc") {
       const dir = mode === "num-desc" ? -1 : 1;
       copy.sort((a, b) => {
@@ -214,10 +387,9 @@
   }
 
   // Untouched has no refined ordering. A stored "Refined first" falls back to Number ↑.
-  // Gas / iter depended on the block archive and is not a sort anymore.
   function walletSortForView(view, sort) {
     const untouched = view === "untouched";
-    if (sort === "num-asc" || sort === "num-desc") return sort;
+    if (sort === "gas" || sort === "num-asc" || sort === "num-desc") return sort;
     if (!untouched && sort === "refined") return "refined";
     return untouched ? "num-asc" : "refined";
   }
@@ -335,7 +507,9 @@
   }
 
   return {
-    BURNT_PIX,
+    BURNT_PIX, HUP_TRADE, ZERO_ADDRESS, encodeList, encodeExecuteBatch, encodeTransferBatch,
+    encodeGetListing, encodeCancelListing, encodeIsOperatorFor, encodeAuthorizeOperator,
+    encodeTokenOwnerOf, encodeSupportsInterface, decodeListing,
     SEL,
     ADDR_RE,
     REFINED_LEVELS,

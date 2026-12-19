@@ -1,4 +1,35 @@
-RefinedPix — Burnt Pix in the connected wallet.
-Published at https://refinedpix.com.
+# RefinedPix
 
-The page reads the wallet on LUKSO. It does not send transactions and it does not hold keys. Previews come from the chain, or from IPFS when the chain image is an IPFS URL.
+Static HTML, CSS and JavaScript. Run `node tools/serve.cjs` locally and open
+http://127.0.0.1:4381/. Run `node --test` for the offline tests.
+
+## Gallery
+
+- Home shows the public holdings of 0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD.
+- `?view=collection` covers the enumerable Burnt Pix registry. `?wallet=0x…` displays a public collection by address. Public routes do not need wallet access.
+- `?view=mine` opens the connected wallet workspace. Search supports a single number fragment, token ID, address or a list of exact numbers.
+- `node tools/index.cjs` rebuilds catalog.json using public reads at one LUKSO block. Each row contains the fractal address without 0x, seed, iterations, gas per iteration, listing ID and an optional 7070 flag. Refresh this snapshot before publishing. Wallet holdings and new registry entries are read on load. The initial filters and ordering use the snapshot. Visible cards check iterations and HUP listings again. Listed also scans the full view.
+- Gas per iteration uses gasused() divided by iterations(). The optional estimates.json contains only simulated 1M gas per iteration for publicly minted, unrefined 7070 seeds matched to local measurements. Estimates have an ≈ prefix. Review this data before publication.
+
+## Cloudflare previews
+
+Edit previews.json when the files are available. The example uses a reserved placeholder host.
+
+```json
+{
+  "base": "https://cdn.example/pix",
+  "items": {
+    "123": {"steps": ["1m", "2m", "4m", "7m", "10m"], "gasPerIter": 3920}
+  }
+}
+```
+
+This loads 123_1m.webp and the other declared stages from that base. Each stage and the gas estimate are optional. Missing images do not remove a Pix or its marketplace links. Serve images over HTTPS. The gallery labels simulations and keeps actual iteration counts separate.
+
+## Owner actions
+
+In My Pix, select up to 50 Pix for a transfer or up to 10 for listing or delisting. HUP listings use LYX and one price and referral percentage per batch. A delist also revokes existing HUP operator permission on the selected Pix. Transfer requires a different LUKSO Universal Profile and uses force=false. Listed Pix must be delisted before transfer.
+
+Before submission the app checks ownership, active listing state, HUP runtime SHA-256, network, sender, price and approvals and simulates the batch as the profile owner. The extension must authorize the actual operation. Permissions, fees, availability and chain state can change. No keys are stored. No user-signed transactions have been tested. Check the first small operation and receipt independently before relying on larger batches.
+
+HUP code references are [contracts.js](https://github.com/web3senior/hupsocial/blob/main/src/config/contracts.js) and [HupTrade.sol](https://github.com/web3senior/hupsocial/blob/main/src/contracts/v2/Extensions/HupTrade.sol).

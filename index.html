@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://rpc.mainnet.lukso.network; img-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>RefinedPix</title>
-  <meta name="description" content="Burnt Pix in the connected wallet.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23b8a472'/%3E%3C/svg%3E">
+  <meta name="description" content="Explore the 7070 gallery and all Burnt Pix on LUKSO.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23ff7faf'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://rpc.mainnet.lukso.network" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="theme.js"></script>
@@ -13,9 +15,14 @@
 <body class="pix-page">
   <header class="site">
     <div class="bar">
-      <h1>RefinedPix</h1>
+      <h1><a href="./">RefinedPix</a></h1>
+      <nav aria-label="Gallery">
+        <a href="./" id="home">7070</a>
+        <a href="?view=collection" id="collection">All Burnt Pix</a>
+        <a href="?view=mine" id="mine">My Pix</a>
+      </nav>
       <div class="bar-end">
-        <a class="back" href="https://minimalnl.github.io/stille-feed/" target="_blank" rel="noopener">stille-feed ↗</a>
+        <a class="back" href="https://hup.social/nfts/42/collection/0x3983151e0442906000dab83c8b1cf3f2d2535f82" target="_blank" rel="noopener noreferrer">HUP ↗</a>
         <div class="wallet" id="wallet">
           <button type="button" class="wallet-btn" id="wallet-btn" aria-expanded="false">Connect wallet</button>
           <span class="wallet-gs" id="wallet-gs" hidden></span>
@@ -26,31 +33,49 @@
         </div>
       </div>
     </div>
-    <p class="summary" id="summary"></p>
+    <div class="overview">
+      <div><h2 id="title">7070</h2><p class="summary" id="summary" role="status"></p></div>
+      <button id="share" type="button" class="quiet" hidden>Copy gallery link</button>
+    </div>
   </header>
 
   <section class="controls" id="controls" aria-label="Filters" hidden>
+    <input type="search" id="search" placeholder="Search number or token ID" aria-label="Search Pix" maxlength="700" autocomplete="off">
     <div class="group" id="filters" role="group" aria-label="View">
       <button type="button" data-filter="all" class="on">All</button>
       <button type="button" data-filter="refined">Refined</button>
-      <button type="button" data-filter="untouched">Untouched</button>
+      <button type="button" data-filter="untouched">Unrefined</button>
     </div>
+    <label class="only"><input type="checkbox" id="listed"> Listed</label>
     <label class="sort pix-sort">
       <span class="sr">Sort</span>
       <select id="pix-sort">
         <option value="num-asc">Number ↑</option>
         <option value="num-desc">Number ↓</option>
+        <option value="gas">Gas / iter ↑</option>
         <option value="refined">Refined first</option>
       </select>
     </label>
+    <label class="sort" id="step-picker" hidden><span class="sr">Preview stage</span><select id="step">
+      <option value="">On-chain</option><option value="1m">Preview 1M</option><option value="2m">Preview 2M</option>
+      <option value="4m">Preview 4M</option><option value="7m">Preview 7M</option><option value="10m">Preview 10M</option>
+    </select></label>
+    <button id="select" class="quiet" type="button" hidden>Select</button>
     <div class="pix-levels" id="pix-levels" hidden></div>
   </section>
 
   <main>
+    <div id="actions" hidden>
+      <span id="selected" role="status"></span><button id="clear" class="quiet">Clear</button>
+      <span class="pix-stats" id="hup-limit" hidden>HUP listings and delistings · max 10</span>
+      <button class="quiet" data-action="list">List on HUP</button>
+      <button class="quiet" data-action="delist">Delist</button>
+      <button class="quiet" data-action="transfer">Transfer</button>
+    </div>
     <p class="note" id="note" hidden></p>
     <div class="gate" id="gate">
       <div class="gate-card">
-        <h2>Connect your wallet to see your Burnt Pix.</h2>
+        <h2>Connect your Universal Profile to view, list or transfer your Burnt Pix.</h2>
         <button type="button" class="wallet-btn gate-connect" id="gate-connect">Connect wallet</button>
       </div>
     </div>
@@ -61,6 +86,24 @@
       <button type="button" class="more" id="retry" hidden>Try again</button>
     </div>
   </main>
+  <footer><span id="info"></span><a class="back" href="https://minimalnl.github.io/stille-feed/" target="_blank" rel="noopener noreferrer">stille-feed ↗</a></footer>
+  <dialog id="batch" aria-labelledby="batch-title">
+    <h2 id="batch-title"></h2>
+    <p id="from"></p>
+    <p id="numbers"></p>
+    <form id="draft">
+      <div id="terms">
+        <label>LYX per Pix<input id="price" inputmode="decimal" autocomplete="off"></label>
+        <label>Referral %<input id="ref" inputmode="decimal" value="0" autocomplete="off"></label>
+      </div>
+      <label id="recipient">Recipient · LUKSO Universal Profile<input id="to" autocomplete="off" spellcheck="false" placeholder="0x…"></label>
+      <button class="quiet primary">Check batch</button>
+    </form>
+    <p id="review" role="status"></p>
+    <a class="back" id="receipt" target="_blank" rel="noopener noreferrer" hidden>View transaction ↗</a>
+    <button id="confirm" class="quiet primary" hidden>Confirm in wallet</button>
+    <button id="cancel" class="quiet">Close</button>
+  </dialog>
 
   <div class="overlay" id="overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dlg-seed" tabindex="-1">
@@ -113,6 +156,8 @@
   <script src="square-theme.js"></script>
   <script src="detail.js"></script>
   <script src="viewer.js"></script>
+  <script src="market.js"></script>
+  <script src="gallery.js"></script>
   <script src="wallet.js"></script>
 </body>
 </html>

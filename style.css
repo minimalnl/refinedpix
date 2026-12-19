@@ -1957,3 +1957,108 @@ body.pix-busy .pix-ref-apply { opacity: 0.6; }
   .listed-page .bar { flex-wrap: wrap; align-items: flex-start; }
   .listed-page .bar-end { width: 100%; justify-content: flex-start; }
 }
+
+/* Gallery and owner workspace */
+[data-theme="zwart"] {
+  --bg:#09090a; --card:#101012; --sand:#19191c; --sand-2:#242428;
+  --line:#29292d; --muted:#a1a1aa; --ink:#f4f4f5; --sage-d:#cacace;
+  --gold:#f2a4c5; --sage:#eeeef0; --accent:#ff7cb2;
+}
+.pix-page [hidden] {display:none!important}
+body.pix-page {padding:28px clamp(16px,4.7vw,80px) 60px; font-family:Inter,"Segoe UI",sans-serif}
+.site,.controls,main,footer {max-width:1320px;margin-inline:auto}
+.bar {gap:clamp(22px,4vw,70px);border-bottom:1px solid var(--line);padding-bottom:22px}
+.bar-end {margin-left:auto;gap:22px}
+.bar h1 {font-size:23px;font-weight:600;letter-spacing:-.055em;line-height:1.4;margin:0}
+.bar h1 a,nav a {color:inherit;text-decoration:none}
+.bar h1 a::after {content:"";display:inline-block;width:6px;height:6px;background:var(--accent,var(--gold));margin-left:5px;box-shadow:0 0 9px color-mix(in srgb,var(--accent,var(--gold)) 62%,transparent)}
+nav {display:flex;align-items:center;gap:28px;color:var(--muted);font-size:14px}
+nav a {position:relative;white-space:nowrap}
+nav a[aria-current],nav a:hover {color:var(--ink)}
+nav a[aria-current]::after {content:"";height:1px;position:absolute;left:0;right:0;bottom:-29px;background:var(--accent,var(--gold));box-shadow:0 0 7px color-mix(in srgb,var(--accent,var(--gold)) 35%,transparent)}
+.overview,footer,.number-line,#actions,.only {display:flex;align-items:center;gap:10px}
+.overview,footer,.number-line {justify-content:space-between}
+.overview {margin:24px 0 16px}
+.overview h2,dialog h2 {margin:0;font-size:21px;font-weight:500;letter-spacing:-.03em}
+.summary {color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;margin:5px 0}
+.controls {gap:10px;margin:0 auto 24px}
+.quiet,.wallet-btn,.pix-page input:not([type=checkbox]),.pix-page select,.pix-page .group button {
+  appearance:none;border-radius:0;font:inherit;font-size:13px;line-height:20px;height:38px;padding:8px 13px;
+}
+.quiet,.wallet-btn,.pix-page input:not([type=checkbox]) {background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.quiet {cursor:pointer}
+.quiet:hover,.wallet-btn:hover,.pix-page select:hover,.pix-page input:focus {border-color:var(--muted)}
+.quiet:disabled {opacity:.45;cursor:default}
+.primary {background:var(--ink);color:var(--bg)}
+#share {color:var(--muted);border:0;font-size:12px;padding:0;height:auto}
+#share:hover,.links a:hover {color:var(--ink)}
+#search {width:min(380px,33vw);margin-right:auto;min-width:0}
+#search::placeholder {color:var(--muted)}
+.pix-page select {padding-right:30px}
+.pix-page .group button {height:36px}
+.only {height:38px;font-size:13px;color:var(--muted);padding:0 8px;cursor:pointer}
+input[type=checkbox] {margin:0;width:15px;height:15px;accent-color:var(--ink);cursor:pointer}
+.pix-levels {flex-basis:100%}
+.pix-card {min-width:0}
+.grid {gap:32px 18px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pix-art {position:relative}
+button.pix-art {color:var(--muted);font:inherit;font-size:12px}
+.pix-page .thumb img {object-fit:contain;background:var(--card)}
+.sim {color:#ebebef;background:#121214e8;font-size:11px;line-height:20px;padding:2px 8px;display:inline-flex;align-items:center}
+.pix-art .sim {position:absolute;bottom:8px;left:8px}
+.cap {margin-top:11px}
+.number-line {min-height:21px}
+button.pix-id {font-size:14px;color:var(--ink);font-weight:500;margin:0;font-variant-numeric:tabular-nums}
+.pix-stats {font-size:12px;margin:2px 0 7px}
+.links {justify-content:space-between;gap:3px 8px}
+.links a {font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.links a[href*="hup.social"] {color:var(--ink)}
+.side .links {flex-direction:column;gap:12px;margin-top:24px}
+.side .links a {font-size:14px}
+.gate-card,.theme-toggle,.theme-menu,.theme-menu button,.wallet-menu {border-radius:0}
+.theme-toggle {width:34px;height:34px}
+.theme-swatch {width:12px;height:12px}
+.theme-switch {bottom:12px;right:12px}
+input.pick {position:absolute;left:12px;top:12px;pointer-events:auto;opacity:1;z-index:2;box-shadow:0 0 0 3px var(--bg)}
+.chosen .thumb {border:2px solid var(--ink)}
+#actions {position:sticky;top:0;padding:12px 0;z-index:5;flex-wrap:wrap;font-size:13px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:20px}
+#clear {margin-right:auto}
+dialog {width:min(460px,94vw);background:var(--card);color:var(--ink);border:1px solid var(--line);padding:26px;font-size:14px}
+dialog::backdrop {background:#000b}
+dialog p {overflow-wrap:anywhere;white-space:pre-line}
+#review,#from {color:var(--muted);font-size:13px}
+#terms {display:flex;gap:16px}
+dialog label {display:block;min-width:0;color:var(--muted);font-size:13px}
+dialog input {display:block;width:100%;margin:6px 0 15px}
+footer {padding:30px 0 0;color:var(--muted);font-size:11px}
+.viewer-bar {flex-wrap:wrap}
+.hero.empty {aspect-ratio:1;cursor:default}
+.fs-bar {max-width:96vw;width:max-content}
+@media(min-width:1450px){.grid {grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:1020px){
+  .grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #search {flex:1 1 200px}
+}
+@media(max-width:780px){
+  body.pix-page {padding:18px 16px 46px}
+  .bar {flex-wrap:wrap;gap:18px 8px;padding-bottom:12px}
+  .pix-page .bar-end {width:auto;gap:12px}
+  .bar h1 {font-size:21px}
+  nav {order:3;flex-basis:100%;gap:24px}
+  nav a[aria-current]::after {bottom:-13px}
+  .overview {margin:16px 0 12px;flex-wrap:wrap;gap:2px}
+  .summary {font-size:12px}
+  .grid {gap:24px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .controls {gap:8px;margin-bottom:16px}
+  #search {flex-basis:100%}
+  .pix-page .group button,.quiet,.wallet-btn,.pix-page select {padding-inline:9px;font-size:12px}
+  .pix-page select {padding-right:24px}
+  .only {padding:0 3px;gap:6px}
+  .links a,.pix-stats {font-size:11px}
+  .number-line {gap:3px;flex-wrap:wrap}
+  .cap {margin-top:8px}
+  .pix-page .links {flex-direction:column}
+  .viewer-bar .group button,.fs-bar button {padding-inline:6px}
+  .pix-page .bar-end .wallet-gs {display:none}
+}
+@media(max-width:380px){.bar-end>.back {display:none}}

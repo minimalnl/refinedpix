@@ -91,6 +91,11 @@
     else iterVal.textContent = "—";
     iterLi.append(iterVal);
     facts.append(iterLi);
+    if (item?.gasPerIter) {
+      const gas = document.createElement("li");
+      gas.textContent = (item.estimated ? "Estimated at 1M · " : "") + en.format(item.gasPerIter) + " gas / iter";
+      facts.append(gas);
+    }
     return facts;
   }
 

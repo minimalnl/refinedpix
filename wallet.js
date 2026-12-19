@@ -1,878 +1,482 @@
 (() => {
-  // The connected wallet's Burnt Pix. Reads only: no listings, no archive,
-  // and no transaction. Previews come from the chain image, or from IPFS
-  // when that image is an IPFS URL.
-
-  const bulk = window.RefinedPixBulk;
-  const chain = window.RefinedPixChain;
-  const PAGE = 120;
-  const UNTOUCHED_PAGE = 200;
-  const PREVIEW_PAGE = 4;
-  const IMAGE_BATCH = 4;
-  const SORT_KEY = "refinedpix.pix.sort";
-  const ITER_PREFIX = "refinedpix.pix.iters.";
-  const SEED_PREFIX = "refinedpix.pix.seeds.";
-  const VIEWS = new Set(["all", "refined", "untouched"]);
-  const SORTS = new Set(["refined", "num-asc", "num-desc"]);
-  const LEVELS = bulk && bulk.REFINED_LEVELS ? bulk.REFINED_LEVELS : ["1M", "2M", "3M", "4M", "7M", "10M"];
+  const B = window.RefinedPixBulk, C = window.RefinedPixChain, M = window.RefinedPixMarket;
+  const G = window.RefinedPixGallery, V = window.RefinedPixViewer;
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const mode = ["collection","mine"].includes(params.get("view")) ? params.get("view") : "home";
+  const shared = C.isAddr(params.get("wallet")) ? params.get("wallet") : null;
+  const ownerMode = mode === "mine";
   const en = new Intl.NumberFormat("en-US");
-
-  const els = {
-    summary: document.getElementById("summary"),
-    controls: document.getElementById("controls"),
-    filters: document.getElementById("filters"),
-    note: document.getElementById("note"),
-    gate: document.getElementById("gate"),
-    grid: document.getElementById("grid"),
-    empty: document.getElementById("empty"),
-    more: document.getElementById("more"),
-    retry: document.getElementById("retry"),
-    sort: document.getElementById("pix-sort"),
-    levels: document.getElementById("pix-levels"),
-  };
-
-  const state = {
-    account: null,
-    items: [],
-    byId: new Map(),
-    filter: "all",
-    sort: "num-asc",
-    levels: new Set(LEVELS),
-    shown: PAGE,
-    checking: false,
-    reading: false,
-    preview: false,
-  };
-
-  let generation = 0;
-  let paintQueued = false;
-  let cardObserver = null;
-  let imagePump = false;
-  const imageQueue = [];
-  const blobs = [];
-  let panel = null;
-
-  function stored(key) {
-    try { return localStorage.getItem(key) || ""; } catch { return ""; }
-  }
-
-  function store(key, value) {
-    try { localStorage.setItem(key, value); } catch {}
-  }
-
-  function isPreviewRequest() {
-    const host = location.hostname;
-    if (host !== "localhost" && host !== "127.0.0.1") return false;
-    return new URLSearchParams(location.search).get("preview") === "1";
-  }
-
-  function keyOf(id) {
-    return bulk.tokenKey(id);
-  }
-
-  function labelFor(item) {
-    return bulk.pixCaption(item).text;
-  }
-
-  function chainImageUrl(text) {
-    const safe = bulk.safePreview(text);
-    if (!safe) return "";
-    if (safe.startsWith("<svg") || safe.startsWith("<?xml")) {
-      const url = URL.createObjectURL(new Blob([safe], { type: "image/svg+xml" }));
-      blobs.push(url);
-      return url;
+  const levels = new Set(B.REFINED_LEVELS), selected = new Set();
+  const cards = new Map(), queue = new Set();
+  let items = [], visible = [], filter = "all", limit = 120, revision = 0, owner = "";
+  let picking = false, running = false, config = {}, saleScan = false;
+  const snapshot = fetch("catalog.json").then(r=>r.json()).catch(()=>null);
+  const estimates = fetch("estimates.json").then(r=>r.json()).catch(()=>({}));
+  const previews = fetch("previews.json").then(r=>r.json()).catch(()=>({}));
+  const viewer = V.mount({
+    list:()=>visible, key:r=>r.tokenId, follow:"key", copy,
+    image:(r,s)=>s?r.steps[s]:r.chainSrc, preferred:()=>$("step").value,
+    ensure:r=>{ if (!r.imageStatus && !r.chainSrc) enqueue(r,true); },
+    links:addHup, failed:(r,src)=>setTimeout(()=>failImage(r,src),0)
+  });
+  const observer = new IntersectionObserver(entries=>{
+    for (const e of entries) if(e.isIntersecting) {
+      observer.unobserve(e.target);
+      const r=e.target.row;
+      if (r && e.target.isConnected && !stage(r)) enqueue(r);
     }
-    return safe;
-  }
+  },{rootMargin:"350px"});
 
-  function dropBlobs() {
-    while (blobs.length) {
-      const url = blobs.pop();
-      try { URL.revokeObjectURL(url); } catch {}
+  function node(tag,cls,text) {
+    const n=document.createElement(tag);
+    if(cls) n.className=cls;
+    if(text!=null) n.textContent=text;
+    return n;
+  }
+  function link(box,url,title) {
+    const a=node("a","",title+" ↗");
+    a.href=url;
+    a.rel="noopener noreferrer";
+    a.target="_blank";
+    box.append(a);
+  }
+  function addHup(box,r) {
+    if(r.listing) link(box,M.href(r.listing),M.label(r.listing)+" · HUP");
+    else if(r.saleUnknown) link(box,"https://hup.social/nfts/42/collection/"+B.BURNT_PIX+"/"+r.tokenId,"Check HUP");
+  }
+  async function copy(text) {
+    try {await navigator.clipboard.writeText(text);return true;} catch {return false;}
+  }
+  async function flash(btn,text) {
+    const original=btn.textContent;
+    btn.textContent=await copy(text)?"Copied":"Copy failed";
+    setTimeout(()=>btn.textContent=original,1200);
+  }
+  function note(text) {
+    $("note").textContent=text;
+    $("note").hidden=!text;
+  }
+  function stage(r) {
+    const key=$("step").value;
+    if(key && r.steps[key]) return key;
+    if(r.liveIters===0 && !key) return Object.keys(r.steps).at(-1);
+    return "";
+  }
+  function failImage(r,src) {
+    if(!r) return;
+    if(r.chainSrc===src) {
+      r.chainSrc="";
+      r.imageStatus="Image unavailable";
     }
-  }
-
-  function activeSort() {
-    return bulk.walletSortForView(state.filter, state.sort);
-  }
-
-  function pageStep() {
-    if (state.preview) return PREVIEW_PAGE;
-    return state.filter === "untouched" ? UNTOUCHED_PAGE : PAGE;
-  }
-
-  function viewNeedsDetail(item) {
-    if (!item) return false;
-    if (state.filter === "all") return true;
-    const n = bulk.liveCount(item);
-    if (state.filter === "untouched") return n === 0;
-    return n != null && n > 0;
-  }
-
-  function visibleItems() {
-    let filtered = bulk.filterWalletPix(state.items, state.filter);
-    if (state.filter === "refined") {
-      filtered = filtered.filter((item) => bulk.passesRefinedLevel(item, state.levels));
+    for (const [k,v] of Object.entries(r.steps)) if(v===src) delete r.steps[k];
+    if(cards.has(r)) {
+      paint(r);
+      if(!stage(r)) enqueue(r);
     }
-    return bulk.sortWalletPix(filtered, activeSort());
+    viewer.sync();
   }
-
-  // A pix with no chain preview is left out of the page, so it never becomes
-  // an empty tile and it does not take a slot away from the next pix.
-  function browsableItems() {
-    return visibleItems().filter((item) => !item.imageFailed);
+  function paint(r) {
+    const card=cards.get(r);
+    if(!card) return;
+    const art=card.querySelector(".pix-art"), step=stage(r);
+    const src=r.steps[step]||r.chainSrc;
+    if(src && art.dataset.src!==src) {
+      const img=node("img");
+      img.alt="";
+      img.decoding="async";
+      img.referrerPolicy="no-referrer";
+      img.onerror=()=>failImage(r,src);
+      img.src=src;
+      art.replaceChildren(img);
+      art.dataset.src=src;
+      if(step) art.append(node("span","sim","Preview · "+step.toUpperCase()));
+    } else if(!src) {
+      delete art.dataset.src;
+      art.textContent=r.imageStatus || (r.liveIters===0?"Unrefined":"Loading…");
+    }
+    const cap=card.querySelector(".cap");
+    const line=node("div","number-line");
+    const id=node("button","pix-id",B.pixCaption(r).text);
+    id.setAttribute("aria-label","Copy "+id.textContent);
+    id.onclick=()=>flash(id,B.pixCaption(r).copy);
+    line.append(id);
+    const badge=B.refinedBadge(r.liveIters);
+    if(badge) line.append(badge);
+    const stats=node("div","pix-stats",r.gasPerIter ?
+      (r.estimated?"≈ ":"")+en.format(r.gasPerIter)+" gas / iter" : r.liveIters===0?"0 iterations":"Gas unavailable");
+    const links=node("div","links");
+    link(links,V.tokenHref(r.tokenId),"Universal Everything");
+    addHup(links,r);
+    cap.replaceChildren(line,stats,links);
   }
-
-  function windowOf() {
-    const rows = browsableItems();
-    const windowItems = rows.slice(0, state.shown);
-    return { windowItems, left: Math.max(0, rows.length - windowItems.length) };
+  function enqueue(r,priority=false) {
+    if(r.imageStatus || r.chainSrc) return;
+    if(r.liveIters===0) {
+      r.imageStatus="Unrefined";
+      return;
+    }
+    if(priority) {
+      const rest=[...queue];queue.clear();queue.add(r);rest.forEach(x=>queue.add(x));
+    } else queue.add(r);
+    pump();
   }
-
-  function shownItems() {
-    return windowOf().windowItems.filter((item) => item.chainSrc);
-  }
-
-  function setConnected(on) {
-    if (els.gate) els.gate.hidden = !!on;
-    if (els.controls) els.controls.hidden = !on;
-    document.body.classList.toggle("pix-ready", !!on);
-    if (!on) {
-      if (cardObserver) cardObserver.disconnect();
-      els.grid.replaceChildren();
-      els.empty.hidden = true;
-      els.more.hidden = true;
-      els.summary.textContent = "";
-      if (els.note) {
-        els.note.hidden = true;
-        els.note.textContent = "";
+  async function pump() {
+    if(running) return;
+    running=true;
+    try {
+      while(queue.size) {
+        const batch=Array.from(queue).slice(0,4);
+        for(const r of batch) {queue.delete(r);r.imageStatus="Loading…";}
+        const gen=revision;
+        const images=await C.readImages(batch.map(r=>r.fractal)).catch(()=>new Map());
+        if(gen!==revision) continue;
+        for(const r of batch) {
+          const s=B.safePreview(images.get(r.fractal));
+          if(s.startsWith("<")) r.chainSrc=URL.createObjectURL(new Blob([s],{type:"image/svg+xml"}));
+          else if(s.startsWith("https://")||s.startsWith("data:image/")) r.chainSrc=s;
+          r.imageStatus=r.chainSrc?"":"Image unavailable";
+          paint(r);
+        }
+        if(batch.includes(viewer.item())) viewer.sync();
       }
+    } finally { running=false; }
+  }
+  function toggle(r,box) {
+    if(box.checked && selected.size<M.TRANSFER_LIMIT) selected.add(r);
+    else {box.checked=false;selected.delete(r);}
+    selection();
+  }
+  function selection() {
+    $("actions").hidden=!picking;
+    $("selected").textContent=selected.size+" / "+M.TRANSFER_LIMIT+" selected";
+    $("select").textContent=picking?"Done":"Select";
+    $("hup-limit").hidden=selected.size<=M.HUP_LIMIT;
+    for(const button of document.querySelectorAll("[data-action]")) {
+      button.disabled=!selected.size || selected.size>M.limitFor(button.dataset.action);
+    }
+    for(const [r,card] of cards) {
+      const box=card.querySelector(".pick");
+      if(!box) continue;
+      box.checked=selected.has(r);
+      box.disabled=!box.checked && selected.size>=M.TRANSFER_LIMIT;
+      card.classList.toggle("chosen",box.checked);
     }
   }
-
-  function renderSummary() {
-    const total = state.items.length;
-    if (!total) {
-      els.summary.textContent = state.account ? "0 Burnt Pix" : "";
-      return;
+  function createCard(r) {
+    const card=node("article","card pix-card");
+    card.row=r;
+    cards.set(r,card);
+    const thumb=node("div","thumb");
+    const button=node("button","pix-art");
+    button.setAttribute("aria-label","Open "+B.pixCaption(r).text);
+    button.onclick=()=>picking ? card.querySelector(".pick").click() : viewer.open(r);
+    thumb.append(button);
+    if(picking) {
+      const box=node("input","pick");
+      box.type="checkbox";
+      box.setAttribute("aria-label","Select "+B.pixCaption(r).text);
+      box.onchange=()=>toggle(r,box);
+      thumb.append(box);
     }
-    if (state.checking && !pageReady()) {
-      els.summary.textContent = `${en.format(total)} Burnt Pix`;
-      return;
+    card.append(thumb,node("div","cap"));
+    paint(r);
+    observer.observe(card);
+    return card;
+  }
+  function chips() {
+    $("pix-levels").hidden=filter!=="refined";
+    if(filter!=="refined") return;
+    const counts={};
+    for(const r of items) {
+      const key=B.refinedTier(r.liveIters);
+      counts[key]=(counts[key]||0)+1;
     }
-    const refined = bulk.filterWalletPix(state.items, "refined").length;
-    const untouched = bulk.filterWalletPix(state.items, "untouched").length;
-    els.summary.textContent = `${en.format(total)} Burnt Pix · ${en.format(refined)} refined · ${en.format(untouched)} untouched`;
+    $("pix-levels").replaceChildren(...B.REFINED_LEVELS.map(k=>{
+      const b=node("button","pix-level refined refined-"+k.toLowerCase()+(levels.has(k)?" on":""),k+" · "+en.format(counts[k]||0));
+      b.disabled=!counts[k];
+      b.setAttribute("aria-pressed",levels.has(k));
+      b.onclick=()=>{if(levels.has(k)) levels.delete(k);else levels.add(k);refilter();};
+      return b;
+    }));
   }
-
-  function emptyCopy() {
-    if (state.filter === "untouched") return "No untouched pix in this wallet.";
-    if (state.filter === "all") return "No Burnt Pix in this wallet.";
-    return "No refined pix in this wallet.";
+  function render() {
+    chips();
+    const matches=G.search(B.filterWalletPix(items,filter),$("search").value)
+      .filter(r=>(!$("listed").checked||r.listed) && (filter!=="refined"||B.passesRefinedLevel(r,levels)));
+    const sorted=B.sortWalletPix(matches,B.walletSortForView(filter,$("pix-sort").value));
+    visible=sorted.slice(0,limit);
+    const count=en.format(items.length);
+    $("summary").textContent=(matches.length===items.length?count:en.format(matches.length)+" of "+count)+" Burnt Pix · "+
+      en.format(items.filter(r=>r.liveIters>0).length)+" refined · "+en.format(items.filter(r=>r.liveIters===0).length)+" unrefined";
+    $("more").hidden=limit>=matches.length;
+    $("empty").hidden=!!matches.length;
+    $("empty").textContent=items.length?"No matching Pix.":"No Burnt Pix in this wallet.";
+    observer.disconnect();
+    queue.clear();
+    cards.clear();
+    $("grid").replaceChildren(...visible.map(createCard));
+    selection();
+    verifyVisible();
+    viewer.sync();
   }
-
-  function badge(iters) {
-    return bulk.refinedBadge ? bulk.refinedBadge(iters) : null;
+  function refilter() {limit=filter==="untouched"?200:120;render();}
+  async function verifyVisible() {
+    const pending=visible.filter(r=>!r.checked);
+    if(!pending.length) return;
+    for(const r of pending) r.checked=true;
+    const gen=revision;
+    const before=pending.map(r=>r.listed);
+    try {
+      await Promise.all([G.sales(C,pending),refreshFacts(pending)]);
+    } catch {for(const r of pending) r.saleUnknown=true;}
+    if(gen!==revision) return;
+    if($("listed").checked && pending.some((r,i)=>before[i]!==r.listed)) return render();
+    for(const r of pending) paint(r);
+    viewer.sync();
   }
-
-  function paintIdentity(el, item) {
-    const cap = bulk.pixCaption(item);
-    el.textContent = cap.text;
-    el.dataset.copy = cap.copy || "";
-    el.dataset.label = cap.text;
-    el.removeAttribute("title");
-  }
-
-  function cardElement(item) {
-    const article = document.createElement("article");
-    article.className = "card pix-card";
-    article.dataset.id = item.tokenId;
-
-    const thumb = document.createElement("div");
-    thumb.className = "thumb";
-    const art = document.createElement("button");
-    art.type = "button";
-    art.className = "pix-art";
-    art.setAttribute("aria-label", `Open ${labelFor(item)}`);
-    const img = document.createElement("img");
-    img.alt = "";
-    img.decoding = "async";
-    img.width = 1024;
-    img.height = 1024;
-    img.src = item.chainSrc;
-    img.addEventListener("error", () => {
-      item.imageFailed = true;
-      item.chainSrc = "";
-      scheduleRender();
-    }, { once: true });
-    art.append(img);
-    thumb.append(art);
-    article.append(thumb);
-
-    const cap = document.createElement("div");
-    cap.className = "cap";
-    const top = document.createElement("div");
-    top.className = "cap-top";
-    const slot = document.createElement("span");
-    slot.className = "refined-slot";
-    const mark = badge(item.liveIters);
-    if (mark) slot.append(mark);
-    top.append(slot);
-    cap.append(top);
-
-    const id = document.createElement("button");
-    id.type = "button";
-    id.className = "pix-id";
-    id.setAttribute("aria-label", "Copy number");
-    paintIdentity(id, item);
-    cap.append(id);
-    article.append(cap);
-    return article;
-  }
-
-  function renderGrid() {
-    renderChips();
-    if (!state.preview && state.items.length && !pageReady()) {
-      els.grid.replaceChildren();
-      els.empty.hidden = true;
-      els.more.hidden = true;
-      return;
-    }
-    const filtered = visibleItems();
-    const { windowItems, left } = windowOf();
-    const ready = windowItems.filter((item) => item.chainSrc);
-    const pending = windowItems.some((item) => !item.chainSrc);
-    const frag = document.createDocumentFragment();
-    for (const item of ready) frag.append(cardElement(item));
-    els.grid.replaceChildren(frag);
-    const waiting = state.reading || (state.checking && !pageReady()) || pending;
-    if (!filtered.length) els.empty.textContent = emptyCopy();
-    else els.empty.textContent = "No previews in this view.";
-    els.empty.hidden = ready.length > 0 || waiting || left > 0;
-    els.more.hidden = left <= 0;
-    if (left > 0) els.more.textContent = "Load more";
-    if (els.note && !state.reading && !(state.checking && !pageReady())) {
-      if (pending) {
-        els.note.hidden = false;
-        els.note.textContent = "Loading previews…";
-      } else if (els.note.textContent.startsWith("Loading previews")) {
-        els.note.hidden = true;
-        els.note.textContent = "";
+  async function refreshFacts(list) {
+    const data=await C.mapCalls(list.flatMap(r=>[{to:r.fractal,data:C.SEL.iterations},{to:r.fractal,data:"0x221a8729"}]));
+    list.forEach((r,i)=>{
+      const [n,gas]=data.slice(2*i,2*i+2);
+      if(!n || !gas) return;
+      r.liveIters=Number(n);
+      if(r.liveIters>0) {
+        r.gasPerIter=Math.round(Number(gas)/r.liveIters);
+        r.estimated=false;
+        if(r.imageStatus==="Unrefined") {r.imageStatus="";if(cards.has(r)) observer.observe(cards.get(r));}
       }
-    }
-    watchCards();
-  }
-
-  function scheduleRender() {
-    if (paintQueued) return;
-    paintQueued = true;
-    requestAnimationFrame(() => {
-      paintQueued = false;
-      renderSummary();
-      renderGrid();
-      if (panel && panel.isOpen()) panel.sync();
     });
   }
-
-  function resetQueues() {
-    imageQueue.length = 0;
-  }
-
-  function inView(el) {
-    const rect = el.getBoundingClientRect();
-    const height = window.innerHeight || 800;
-    return rect.bottom > -240 && rect.top < height + 720;
-  }
-
-  function consider(item) {
-    if (!item || !viewNeedsDetail(item) || item.chainSrc || item.imageFailed || item.imageQueued) return;
-    if (!item.fractal) return;
-    item.imageQueued = true;
-    imageQueue.push(item);
-  }
-
-  function enqueueVisible(items) {
-    for (const item of items) consider(item);
-    pumpImages();
-  }
-
-  function watchCards() {
-    if (cardObserver) cardObserver.disconnect();
-    enqueueVisible(windowOf().windowItems.filter((item) => !item.chainSrc));
-    if (!els.grid) return;
-    for (const card of els.grid.querySelectorAll(".pix-card")) {
-      if (inView(card)) {
-        const item = state.byId.get(keyOf(card.dataset.id));
-        if (item) consider(item);
-      }
-    }
-    pumpImages();
-  }
-
-  async function pumpImages() {
-    if (imagePump) return;
-    imagePump = true;
-    const gen = generation;
-    try {
-      while (imageQueue.length && gen === generation) {
-        const batch = [];
-        while (imageQueue.length && batch.length < IMAGE_BATCH) {
-          const item = imageQueue.shift();
-          if (!item) continue;
-          if (!viewNeedsDetail(item) || item.chainSrc || item.imageFailed) {
-            item.imageQueued = false;
-            continue;
-          }
-          if (!item.fractal || !chain || !chain.readImages) {
-            item.imageQueued = false;
-            item.imageFailed = true;
-            continue;
-          }
-          batch.push(item);
-        }
-        if (!batch.length) continue;
-        let map = new Map();
-        try {
-          map = await chain.readImages(batch.map((item) => item.fractal));
-        } catch {
-          map = new Map();
-        }
-        if (gen !== generation) return;
-        for (const item of batch) {
-          const svg = map && map.get ? map.get(item.fractal) : "";
-          const src = chainImageUrl(svg);
-          if (src) item.chainSrc = src;
-          else item.imageFailed = true;
-          item.imageQueued = false;
-        }
-        if (gen === generation) scheduleRender();
-      }
-    } finally {
-      imagePump = false;
-      if (imageQueue.length && gen === generation) pumpImages();
-    }
-  }
-
-  function accountKey(account) {
-    return String(account || "").toLowerCase();
-  }
-
-  function readMap(storage, key) {
-    try {
-      const raw = storage.getItem(key);
-      if (!raw) return {};
-      const data = JSON.parse(raw);
-      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
-    } catch {
-      return {};
-    }
-  }
-
-  function writeMap(key, data) {
-    const text = JSON.stringify(data);
-    try { sessionStorage.setItem(key, text); } catch {}
-    try { localStorage.setItem(key, text); } catch {}
-  }
-
-  function cacheKeys(account) {
-    const id = accountKey(account);
-    return { iters: ITER_PREFIX + id, seeds: SEED_PREFIX + id };
-  }
-
-  function applyCaches(account) {
-    const keys = cacheKeys(account);
-    const iters = { ...readMap(localStorage, keys.iters), ...readMap(sessionStorage, keys.iters) };
-    const seeds = { ...readMap(localStorage, keys.seeds), ...readMap(sessionStorage, keys.seeds) };
-    for (const item of state.items) {
-      const addr = item.fractal;
-      if (addr && iters[addr] != null && iters[addr] !== "") {
-        const n = Number(iters[addr]);
-        if (Number.isFinite(n) && n >= 0) item.liveIters = n;
-      }
-      if (addr && seeds[addr] != null && /^\d+$/.test(String(seeds[addr]))) {
-        item.seed = String(seeds[addr]);
-        item.seedFailed = false;
-      }
-    }
-  }
-
-  function persistFacts() {
-    if (!state.account || state.preview) return;
-    const keys = cacheKeys(state.account);
-    const iters = {};
-    const seeds = {};
-    for (const item of state.items) {
-      if (!item.fractal) continue;
-      if (item.liveIters != null && item.liveIters !== "") iters[item.fractal] = item.liveIters;
-      if (item.seed != null && item.seed !== "") seeds[item.fractal] = String(item.seed);
-    }
-    writeMap(keys.iters, iters);
-    writeMap(keys.seeds, seeds);
-  }
-
-  function itersKnown(item) {
-    return item.liveIters != null || item.iterFailed;
-  }
-
-  function seedsKnown(item) {
-    return !!(item.seed || item.seedFailed);
-  }
-
-  function pageReady() {
-    if (state.preview || !state.items.length) return true;
-    if (!state.items.every(itersKnown)) return false;
-    return state.items.every((item) => !viewNeedsDetail(item) || seedsKnown(item));
-  }
-
-  function setCheckNote() {
-    if (!els.note || state.preview) return;
-    const done = state.items.filter(itersKnown).length;
-    els.note.hidden = false;
-    els.note.textContent = `Checking… ${en.format(done)} / ${en.format(state.items.length)}`;
-  }
-
-  function clearCheckNote() {
-    if (!els.note) return;
-    if (els.note.textContent.startsWith("Checking")) {
-      els.note.hidden = true;
-      els.note.textContent = "";
-    }
-  }
-
-  function levelCounts() {
-    const counts = {};
-    for (const level of LEVELS) counts[level] = 0;
-    for (const item of state.items) {
-      const n = bulk.liveCount(item);
-      if (n == null || n <= 0) continue;
-      const tier = bulk.refinedTier(n);
-      if (tier && counts[tier] != null) counts[tier] += 1;
-    }
-    return counts;
-  }
-
-  function renderChips() {
-    if (!els.levels) return;
-    const show = state.filter === "refined" && !state.reading;
-    els.levels.hidden = !show;
-    if (!show) return;
-    const counts = levelCounts();
-    const frag = document.createDocumentFragment();
-    for (const level of LEVELS) {
-      const count = counts[level] || 0;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `pix-level refined refined-${level.toLowerCase()}`;
-      btn.dataset.level = level;
-      if (state.levels.has(level)) btn.classList.add("on");
-      if (!count) {
-        btn.classList.add("is-empty");
-        btn.disabled = true;
-      }
-      const swatch = document.createElement("i");
-      swatch.className = "refined-swatch";
-      swatch.setAttribute("aria-hidden", "true");
-      btn.append(swatch, document.createTextNode(`${level} · ${en.format(count)}`));
-      btn.setAttribute("aria-pressed", state.levels.has(level) ? "true" : "false");
-      frag.append(btn);
-    }
-    els.levels.replaceChildren(frag);
-  }
-
-  async function copyValue(el) {
-    const value = el.dataset.copy || "";
-    if (!value || value.includes("#")) return;
-    const ok = await copyText(value);
-    if (!ok) return;
-    el.textContent = "Copied";
-    el.classList.add("is-copied");
-    clearTimeout(el._copyTimer);
-    el._copyTimer = setTimeout(() => {
-      if (!el.isConnected) return;
-      el.textContent = el.dataset.label || value;
-      el.classList.remove("is-copied");
-    }, 900);
-  }
-
-  async function scanFacts(gen, items, opts) {
-    const quiet = !!(opts && opts.quiet);
-    const fresh = !!(opts && opts.fresh);
-    const seedsOnly = !!(opts && opts.seedsOnly);
-    const itersOnly = !!(opts && opts.itersOnly);
-    const list = items || [];
-    const needIters = itersOnly || !seedsOnly
-      ? list.filter((item) => item.fractal && (fresh || (item.liveIters == null && !item.iterFailed)))
-      : [];
-    const needSeeds = seedsOnly || !itersOnly
-      ? list.filter((item) => {
-        if (!viewNeedsDetail(item) || !item.fractal || item.seedQueued) return false;
-        if (!fresh && (item.seed || item.seedFailed)) return false;
-        return true;
-      })
-      : [];
-    for (const item of needSeeds) {
-      item.seedQueued = true;
-      if (!item.seed) item.seedPending = true;
-    }
-    if (!needIters.length && !needSeeds.length) return;
-    const byFractal = new Map(state.items.map((item) => [item.fractal, item]));
-    const touch = () => {
-      if (gen !== generation || quiet) return;
-      setCheckNote();
-      renderChips();
-      renderSummary();
-    };
-    try {
-      await Promise.all([
-        needIters.length && chain.readIterations
-          ? chain.readIterations(needIters.map((item) => item.tokenId), {
-            fresh,
-            onBatch: (pairs) => {
-              if (gen !== generation) return;
-              const born = [];
-              for (const [addr, n] of pairs || []) {
-                const item = byFractal.get(addr);
-                if (!item) continue;
-                if (n == null) {
-                  if (!quiet && item.liveIters == null) item.iterFailed = true;
-                } else {
-                  item.liveIters = n;
-                  item.iterFailed = false;
-                  if (viewNeedsDetail(item) && !item.seed && !item.seedFailed && !item.seedQueued) born.push(item);
-                }
-              }
-              if (born.length) scanFacts(gen, born, { seedsOnly: true, quiet });
-              touch();
-            },
-          })
-          : null,
-        needSeeds.length && chain.readSeeds
-          ? chain.readSeeds(needSeeds.map((item) => item.fractal), {
-            fresh,
-            onBatch: (pairs) => {
-              if (gen !== generation) return;
-              for (const [addr, seed] of pairs || []) {
-                const item = byFractal.get(addr);
-                if (!item) continue;
-                item.seedPending = false;
-                if (seed == null) {
-                  if (!quiet && !item.seed) item.seedFailed = true;
-                } else {
-                  item.seed = String(seed);
-                  item.seedFailed = false;
-                  if (panel && panel.isOpen() && panel.item() === item) panel.render();
-                }
-              }
-              if (!quiet) renderChips();
-            },
-          })
-          : null,
-      ]);
-      if (gen !== generation) return;
-      for (const item of needIters) {
-        if (item.liveIters == null && !quiet) item.iterFailed = true;
-      }
-      for (const item of needSeeds) {
-        if (!item.seed && !quiet) item.seedFailed = true;
-      }
-      persistFacts();
-      if (!quiet && gen === generation) scheduleRender();
-    } catch {
-      if (!quiet && gen === generation) {
-        for (const item of needSeeds) if (!item.seed) item.seedFailed = true;
-        for (const item of needIters) if (item.liveIters == null) item.iterFailed = true;
-        scheduleRender();
-      }
-    } finally {
-      for (const item of needSeeds) {
-        item.seedQueued = false;
-        item.seedPending = false;
-      }
-    }
-  }
-
-  async function resolveFacts(gen) {
-    if (state.preview || gen !== generation) return;
-    const keys = cacheKeys(state.account);
-    const sessionIters = readMap(sessionStorage, keys.iters);
-    const sessionSeeds = readMap(sessionStorage, keys.seeds);
-    const sessionFull = state.items.every((item) => {
-      if (!item.fractal || sessionIters[item.fractal] == null) return false;
-      if (!viewNeedsDetail(item)) return true;
-      return sessionSeeds[item.fractal] != null;
-    });
-    const missingIters = state.items.some((item) => item.liveIters == null && !item.iterFailed);
-    const missingSeeds = () => state.items.some((item) => viewNeedsDetail(item) && !seedsKnown(item));
-    if (missingIters || missingSeeds()) {
-      state.checking = true;
-      setCheckNote();
-      scheduleRender();
-      try {
-        if (missingIters) await scanFacts(gen, state.items, { fresh: false, itersOnly: true });
-        if (gen === generation && missingSeeds()) {
-          await scanFacts(gen, state.items, { fresh: false, seedsOnly: true });
-        }
-      } catch {
-        if (gen === generation) {
-          for (const item of state.items) {
-            if (item.liveIters == null) item.iterFailed = true;
-            if (viewNeedsDetail(item) && !item.seed) item.seedFailed = true;
-          }
-        }
-      }
-      if (gen !== generation) return;
-      state.checking = false;
-      clearCheckNote();
-      scheduleRender();
-      return;
-    }
-    state.checking = false;
-    clearCheckNote();
-    scheduleRender();
-    if (!sessionFull) {
-      try {
-        await scanFacts(gen, state.items, { quiet: true, fresh: true, itersOnly: true });
-        if (gen === generation) await scanFacts(gen, state.items, { quiet: true, fresh: true, seedsOnly: true });
-      } catch {}
-      if (gen === generation) scheduleRender();
-    }
-  }
-
-  function ensureViewDetails(gen) {
-    if (state.preview || gen !== generation) return;
-    const want = state.items.filter((item) => viewNeedsDetail(item) && !seedsKnown(item));
-    if (!want.length) return;
-    scanFacts(gen, want, { seedsOnly: true });
-  }
-
   async function load(account) {
-    const gen = ++generation;
-    if (panel) panel.close();
-    resetQueues();
-    dropBlobs();
-    state.preview = false;
-    state.account = account;
-    state.items = [];
-    state.byId = new Map();
-    state.shown = pageStep();
-    state.reading = true;
-    setConnected(true);
-    els.retry.hidden = true;
-    els.summary.textContent = "Reading the wallet…";
-    els.note.hidden = false;
-    els.note.textContent = "Reading the wallet…";
-    els.grid.replaceChildren();
-    els.empty.hidden = true;
-    let ids = [];
-    try {
-      ids = await chain.tokenIdsOf(account);
-    } catch {
-      if (gen !== generation) return;
-      state.reading = false;
-      els.note.hidden = false;
-      els.note.textContent = "The wallet could not be read.";
-      els.retry.hidden = false;
-      els.summary.textContent = "";
-      return;
-    }
-    if (gen !== generation) return;
-    state.items = ids.map((tokenId) => {
-      const fractal = chain.fractalAddress(tokenId);
-      const item = {
-        tokenId,
-        fractal,
-        seed: "",
-        liveIters: null,
-        chainSrc: "",
-      };
-      state.byId.set(keyOf(tokenId), item);
-      return item;
-    });
-    state.reading = false;
-    els.note.hidden = true;
-    applyCaches(account);
-    await resolveFacts(gen);
-  }
-
-  function showPreview() {
-    state.preview = true;
-    state.account = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
-    state.items = [];
-    state.byId = new Map();
-    state.shown = pageStep();
-    const samples = [
-      { n: 1, seed: "311614", iters: 4000000, color: "#8AA184" },
-      { n: 2, seed: "900001", iters: 1000000, color: "#6E8F78" },
-      { n: 3, seed: "1500000", iters: 3000000, color: "#5A6E86" },
-      { n: 4, seed: "4200000", iters: 10000000, color: "#5C4A30" },
-      { n: 5, seed: "12", iters: 0, color: "#696F6A" },
-      { n: 6, seed: "77", iters: 200000, color: "#4A6678", blank: true },
-      { n: 7, seed: "880001", iters: 7000000, color: "#7A6544" },
-    ];
-    for (const sample of samples) {
-      const tokenId = "0x" + sample.n.toString(16).padStart(64, "0");
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#202020"/><rect x="6" y="6" width="52" height="52" fill="${sample.color}"/></svg>`;
-      const item = {
-        tokenId,
-        fractal: chain.fractalAddress(tokenId),
-        seed: sample.seed,
-        liveIters: sample.iters,
-        chainSrc: sample.blank ? "" : chainImageUrl(svg),
-        imageFailed: !!sample.blank,
-      };
-      state.items.push(item);
-      state.byId.set(keyOf(tokenId), item);
-    }
-    setConnected(true);
-    els.note.hidden = true;
-    syncControls();
-    scheduleRender();
-  }
-
-  function syncSortMenu() {
-    if (!els.sort) return;
-    const untouched = state.filter === "untouched";
-    const option = els.sort.querySelector('option[value="refined"]');
-    if (option) {
-      option.hidden = untouched;
-      option.disabled = untouched;
-    }
-    els.sort.value = activeSort();
-  }
-
-  async function copyText(value) {
-    const text = String(value || "");
-    if (!text || text.includes("#")) return false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        return true;
+    const gen=++revision;
+    owner=account||"";
+    viewer.close();
+    if($("batch").open) $("batch").close();
+    observer.disconnect();
+    queue.clear();
+    for(const r of items) if(r.chainSrc?.startsWith("blob:")) URL.revokeObjectURL(r.chainSrc);
+    items=[];visible=[];cards.clear();selected.clear();picking=false;saleScan=false;
+    selection();
+    $("summary").textContent="";
+    $("grid").replaceChildren();
+    for(const id of ["controls","retry","share","more","empty","select","gate"]) $(id).hidden=true;
+    note("");
+    $("info").textContent="";
+    if(ownerMode && !account) { $("gate").hidden=false;return; }
+    note("Reading Burnt Pix…");
+    const live=account?C.tokenIdsOf(account):C.callAt(B.BURNT_PIX,"0x18160ddd").then(Number);
+    const [data,manifest,result,gas]=await Promise.all([snapshot,previews,live.catch(()=>null),estimates]);
+    if(gen!==revision) return;
+    config=manifest;
+    const all=(data?.rows||[]).map(G.row);
+    const index=new Map(all.map(r=>[r.tokenId,r]));
+    const fallback=result==null;
+    if(fallback && (!all.length || (account && account.toLowerCase()!==G.HOME.toLowerCase()) || ownerMode)) throw Error("Wallet unavailable.");
+    if(account) {
+      items=fallback?all.filter(r=>r.home):result.map(t=>index.get(t)||G.row([t.slice(-40)]));
+    } else {
+      items=all;
+      if(!fallback && result>all.length) {
+        const ids=await C.mapCalls(Array.from({length:result-all.length},(_,i)=>({to:B.BURNT_PIX,data:"0x92a91a3a"+B.word(all.length+i)})));
+        if(gen!==revision) return;
+        const extra=ids.filter(t=>C.fractalAddress(t)&&!index.has(t));
+        items=all.concat(extra.map(t=>G.row([t.slice(-40)])));
+        if(extra.length!==ids.length) throw Error("Collection incomplete.");
       }
-    } catch {}
-    try {
-      const area = document.createElement("textarea");
-      area.value = text;
-      area.readOnly = true;
-      area.style.position = "fixed";
-      area.style.left = "-999px";
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand("copy");
-      area.remove();
-      return !!ok;
-    } catch {
-      return false;
     }
-  }
-
-  function syncControls() {
-    for (const node of els.filters.querySelectorAll("[data-filter]")) {
-      node.classList.toggle("on", node.dataset.filter === state.filter);
-    }
-    syncSortMenu();
-    renderChips();
-  }
-
-  function restorePrefs() {
-    const sort = stored(SORT_KEY);
-    state.filter = "all";
-    state.sort = SORTS.has(sort) ? sort : "num-asc";
-    syncControls();
-  }
-
-  function boot() {
-    if (!bulk || !chain || !els.grid || !els.filters) {
-      if (els.note) {
-        els.note.hidden = false;
-        els.note.textContent = "This page could not load.";
+    const missing=items.filter(r=>!r.seed);
+    if(missing.length) await G.populate(C,missing);
+    if(gen!==revision) return;
+    for(const r of items) {
+      r.steps=G.stepsFor(r.seed,config);
+      const estimate=config?.items?.[r.seed]?.gasPerIter ?? gas[r.seed];
+      if(r.liveIters===0 && Number.isSafeInteger(estimate)&&estimate>0) {
+        r.gasPerIter=estimate;
+        r.estimated=true;
       }
-      return;
     }
-    restorePrefs();
-    panel = window.RefinedPixViewer.mount({
-      list: shownItems,
-      key: (item) => keyOf(item && item.tokenId),
-      follow: "key",
-      image: (item, step) => (step ? "" : (item && item.chainSrc) || ""),
-      copy: copyText,
+    $("step-picker").hidden=!items.some(r=>Object.keys(r.steps).length);
+    $("share").hidden=!account;
+    $("select").hidden=!ownerMode||!items.length;
+    $("controls").hidden=false;
+    $("retry").hidden=!fallback;
+    note(fallback?"Showing a saved snapshot. Current ownership could not be verified.":"");
+    $("info").textContent=data?"Index · block "+en.format(Number(data.block))+" · ≈ Estimated gas / iter at 1M":"LUKSO";
+    refilter();
+  }
+  function start(account) {
+    load(account).catch(()=>{
+      if((account||"")!==owner) return;
+      note("Could not read the full collection. Try again.");
+      $("retry").hidden=false;
     });
-    els.filters.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-filter]");
-      if (!button) return;
-      const next = button.dataset.filter;
-      state.filter = VIEWS.has(next) ? next : "all";
-      state.shown = pageStep();
-      if (panel) panel.close();
-      syncControls();
-      scheduleRender();
-      if (!state.preview && generation) ensureViewDetails(generation);
-    });
-    if (els.sort) {
-      els.sort.addEventListener("change", () => {
-        const next = els.sort.value;
-        if (state.filter === "untouched" && next === "refined") {
-          syncSortMenu();
-          return;
+  }
+  async function listed() {
+    refilter();
+    if(!$("listed").checked||saleScan) return;
+    const gen=revision;
+    saleScan=true;
+    let missing=false;
+    for(let i=0;i<items.length;i+=400) {
+      if(gen!==revision||!$("listed").checked) break;
+      note("Checking HUP listings… "+en.format(i)+" / "+en.format(items.length));
+      const slice=items.slice(i,i+400);
+      const ids=await C.mapCalls(slice.map(r=>M.active(r.tokenId)));
+      if(gen!==revision) return;
+      ids.forEach((v,j)=>{
+        if(!v){missing=true;return;}
+        const r=slice[j];
+        if(!!Number(v)!==r.listed || (r.listing && Number(v)!==Number(r.listing.id))) {
+          r.listing=null;r.checked=false;r.listed=!!Number(v);
         }
-        state.sort = SORTS.has(next) ? next : activeSort();
-        store(SORT_KEY, state.sort);
-        state.shown = pageStep();
-        scheduleRender();
       });
     }
-    if (els.levels) {
-      els.levels.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-level]");
-        if (!button || button.disabled) return;
-        const level = button.dataset.level;
-        if (!LEVELS.includes(level)) return;
-        if (state.levels.has(level)) state.levels.delete(level);
-        else state.levels.add(level);
-        state.shown = pageStep();
-        scheduleRender();
-      });
-    }
-    els.grid.addEventListener("click", (event) => {
-      const button = event.target.closest(".pix-id");
-      if (button) {
-        event.preventDefault();
-        event.stopPropagation();
-        copyValue(button);
+    if(gen!==revision) return;
+    saleScan=false;
+    note(missing?"Some listings could not be checked.":"");
+    render();
+  }
+
+  $("home").setAttribute("aria-label","7070 gallery");
+  if(!shared || mode!=="home") $(mode).setAttribute("aria-current","page");
+  $("title").textContent=ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":shared?C.short(shared):"7070";
+  $("title").hidden=mode==="home"&&!shared;
+  $("share").onclick=()=>flash($("share"),new URL(owner.toLowerCase()===G.HOME.toLowerCase()?"./":"?wallet="+owner,location.href).href);
+  $("retry").onclick=()=>start(owner);
+  $("more").onclick=()=>{limit+=filter==="untouched"?200:120;render();};
+  $("select").onclick=()=>{picking=!picking;selected.clear();render();};
+  $("clear").onclick=()=>{selected.clear();selection();};
+  $("search").oninput=refilter;
+  $("listed").onchange=listed;
+  $("step").onchange=refilter;
+  $("filters").onclick=e=>{
+    const f=e.target.dataset.filter;
+    if(!f) return;
+    filter=f;
+    for(const b of $("filters").children) b.classList.toggle("on",b.dataset.filter===f);
+    const opt=$("pix-sort").querySelector('[value="refined"]');
+    opt.disabled=filter==="untouched";
+    $("pix-sort").value=B.walletSortForView(filter,sort);
+    refilter();
+  };
+  let sort="refined";
+  try{
+    const saved=localStorage.getItem("refinedpix.pix.sort");
+    if(["num-asc","num-desc","gas","refined"].includes(saved)) sort=saved;
+  }catch{}
+  $("pix-sort").value=sort;
+  $("pix-sort").onchange=()=>{
+    sort=$("pix-sort").value;
+    try{localStorage.setItem("refinedpix.pix.sort",sort);}catch{}
+    refilter();
+  };
+  if(ownerMode) {
+    C.onChange(s=>{
+      if((s.account||"").toLowerCase()!==owner.toLowerCase()) start(s.account);
+      else if(!s.chainOk && $("batch").open && !sending) $("batch").close();
+    });
+    start(C.getSnapshot().account);
+  } else start(mode==="collection"?null:shared||G.HOME);
+  let review=null, draft=null, sending=false, requestId=0;
+  const dialog=$("batch");
+  function openBatch(action) {
+    if(!ownerMode||!owner||sending||!selected.size||selected.size>M.limitFor(action)) return;
+    review=null;
+    requestId++;
+    draft={account:owner,action,tokens:[...selected].map(r=>r.tokenId)};
+    $("batch-title").textContent=({list:"List on HUP",delist:"Delist from HUP",transfer:"Transfer"})[action]+" · "+selected.size+" Pix";
+    $("from").textContent="From "+owner+" · LUKSO";
+    $("numbers").textContent=[...selected].map(r=>B.pixCaption(r).text).join(", ");
+    $("draft").hidden=false;
+    $("draft").reset();
+    $("draft").querySelector("button").disabled=false;
+    $("terms").hidden=action!=="list";
+    $("recipient").hidden=action!=="transfer";
+    $("review").textContent="";
+    $("confirm").hidden=true;
+    $("receipt").hidden=true;
+    dialog.showModal();
+  }
+  for(const btn of document.querySelectorAll("[data-action]")) btn.onclick=()=>openBatch(btn.dataset.action);
+  $("cancel").onclick=()=>dialog.close();
+  dialog.oncancel=e=>{if(sending) e.preventDefault();};
+  dialog.onclose=()=>{requestId++;review=null;};
+  $("draft").onsubmit=async e=>{
+    e.preventDefault();
+    const id=++requestId;
+    const d={...draft,price:$("price").value.trim(),ref:$("ref").value.trim()||"0",to:$("to").value.trim()};
+    const submit=$("draft").querySelector("button");
+    submit.disabled=true;
+    $("review").textContent="Checking ownership and simulating…";
+    try {
+      if(!C.getSnapshot().chainOk) throw Error("Switch your wallet to LUKSO.");
+      M.validate(d);
+      const plan=await M.prepare(C,d);
+      if(id!==requestId||!dialog.open) return;
+      $("numbers").textContent=plan.rows.map(r=>r.seed+(r.listing?" ("+M.label(r.listing)+")":"")).join(", ");
+      let lines=[];
+      if(d.action==="list") {
+        const price=M.parse(d.price,18), ref=M.parse(d.ref,2);
+        const net=price-(price*ref/10000n)-(price*plan.fee/10000n);
+        lines=[M.format(price)+" LYX each · "+M.format(price*BigInt(d.tokens.length))+" LYX total",
+          "Referral "+M.format(ref,2)+"% · HUP fee "+M.format(plan.fee,2)+"%",
+          "After both deductions · "+M.format(net)+" LYX each",
+          "HUP gets transfer permission for these Pix only."];
+      } else if(d.action==="delist") {
+        lines=["Cancel these listings and remove HUP transfer permission for these Pix."];
+      } else lines=["To "+d.to,"This transfer is irreversible. Check the full address."];
+      if(d.action!=="transfer") lines.push("HUP · "+B.HUP_TRADE);
+      lines.push("Check network gas in your wallet.");
+      $("review").textContent=lines.join("\n");
+      $("draft").hidden=true;
+      $("confirm").hidden=false;
+      draft=d;
+      review=plan;
+    } catch(err) {
+      if(id===requestId) $("review").textContent=err.message||"Check failed.";
+    } finally {submit.disabled=false;}
+  };
+  $("confirm").onclick=async()=>{
+    if(!dialog.open || !review || sending) return;
+    const id=requestId, account=owner, action=draft.action;
+    sending=true;
+    $("confirm").hidden=true;
+    $("cancel").disabled=true;
+    $("review").textContent+="\nChecking again before opening your wallet…";
+    try {
+      const hash=await C.sendBatch(draft,review,()=>id===requestId && dialog.open);
+      if(!/^0x[0-9a-f]{64}$/i.test(hash)) throw Error("Check your wallet for the transaction status.");
+      $("receipt").href=C.LUKSO.explorer+"/tx/"+hash;
+      $("receipt").hidden=false;
+      $("review").textContent="Waiting for confirmation…";
+      for(let i=0;i<40;i++) {
+        await new Promise(resolve=>setTimeout(resolve,3000));
+        const receipt=await C.rpc("eth_getTransactionReceipt",[hash]).catch(()=>null);
+        if(!receipt) continue;
+        if(receipt.status!=="0x1") throw Error("Transaction failed. Check the receipt.");
+        if(owner===account && id===requestId) {
+          $("review").textContent="Confirmed on LUKSO.";
+          selected.clear();
+          picking=false;
+          if(action==="transfer") {
+            const ids=new Set(draft.tokens);
+            items=items.filter(r=>!ids.has(r.tokenId));
+          } else {
+            const changed=items.filter(r=>draft.tokens.includes(r.tokenId));
+            await G.sales(C,changed);
+          }
+          render();
+        }
         return;
       }
-      if (event.target.closest("a")) return;
-      const card = event.target.closest(".pix-card");
-      const item = card && state.byId.get(keyOf(card.dataset.id));
-      if (item && item.chainSrc && panel) panel.open(item);
-    });
-    els.more.addEventListener("click", () => {
-      state.shown += pageStep();
-      scheduleRender();
-    });
-    els.retry.addEventListener("click", () => {
-      const account = chain.getSnapshot().account;
-      if (account) load(account);
-    });
-    chain.onChange(() => {
-      const account = chain.getSnapshot().account;
-      if (account && (state.preview || keyOf(account) !== keyOf(state.account || ""))) load(account);
-      else if (!account && !state.preview) {
-        generation += 1;
-        resetQueues();
-        state.account = null;
-        state.items = [];
-        state.byId = new Map();
-        dropBlobs();
-        if (panel) panel.close();
-        setConnected(false);
-      }
-    });
-    const account = chain.getSnapshot().account;
-    if (account) load(account);
-    else if (isPreviewRequest()) showPreview();
-    else setConnected(false);
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+      $("review").textContent="Still pending. Check the transaction before trying again.";
+    } catch(err) {
+      $("review").textContent=err.code===4001?"Cancelled in wallet.":err.message||"Check the transaction in your wallet.";
+    } finally {
+      sending=false;
+      $("cancel").disabled=false;
+      review=null;
+    }
+  };
 })();

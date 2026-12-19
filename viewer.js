@@ -1,6 +1,4 @@
-// The pix viewer: pager, the chain preview, the number, and iterations.
-// Step buttons appear only when a preview exists for that step. There is no
-// sale control and no mint or copy-seed action.
+// Shared on-chain and simulated preview viewer.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -10,7 +8,8 @@
   const STEPS = [
     { key: "1m", label: "1M" },
     { key: "2m", label: "2M" },
-    { key: "5m", label: "5M" },
+    { key: "4m", label: "4M" },
+    { key: "7m", label: "7M" },
     { key: "10m", label: "10M" },
   ];
   const en = new Intl.NumberFormat("en-US");
@@ -94,6 +93,8 @@
         const src = imageOf(row, step.key);
         if (src) found.push({ key: step.key, label: step.label, src });
       }
+      const current = imageOf(row);
+      if (current) found.unshift({key:"",label:"On-chain",src:current});
       return found;
     }
 
@@ -118,6 +119,7 @@
       node.hidden = false;
       node.alt = alt || "";
       node.onerror = () => {
+        if(host.failed && isOpen()) host.failed(item(), src);
         node.onerror = null;
         node.removeAttribute("src");
         node.hidden = true;
@@ -129,7 +131,7 @@
       const steps = stepSources(row);
       const show = steps.length > 1;
       if (els.dlgIters) els.dlgIters.hidden = !show;
-      if (els.thumbs) els.thumbs.hidden = !show;
+      if (els.thumbs) els.thumbs.hidden = true;
       if (els.fsIters) els.fsIters.hidden = !show;
       if (els.bar) els.bar.hidden = false;
       if (!show) {
@@ -156,23 +158,6 @@
       };
       paint(els.dlgIters);
       paint(els.fsIters);
-      if (els.thumbs) {
-        els.thumbs.replaceChildren();
-        for (const step of steps) {
-          const btn = doc.createElement("button");
-          btn.type = "button";
-          btn.dataset.iter = step.key;
-          if (step.key === iter) btn.classList.add("on");
-          const img = doc.createElement("img");
-          img.src = step.src;
-          img.alt = step.label;
-          const cap = doc.createElement("span");
-          cap.textContent = step.label;
-          btn.append(img, cap);
-          btn.addEventListener("click", () => setIter(step.key));
-          els.thumbs.append(btn);
-        }
-      }
       return steps;
     }
 
@@ -194,6 +179,7 @@
         ue.textContent = "Universal Everything ↗";
         box.append(ue);
       }
+      if (host.links) host.links(box,row);
       els.meta.append(box);
     }
 
@@ -213,6 +199,7 @@
       if (els.pos) els.pos.textContent = `${formatCount(index + 1)} / ${formatCount(total)}`;
       if (els.prev) els.prev.disabled = index <= 0;
       if (els.next) els.next.disabled = index >= total - 1;
+      if (host.ensure) host.ensure(row);
       const steps = renderSteps(row);
       if (steps.length && !steps.some((step) => step.key === iter)) iter = steps[steps.length - 1].key;
       const hero = heroOf(row);
@@ -220,7 +207,16 @@
       fillImage(els.heroImg, hero && hero.src, alt);
       fillImage(els.fsImg, hero && hero.src, alt);
       if (els.hero) els.hero.classList.toggle("empty", !(hero && hero.src));
-      if (els.note) els.note.hidden = !!(hero && hero.src);
+      els.fsOpen.hidden = !hero;
+      els.note.hidden = !!hero && !hero.key;
+      els.note.textContent = hero?.key ? "Simulated preview · " + hero.label : row.imageStatus || "No preview available";
+      if (hero?.key) {
+        const pill = doc.createElement("span");
+        pill.className="sim";
+        pill.textContent="Preview";
+        els.fsIters.prepend(pill);
+        els.fsIters.hidden=false;
+      }
       renderMeta(row);
     }
 
@@ -257,6 +253,10 @@
       els.fs.hidden = true;
     }
 
+    function rowStart(steps) {
+      return steps.find(s=>s.key===host.preferred?.())?.key ?? steps[0]?.key ?? "";
+    }
+
     function open(row) {
       if (!row || !els.overlay) return;
       const rows = list();
@@ -268,7 +268,7 @@
       index = at;
       currentKey = keyOf(rows[at] || row);
       const steps = stepSources(rows[at] || row);
-      iter = steps.length ? steps[steps.length - 1].key : "";
+      iter = rowStart(steps);
       lastFocus = doc.activeElement;
       opened = true;
       render();
@@ -285,7 +285,7 @@
       index = next;
       currentKey = keyOf(rows[next]);
       const steps = stepSources(rows[next]);
-      iter = steps.length ? steps[steps.length - 1].key : "";
+      iter = rowStart(steps);
       render();
     }
 

@@ -1,8 +1,5 @@
 (() => {
-  // Read-only LUKSO helpers: wallet connect, Burnt Pix reads, and Generative
-  // Square holdings for themes. Calls go to the public RPC. This page never
-  // sends a transaction and never touches a private key.
-
+  // Public reads use LUKSO RPC. A reviewed batch goes only to the connected provider.
   const LUKSO = {
     chainId: 42,
     hexChain: "0x2a",
@@ -70,7 +67,7 @@
 
   async function rpcBatch(calls) {
     const r = await fetch(LUKSO.rpc, {
-      method: "POST",
+      method: "POST", signal: AbortSignal.timeout(25000),
       headers: { "content-type": "application/json" },
       body: JSON.stringify(calls.map(([method, params], id) => ({ jsonrpc: "2.0", id, method, params }))),
     });
@@ -91,7 +88,7 @@
 
   async function rpcBatchTry(calls) {
     const r = await fetch(LUKSO.rpc, {
-      method: "POST",
+      method: "POST", signal: AbortSignal.timeout(25000),
       headers: { "content-type": "application/json" },
       body: JSON.stringify(calls.map(([method, params], id) => ({ jsonrpc: "2.0", id, method, params }))),
     });
@@ -361,7 +358,9 @@
     const B = bulkApi();
     if (!B.isAddr(owner)) return [];
     const raw = await callAt(BURNT_PIX, B.encodeTokenIdsOf(owner));
-    return B.decodeBytes32Array(raw);
+    const ids = B.decodeBytes32Array(raw);
+    if (raw !== "0x"+B.word(32)+B.word(ids.length)+ids.map(id=>id.slice(2)).join("")) throw Error("Incomplete wallet data.");
+    return ids;
   }
 
   async function readImages(addresses) {
@@ -485,10 +484,22 @@
     }
   }
 
-  function assertReadMethod(method) {
-    if (method === "eth_sendTransaction" || method === "eth_signTransaction" || method === "personal_sign" || method === "eth_sign") {
-      throw new Error("This page does not send or sign.");
+  async function sendBatch(draft, reviewed, valid) {
+    const pv = st.provider;
+    const account = draft.account.toLowerCase();
+    const unchanged = () => valid() && pv && pv === st.provider && st.account?.toLowerCase() === account;
+    if (!unchanged()) throw Error("Wallet changed.");
+    const {tx,fee,rows} = await window.RefinedPixMarket.prepare(window.RefinedPixChain, draft);
+    if (tx.data !== reviewed.tx.data || fee !== reviewed.fee ||
+        rows.some((r,i)=>r.seed !== reviewed.rows[i].seed || r.listing?.price !== reviewed.rows[i].listing?.price)) {
+      throw Error("Details changed. Check again.");
     }
+    const [chain, accounts] = await Promise.all([
+      pv.request({method:"eth_chainId"}), pv.request({method:"eth_accounts"})
+    ]);
+    if (!unchanged() || Number(chain)!==42 || firstAccount(accounts)?.toLowerCase() !== account)
+      throw Error("Check the wallet and LUKSO network.");
+    return pv.request({method:"eth_sendTransaction",params:[tx]});
   }
 
   async function connect(picked) {
@@ -504,7 +515,6 @@
     st.busy = true;
     emit();
     try {
-      assertReadMethod("eth_requestAccounts");
       const requested = (await pv.request({ method: "eth_requestAccounts", params: [] })) || [];
       const account = firstAccount(requested);
       if (!account) return null;
@@ -675,13 +685,19 @@
     LUKSO, BURNT_PIX, GEN_SQUARE, SEL,
     short, isAddr,
     getSnapshot, onChange,
-    connect, disconnect,
+    connect, disconnect, sendBatch,
     refreshSquareBalance, readSquareHoldings, squareScript,
     fractalAddress, readIterations, readSeeds,
     tokenIdsOf, readImages,
+    mapCalls, aggregateCalls, encodeAggregate, decodeAggregate, MULTICALL3, callAt, rpc,
     init: initProvider,
   };
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { bindUi(); initProvider(); });
-  else { bindUi(); initProvider(); }
+  if (typeof document === "undefined") return;
+  function boot() {
+    bindUi();
+    if(new URLSearchParams(location.search).get("view")==="mine") initProvider();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();

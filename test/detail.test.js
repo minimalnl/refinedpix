@@ -15,7 +15,7 @@ test("the viewer shortens the fractal address and keeps the full token id", () =
 
 test("Untouched drops Refined first and falls back to Number ↑", () => {
   assert.equal(bulk.walletSortForView("untouched", "refined"), "num-asc");
-  assert.equal(bulk.walletSortForView("untouched", "gas"), "num-asc");
+  assert.equal(bulk.walletSortForView("untouched", "gas"), "gas");
   assert.equal(bulk.walletSortForView("untouched", "num-desc"), "num-desc");
   assert.equal(bulk.walletSortForView("refined", "refined"), "refined");
   assert.equal(bulk.walletSortForView("all", "num-asc"), "num-asc");
