@@ -149,6 +149,53 @@
       }
     } finally { running=false; }
   }
+  const customTerms=new Map();
+  function editTerms(card,r,show) {
+    const current=card.querySelector(".pix-terms");
+    if(!show) {current?.remove();return;}
+    if(current) return;
+    const editor=node("div","pix-terms");
+    const values=customTerms.get(r.tokenId)||{price:"",ref:""};
+    customTerms.set(r.tokenId,values);
+    for(const [key,title] of [["price","LYX"],["ref","Referral %"]]) {
+      const label=node("label","",title);
+      const input=node("input");
+      input.inputMode="decimal";
+      input.autocomplete="off";
+      input.placeholder="Default";
+      input.value=values[key];
+      input.dataset.field=key;
+      input.setAttribute("aria-label",title+" for Pix "+r.seed);
+      input.oninput=()=>{values[key]=input.value.trim();};
+      label.append(input);
+      editor.append(label);
+    }
+    card.append(editor);
+  }
+  function listingSummary(d,plan) {
+    const entries=plan.rows.map((r,i)=>({seed:r.seed,...M.terms(d,d.tokens[i])}));
+    const first=entries[0];
+    const uniform=entries.every(e=>e.price===first.price && e.referralBps===first.referralBps);
+    const total=entries.reduce((sum,e)=>sum+e.price,0n);
+    const net=entries.reduce((sum,e)=>sum+e.price-e.price*e.referralBps/10000n-e.price*plan.fee/10000n,0n);
+    if(d.overrides) {
+      const table=node("table");
+      const header=table.createTHead().insertRow();
+      for(const label of ["Pix","LYX","Referral"]) header.append(node("th","",label));
+      const body=table.createTBody();
+      for(const e of entries) {
+        const tr=body.insertRow();
+        for(const value of [e.seed,M.format(e.price),M.format(e.referralBps,2)+"%"]) tr.insertCell().textContent=value;
+      }
+      $("listing-details").replaceChildren(table);
+      $("listing-details").hidden=false;
+      $("numbers").hidden=true;
+    }
+    return [(uniform?M.format(first.price)+" LYX each · ":"")+M.format(total)+" LYX total",
+      (uniform?"Referral "+M.format(first.referralBps,2)+"% · ":"")+"HUP fee "+M.format(plan.fee,2)+"%",
+      "Net if all sell with referral · "+M.format(net)+" LYX",
+      "HUP gets transfer permission for these Pix only."];
+  }
   function toggle(r,box) {
     if(box.checked && selected.size<M.TRANSFER_LIMIT) selected.add(r);
     else {box.checked=false;selected.delete(r);}
@@ -166,6 +213,10 @@
     $("select").textContent=picking?"Done":"Select";
     const returning=M.isDirectAccount(owner);
     const listedOnly=$("listed").checked;
+    $("per-pix-option").hidden=listedOnly;
+    if(!picking || listedOnly) $("per-pix").checked=false;
+    const chosen=new Set([...selected].map(r=>r.tokenId));
+    for(const id of customTerms.keys()) if(!chosen.has(id)) customTerms.delete(id);
     const blocked=pending.size && P.overlaps([...pending.values()],[...selected].map(r=>r.tokenId));
     const hint=blocked?"Selection includes pending Pix":(returning || !listedOnly) && selected.size>M.actionLimit("list",owner)
       ? (returning?"HUP actions · one Pix at a time":"List up to "+M.HUP_LIMIT+" at a time")
@@ -185,6 +236,7 @@
       box.checked=selected.has(r);
       box.disabled=!!checking || !box.checked && selected.size>=M.TRANSFER_LIMIT;
       card.classList.toggle("chosen",box.checked);
+      editTerms(card,r,box.checked && $("per-pix").checked);
     }
   }
   function createCard(r) {
@@ -409,6 +461,7 @@
     for(const r of matches) selected.add(r);
     selection();
   };
+  $("per-pix").onchange=selection;
   $("clear").onclick=()=>{selected.clear();selection();};
   $("search").oninput=refilter;
   $("listed").onchange=listed;
@@ -597,6 +650,15 @@
     review=null;
     requestId++;
     draft={account:owner,action,tokens:[...selected].map(r=>r.tokenId)};
+    if(action==="list" && $("per-pix").checked) {
+      draft.overrides=Object.fromEntries(draft.tokens.map(t=>[t,{...customTerms.get(t)}]));
+      const custom=Object.values(draft.overrides).filter(v=>v.price || v.ref).length;
+      $("terms-help").textContent=custom+" of "+draft.tokens.length+" Pix with custom values. Blank fields use the defaults below.";
+    }
+    $("terms-help").hidden=!draft.overrides;
+    $("listing-details").hidden=true;
+    $("listing-details").replaceChildren();
+    $("numbers").hidden=false;
     $("batch-title").textContent=({list:"List on HUP",delist:"Delist from HUP",revoke:"Revoke HUP permission",transfer:"Transfer"})[action]+" · "+selected.size+" Pix";
     $("from").textContent="From "+owner+" · LUKSO";
     $("numbers").textContent=[...selected].map(r=>B.pixCaption(r).text).join(", ");
@@ -627,6 +689,15 @@
     $("review").textContent="Checking ownership and simulating…";
     try {
       if(!C.getSnapshot().chainOk) throw Error("Switch your wallet to LUKSO.");
+      if(d.action==="list") {
+        for(const t of d.tokens) {
+          try { M.terms(d,t); }
+          catch(err) {
+            const pix=items.find(r=>r.tokenId===t);
+            throw Error("Pix "+(pix?.seed||C.short(t))+" · "+err.message);
+          }
+        }
+      }
       M.validate(d);
       const plan=await M.prepare(C,d);
       if(id!==requestId||!dialog.open) return;
@@ -634,12 +705,7 @@
       $("numbers").textContent=plan.rows.map(r=>r.seed+(r.listing?" ("+M.label(r.listing)+")":"")).join(", ");
       let lines=[];
       if(d.action==="list") {
-        const price=M.parse(d.price,18), ref=M.parse(d.ref,2);
-        const net=price-(price*ref/10000n)-(price*plan.fee/10000n);
-        lines=[M.format(price)+" LYX each · "+M.format(price*BigInt(d.tokens.length))+" LYX total",
-          "Referral "+M.format(ref,2)+"% · HUP fee "+M.format(plan.fee,2)+"%",
-          "After both deductions · "+M.format(net)+" LYX each",
-          "HUP gets transfer permission for these Pix only."];
+        lines=listingSummary(d,plan);
         if(plan.step==="approve") {
           lines.unshift("Step 1 · Grant HUP permission for this Pix. Listing requires a separate signature.");
           lines.push("If you stop after approval, use Revoke HUP to remove permission.");

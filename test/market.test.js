@@ -33,7 +33,7 @@ test("block wrong owners, duplicate tokens, mixed listings and oversized batches
   assert.throws(()=>M.build(request,[rows[0],{...rows[1],owner:to}]));
   assert.throws(()=>M.build(request,[rows[0],{...rows[1],listing:sale(tokens[1],1)}]));
   assert.throws(()=>M.validate({...request,tokens:[tokens[0],tokens[0]]}));
-  assert.throws(()=>M.validate({...request,tokens:Array.from({length:11},(_,i)=>"0x"+B.word(i+1))}));
+  assert.throws(()=>M.validate({...request,tokens:Array.from({length:51},(_,i)=>"0x"+B.word(i+1))}));
   assert.throws(()=>M.build({...request,action:"delist"},rows));
 });
 test("cancel the exact HUP listing and revoke outstanding permission",()=>{
@@ -73,14 +73,16 @@ test("only explicit, valid simulation steps on HTTPS are used",()=>{
   assert.deepEqual(G.stepsFor("15",{base:"https://example.org",items}),{});
 });
 
-test("UP transfer and delist accept 50 distinct Pix while listing stops at 10",()=>{
+test("UP transfer, delist and list accept up to 50 distinct Pix",()=>{
   const fifty=Array.from({length:50},(_,i)=>"0x"+B.word(i+1));
   const batch={account,action:"transfer",to,tokens:fifty};
   const facts=fifty.map(token=>({token,owner:account,approved:false}));
   assert.ok(M.build(batch,facts).data.includes("7e87632c"));
   assert.throws(()=>M.validate({...batch,tokens:[...fifty,"0x"+B.word(51)]}));
-  M.validate({...request,tokens:fifty.slice(0,10)});
-  assert.throws(()=>M.validate({...request,tokens:fifty.slice(0,11)}));
+  const listing=M.build({...request,tokens:fifty},facts);
+  assert.equal(listing.data.split("86a10ddd").length-1,50);
+  assert.throws(()=>M.validate({...request,tokens:[...fifty,"0x"+B.word(51)]}));
+  assert.throws(()=>M.validate({...request,account:G.SECOND}));
   const delist={...request,action:"delist",tokens:fifty};
   const listed=facts.map((r,i)=>({...r,listing:sale(r.token,i+1),approved:true}));
   const tx=M.build(delist,listed);
@@ -168,4 +170,28 @@ test("1F63 listings separate permission, listing, cancellation and revocation",(
   assert.ok(revoke.data.startsWith("0xdb8c9663"+B.word(B.HUP_TRADE)+B.word(token)));
   assert.throws(()=>M.validate({...d,tokens}));
   assert.throws(()=>M.validate({...d,account:G.HOME,action:"revoke"}));
+});
+
+test("per-Pix terms are keyed by ID and blank fields inherit independently",()=>{
+  const d={...request,overrides:{[tokens[1]]:{price:"",ref:"0"},[tokens[0]]:{price:"7,1",ref:" "}}};
+  const first={price:7100000000000000000n,referralBps:325n};
+  const second={price:20500000000000000000n,referralBps:0n};
+  assert.deepEqual(M.terms(d,tokens[0]),first);
+  assert.deepEqual(M.terms(d,tokens[1]),second);
+  const tx=M.build({...d,tokens:tokens.slice().reverse()},rows.slice().reverse());
+  for(const [i,t] of tokens.entries()){
+    const data=B.encodeList({seller:account,tokenId:t,...(i?second:first)});
+    assert(tx.data.includes(data.slice(2)));
+  }
+  assert.throws(()=>M.validate({...d,price:""}));
+  for(const invalid of [{price:"0"},{price:"-2"},{ref:"50.01"},{ref:"2.111"},{price:"1e2"}])
+    assert.throws(()=>M.validate({...request,overrides:{[tokens[0]]:invalid}}));
+});
+test("fully customized pricing needs no default, even across a separate approval",()=>{
+  const sender=G.SECOND,token=tokens[0];
+  const d={...request,account:sender,tokens:[token],price:"",overrides:{[token]:{price:"2",ref:"0"}}};
+  const row={token,owner:sender.toLowerCase(),approved:false};
+  assert.equal(M.build(d,[row]).data,B.encodeAuthorizeOperator(B.HUP_TRADE,token,"0x"));
+  const tx=M.build(d,[{...row,approved:true}]);
+  assert.equal(tx.data,B.encodeList({seller:sender.toLowerCase(),tokenId:token,price:2000000000000000000n,referralBps:0n}));
 });

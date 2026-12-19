@@ -9,7 +9,7 @@
   <meta name="description" content="Explore the gallery by minimalnl and all Burnt Pix on LUKSO.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23ff7faf'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://rpc.mainnet.lukso.network" crossorigin>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script src="theme.js"></script>
 </head>
 <body class="pix-page">
@@ -77,6 +77,7 @@
     <div id="actions" hidden>
       <span id="selected" role="status"></span><button id="select-all" class="quiet" disabled>Select all (0)</button><button id="clear" class="quiet">Clear</button>
       <span class="pix-stats" id="hup-limit" hidden></span>
+      <label id="per-pix-option" class="only"><input type="checkbox" id="per-pix" autocomplete="off">Price &amp; referral per Pix</label>
       <div class="batch-buttons">
         <button class="quiet" data-action="list">List on HUP</button>
         <button class="quiet" data-action="delist">Delist</button>
@@ -104,6 +105,7 @@
     <p id="from"></p>
     <p id="numbers"></p>
     <form id="draft">
+      <p id="terms-help" hidden></p>
       <div id="terms">
         <label>LYX per Pix<input id="price" inputmode="decimal" autocomplete="off"></label>
         <label>Referral %<input id="ref" inputmode="decimal" value="0" autocomplete="off"></label>
@@ -119,6 +121,7 @@
       <label id="recipient">Recipient · LUKSO Universal Profile<input id="to" autocomplete="off" spellcheck="false" placeholder="0x…"></label>
       <button id="check-batch" type="submit" class="quiet primary">Check batch</button>
     </form>
+    <div id="listing-details" hidden></div>
     <p id="review" role="status"></p>
     <a class="back" id="receipt" target="_blank" rel="noopener noreferrer" hidden>View transaction ↗</a>
     <label id="direct-check" hidden><input type="checkbox" id="direct-verified" autocomplete="off">I checked the full address on my device and understand that this transfer skips the receiver check.</label>
@@ -177,9 +180,9 @@
   <script src="square-theme.js"></script>
   <script src="detail.js"></script>
   <script src="viewer.js"></script>
-  <script src="market.js?v=3"></script>
+  <script src="market.js?v=5"></script>
   <script src="gallery.js?v=3"></script>
   <script src="pending.js?v=4"></script>
-  <script src="wallet.js?v=4"></script>
+  <script src="wallet.js?v=5"></script>
 </body>
 </html>

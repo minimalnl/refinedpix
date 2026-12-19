@@ -2,7 +2,7 @@
 (function (root, B) {
   const PIX = B.BURNT_PIX, HUP = B.HUP_TRADE;
   const TRANSFER_LIMIT = 50;
-  const HUP_LIMIT = 10, DELIST_LIMIT = 50;
+  const HUP_LIMIT = 50, DELIST_LIMIT = 50;
   // Only this sender/recipient pair may opt in to a non-LSP1 transfer.
   const home = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
   const allowedFrom = home.toLowerCase();
@@ -44,6 +44,15 @@
   }
   function href(row) { return "https://hup.social/nfts/42/" + BigInt(row.id); }
   function label(row) { return row.token === B.ZERO_ADDRESS ? format(row.price) + " LYX" : "Listed"; }
+  // Resolve each field independently. An explicit zero referral overrides the default.
+  function terms(d,token) {
+    const override=d.overrides?.[token];
+    const price=parse(String(override?.price??"").trim()||d.price,18);
+    const referralBps=parse(String(override?.ref??"").trim()||d.ref,2);
+    if(price<=0n) throw Error("Enter a price above zero.");
+    if(referralBps>5000n) throw Error("Referral must be between 0 and 50%.");
+    return {price,referralBps};
+  }
   function validate(d) {
     if (!B.isAddr(d.account) || BigInt(d.account) === 0n || !(["list","delist","transfer"].includes(d.action) || (d.action==="revoke" && isDirectAccount(d.account)))) throw Error("Invalid request.");
     if (!d.tokens.length || d.tokens.length > actionLimit(d.action,d.account) || new Set(d.tokens).size !== d.tokens.length ||
@@ -54,8 +63,7 @@
     if(d.direct && (d.action!=="transfer" || !savedRecipient(d.account) || d.to!==savedRecipient(d.account)))
       throw Error("Direct transfer is restricted to the saved recipient.");
     if (d.action === "list") {
-      if (parse(d.price,18) <= 0n) throw Error("Enter a price above zero.");
-      if (parse(d.ref,2) > 5000n) throw Error("Referral must be between 0 and 50%.");
+      for(const token of d.tokens) terms(d,token);
     }
     if (d.action === "transfer" && (!B.isAddr(d.to) || BigInt(d.to) === 0n ||
         [d.account.toLowerCase(),PIX,HUP].includes(d.to.toLowerCase()))) throw Error("Enter a different recipient address.");
@@ -80,7 +88,7 @@
         if (row.listing) throw Error("Delist listed Pix first.");
         if (d.action === "list") {
           if (!row.approved) add(PIX,B.encodeAuthorizeOperator(HUP,t,"0x"));
-          if(row.approved || !isDirectAccount(account)) add(HUP,B.encodeList({seller:account,tokenId:t,price:parse(d.price,18),referralBps:parse(d.ref,2)}));
+          if(row.approved || !isDirectAccount(account)) add(HUP,B.encodeList({seller:account,tokenId:t,...terms(d,t)}));
         }
       }
     }
@@ -146,7 +154,7 @@
     if (!/^0x[0-9a-f]{128,}$/i.test(simulation)) throw Error("Batch simulation failed.");
     return {tx,fee,rows};
   }
-  const api = {active,listing,purchasable,number,decode,href,label,parse,format,build,prepare,validate,savedRecipient,isDirectAccount,actionLimit,limitFor,TRANSFER_LIMIT,HUP_LIMIT};
+  const api = {active,listing,purchasable,number,decode,href,label,parse,format,terms,build,prepare,validate,savedRecipient,isDirectAccount,actionLimit,limitFor,TRANSFER_LIMIT,HUP_LIMIT};
   Object.freeze(api);
   if (typeof module!=="undefined") module.exports=api;
   root.RefinedPixMarket=api;

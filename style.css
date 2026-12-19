@@ -2086,3 +2086,19 @@ footer {padding:30px 0 0;color:var(--muted);font-size:11px}
 .tx-row span {flex:1 1 270px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
 .tx-row a {color:var(--ink);white-space:nowrap}
 .tx-row .quiet {font-size:12px;height:auto;padding:4px 10px}
+
+#per-pix-option {padding:0;gap:7px}
+.pix-terms {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.pix-terms label,#terms-help {font-size:12px;color:var(--muted)}
+.pix-page .pix-terms input:not([type=checkbox]) {display:block;width:100%;margin-top:5px;padding:6px 8px;min-width:0;height:34px}
+#listing-details {max-height:32vh;overflow:auto;margin:12px 0;font-size:13px;font-variant-numeric:tabular-nums}
+#listing-details table {width:100%;border-collapse:collapse;table-layout:fixed}
+#listing-details th,#listing-details td {padding:7px 3px;text-align:right;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#listing-details th {position:sticky;top:0;background:var(--card);color:var(--muted);font-weight:400}
+#listing-details :is(th,td):first-child {text-align:left}
+#listing-details :is(th,td):nth-child(2) {width:40%}
+@media(max-width:420px) {
+  .pix-terms {gap:5px}
+  .pix-terms label {font-size:11px}
+  .pix-page .pix-terms input:not([type=checkbox]) {padding:6px 4px;font-size:12px}
+}
