@@ -1,6 +1,8 @@
 (() => {
   const B = window.RefinedPixBulk, C = window.RefinedPixChain, M = window.RefinedPixMarket;
   const G = window.RefinedPixGallery, V = window.RefinedPixViewer;
+  const P=window.RefinedPixPending, pending=new Map(), unsaved=new Map();
+  let loading;
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const mode = ["collection","mine"].includes(params.get("view")) ? params.get("view") : "home";
@@ -164,7 +166,8 @@
     $("select").textContent=picking?"Done":"Select";
     const returning=M.isDirectAccount(owner);
     const listedOnly=$("listed").checked;
-    const hint=(returning || !listedOnly) && selected.size>M.actionLimit("list",owner)
+    const blocked=pending.size && P.overlaps([...pending.values()],[...selected].map(r=>r.tokenId));
+    const hint=blocked?"Selection includes pending Pix":(returning || !listedOnly) && selected.size>M.actionLimit("list",owner)
       ? (returning?"HUP actions · one Pix at a time":"List up to "+M.HUP_LIMIT+" at a time")
       : tooMany && !checking && !selected.size?"Filter to "+M.TRANSFER_LIMIT+" or fewer to select all":"";
     $("hup-limit").hidden=!hint;
@@ -173,7 +176,7 @@
       const transfer=button.dataset.action==="transfer";
       button.hidden=button.dataset.action==="revoke"&&!returning;
       if(transfer) button.textContent=returning?"Transfer to 7070":"Transfer";
-      button.disabled=!!checking || !selected.size || (listedOnly && button.dataset.action!=="delist") ||
+      button.disabled=!!blocked || !!checking || !selected.size || (listedOnly && button.dataset.action!=="delist") ||
         selected.size>M.actionLimit(button.dataset.action,owner);
     }
     for(const [r,card] of cards) {
@@ -272,6 +275,7 @@
   }
   async function load(account) {
     const gen=++revision;
+    const changed=owner!==(account||"");
     owner=account||"";
     viewer.close();
     if($("batch").open) $("batch").close();
@@ -279,6 +283,7 @@
     queue.clear();
     for(const r of items) if(r.chainSrc?.startsWith("blob:")) URL.revokeObjectURL(r.chainSrc);
     items=[];matches=[];visible=[];cards.clear();selected.clear();picking=false;saleScan=false;scanFailed=false;
+    if(ownerMode && changed) restoreTracking();
     selection();
     $("summary").textContent="";
     $("grid").replaceChildren();
@@ -337,7 +342,7 @@
     else refilter();
   }
   function start(account) {
-    load(account).catch(()=>{
+    loading=load(account).catch(()=>{
       if((account||"")!==owner) return;
       note("Could not read the full collection. Try again.");
       $("retry").hidden=false;
@@ -387,7 +392,8 @@
     else for(const r of cards.keys()) paint(r);
   }
   $(mode).setAttribute("aria-current","page");
-  $("title").textContent=ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":featured?"Wallet minimalnl":C.short(shared);
+  $("title").textContent=ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":featured?"Gallery":C.short(shared);
+  if(featured) $("title").append(node("span","gallery-name"," · minimalnl"));
   $("title").hidden=false;
   if(featured) {
     $(sourceId).setAttribute("aria-current","page");
@@ -428,6 +434,128 @@
     try{localStorage.setItem("refinedpix.pix.sort",sort);}catch{}
     refilter();
   };
+  let review=null, draft=null, sending=false, requestId=0;
+  const dialog=$("batch");
+  // A stored record can only trigger public reads. A second wallet step always
+  // requires the original open review and another manual confirmation.
+  function restoreTracking() {
+    for(const entry of pending.values()) clearTimeout(entry.timer);
+    pending.clear();
+    $("transactions").replaceChildren();
+    $("transactions").hidden=true;
+    if(!owner) return;
+    for(const row of P.records(owner)) track(row);
+    for(const entry of unsaved.values()) {
+      if(entry.account===owner.toLowerCase()) track(entry.row,null,false);
+    }
+  }
+  function track(row,session=null,saved=true) {
+    if(pending.has(row.hash)) return;
+    const account=owner;
+    const panel=$("transactions");
+    const box=node("div","tx-row"), text=node("span");
+    text.setAttribute("role","status");
+    const caption=node("strong","",P.labels[row.step]+" · "+row.tokens.length+" Pix");
+    box.append(caption,text);
+    // Show the exact number for a single Pix, including an interrupted two-step listing.
+    if(row.tokens.length===1) Promise.resolve().then(async()=>{
+      await loading;
+      const pix=items.find(r=>r.tokenId===row.tokens[0]);
+      if(owner===account && pix?.seed) caption.textContent=P.labels[row.step]+" · Pix "+pix.seed;
+    });
+    link(box,C.LUKSO.explorer+"/tx/"+row.hash,"View transaction");
+    const close=node("button","quiet","Stop tracking");
+    close.hidden=true;
+    box.append(close);
+    panel.append(box);
+    panel.hidden=false;
+    const entry={...row};
+    pending.set(row.hash,entry);
+    selection();
+    const active=()=>pending.get(row.hash)===entry;
+    const reviewing=()=>session && session.id===requestId && dialog.open;
+    function display(msg) {
+      text.textContent=msg;
+      if(reviewing()) $("review").textContent=msg;
+    }
+    function finish() {
+      clearTimeout(entry.timer);
+      pending.delete(row.hash);
+      P.remove(account,row.hash);
+      unsaved.delete(row.hash);
+      selection();
+    }
+    close.onclick=()=>{
+      if(active()) {
+        if(!window.confirm("Stop tracking and unlock these Pix? This does not cancel the transaction. Check your wallet for a replacement or cancellation first.")) return;
+        finish();
+        if(reviewing()) dialog.close();
+      }
+      box.remove();
+      panel.hidden=!panel.childElementCount;
+    };
+    async function poll() {
+      if(!active()) return;
+      let state;
+      try { state=await P.status(C.rpc,row.hash); }
+      catch { state={message:"Network unavailable. Retrying automatically…"}; }
+      if(!active()) return;
+      if(!state.done) {
+        display(state.message+(saved?"":" Tracking only in this tab. Keep it open."));
+        const age=Date.now()-row.time;
+        close.hidden=age<120000;
+        entry.timer=setTimeout(poll,age<60000?5000:age<300000?15000:30000);
+        return;
+      }
+      finish();
+      box.classList.add("done");
+      close.hidden=false;
+      close.textContent="Dismiss";
+      const guidance=state.success && row.next ? (row.next==="list"?
+        " · Permission granted. Review the listing or revoke HUP permission.":
+        " · Use Revoke HUP to remove the remaining permission."):"";
+      display(state.message+guidance);
+      if(!state.success) return;
+      if(reviewing() && row.next) {
+        if(row.next==="revoke") $("batch-title").textContent="Revoke HUP permission";
+        checkBatch({...session.draft,action:row.next},row.next);
+      }
+      await loading;
+      if(owner!==account || $("controls").hidden) return;
+      const gen=revision;
+      const affected=items.filter(r=>row.tokens.includes(r.tokenId));
+      try {
+        if(row.step==="transfer") {
+          const owners=await C.mapCalls(affected.map(r=>({to:B.BURNT_PIX,data:B.encodeTokenOwnerOf(r.tokenId)})));
+          if(gen!==revision) return;
+          const gone=new Set(affected.filter((r,i)=>M.number(owners[i])!==BigInt(account)));
+          items=items.filter(r=>!gone.has(r));
+          $("select").hidden=!items.length;
+          if(!items.length) picking=false;
+        } else {
+          await G.sales(C,affected);
+          if(gen!==revision) return;
+          if(affected.some(r=>r.saleUnknown)) throw Error("Incomplete HUP data");
+        }
+        if(saleScan) listed();
+        else render();
+      } catch {
+        if(gen===revision) {
+          note("Confirmed. Refresh to check the latest Pix.");
+          $("retry").hidden=false;
+        }
+      }
+    }
+    display("Waiting for confirmation on LUKSO…"+(saved?"":" Tracking only in this tab. Keep it open."));
+    poll();
+  }
+  if(ownerMode) {
+    window.addEventListener("storage",e=>{
+      if(!owner || !e.newValue || !e.key?.startsWith(P.key(owner))) return;
+      const row=P.parse(e.newValue,e.key.slice(P.key(owner).length));
+      if(row) track(row);
+    });
+  }
   if(ownerMode) {
     C.onChange(s=>{
       if((s.account||"").toLowerCase()!==owner.toLowerCase()) start(s.account);
@@ -435,8 +563,6 @@
     });
     start(C.getSnapshot().account);
   } else start(mode==="collection"?null:galleryAccount());
-  let review=null, draft=null, sending=false, requestId=0;
-  const dialog=$("batch");
   function setRecipient(direct) {
     const saved=draft.action==="transfer" && M.savedRecipient(draft.account);
     const returning=draft.action==="transfer" && M.isDirectAccount(draft.account);
@@ -544,47 +670,42 @@
   $("confirm").onclick=async()=>{
     if(!dialog.open || !review || sending || (draft.direct && !$("direct-verified").checked)) return;
     $("direct-check").hidden=true;
-    const id=requestId, account=owner, action=draft.action, next=review.next;
+    const id=requestId, account=owner, action=draft.action;
     sending=true;
     $("confirm").hidden=true;
     $("cancel").disabled=true;
     $("review").textContent+="\nChecking again before opening your wallet…";
-    try {
-      const hash=await C.sendBatch(draft,review,()=>id===requestId && dialog.open);
-      if(!/^0x[0-9a-f]{64}$/i.test(hash)) throw Error("Check your wallet for the transaction status.");
-      if(id!==requestId || owner!==account) return;
-      $("receipt").href=C.LUKSO.explorer+"/tx/"+hash;
-      $("receipt").hidden=false;
-      $("review").textContent="Waiting for confirmation…";
-      for(let i=0;i<40;i++) {
-        await new Promise(resolve=>setTimeout(resolve,3000));
-        const receipt=await C.rpc("eth_getTransactionReceipt",[hash]).catch(()=>null);
-        if(!receipt) continue;
-        if(receipt.status!=="0x1") throw Error("Transaction failed. Check the receipt.");
-        if(owner===account && id===requestId) {
-          $("review").textContent="Confirmed on LUKSO.";
-          if(next) {
-            const followUp={...draft,action:next};
-            if(next==="revoke") $("batch-title").textContent="Revoke HUP permission";
-            await checkBatch(followUp,next);
-            return;
-          }
-          selected.clear();
-          picking=false;
-          if(action==="transfer") {
-            const ids=new Set(draft.tokens);
-            items=items.filter(r=>!ids.has(r.tokenId));
-          } else {
-            const changed=items.filter(r=>draft.tokens.includes(r.tokenId));
-            await G.sales(C,changed);
-          }
-          render();
-        }
+    const d=draft, plan=review;
+    async function submit() {
+      const current=()=>id===requestId && dialog.open && owner===account;
+      if(!current()) return;
+      if(P.overlaps([...pending.values(),...P.records(account)],d.tokens))
+        throw Error("These Pix already have a pending transaction. Check its status first.");
+      const hash=await C.sendBatch(d,plan,current);
+      if(!P.validHash(hash)) throw Error("Check your wallet for the transaction status.");
+      const row={hash,tokens:d.tokens,step:plan.step||action,next:plan.next,time:Date.now()};
+      const saved=P.save(account,row);
+      if(!saved) unsaved.set(hash,{account:account.toLowerCase(),row});
+      if(!current()) {
+        if(owner.toLowerCase()===account.toLowerCase()) track(row,null,saved);
         return;
       }
-      $("review").textContent="Still pending. Check the transaction before trying again.";
+      $("receipt").href=C.LUKSO.explorer+"/tx/"+hash;
+      $("receipt").hidden=false;
+      selected.clear();
+      picking=false;
+      render();
+      track(row,{id,draft:d},saved);
+    }
+    try {
+      if(navigator.locks) {
+        await navigator.locks.request(P.key(account),{ifAvailable:true},lock=>{
+          if(!lock) throw Error("Another tab is sending a transaction. Check your wallet first.");
+          return submit();
+        });
+      } else await submit();
     } catch(err) {
-      $("review").textContent=err.code===4001?"Cancelled in wallet.":err.message||"Check the transaction in your wallet.";
+      if(id===requestId) $("review").textContent=err.code===4001?"Cancelled in wallet.":err.message||"Check the transaction in your wallet.";
     } finally {
       sending=false;
       $("cancel").disabled=false;
