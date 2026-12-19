@@ -339,7 +339,11 @@
   }
 
   $("home").setAttribute("aria-label","7070 gallery");
-  if(!shared || mode!=="home") $(mode).setAttribute("aria-current","page");
+  const secondary = $("gallery-1f63");
+  const secondAddress = secondary && new URL(secondary.href).searchParams.get("wallet");
+  const isHome = !shared || shared.toLowerCase()===G.HOME.toLowerCase();
+  if (mode!=="home" || isHome) $(mode).setAttribute("aria-current","page");
+  else if (shared.toLowerCase()===secondAddress?.toLowerCase()) secondary.setAttribute("aria-current","page");
   $("title").textContent=ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":shared?C.short(shared):"7070";
   $("title").hidden=mode==="home"&&!shared;
   $("share").onclick=()=>flash($("share"),new URL(owner.toLowerCase()===G.HOME.toLowerCase()?"./":"?wallet="+owner,location.href).href);

@@ -2044,7 +2044,7 @@ footer {padding:30px 0 0;color:var(--muted);font-size:11px}
   .bar {flex-wrap:wrap;gap:18px 8px;padding-bottom:12px}
   .pix-page .bar-end {width:auto;gap:12px}
   .bar h1 {font-size:21px}
-  nav {order:3;flex-basis:100%;gap:24px}
+  nav {order:3;flex-basis:100%;gap:clamp(12px,5vw,24px)}
   nav a[aria-current]::after {bottom:-13px}
   .overview {margin:16px 0 12px;flex-wrap:wrap;gap:2px}
   .summary {font-size:12px}
@@ -2061,4 +2061,4 @@ footer {padding:30px 0 0;color:var(--muted);font-size:11px}
   .viewer-bar .group button,.fs-bar button {padding-inline:6px}
   .pix-page .bar-end .wallet-gs {display:none}
 }
-@media(max-width:380px){.bar-end>.back {display:none}}
+@media(max-width:380px){.bar-end>.back {display:none}nav {font-size:13px;gap:12px}}
