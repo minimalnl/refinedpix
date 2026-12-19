@@ -20,6 +20,7 @@
   };
   const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
   const OFF_KEY = "rp_disconnected";
+  const SESSION_KEY = "rp.connected";
   const WKEY = "rp.wallet";
 
   const listeners = new Set();
@@ -44,6 +45,10 @@
   const isUP = (w) => /universal\s*profile|lukso|universaleverything/i.test(`${w.info?.name} ${w.info?.rdns}`);
 
   function emit() {
+    try {
+      if (st.account) sessionStorage.setItem(SESSION_KEY,"1");
+      else sessionStorage.removeItem(SESSION_KEY);
+    } catch {}
     for (const fn of listeners) {
       try { fn(getSnapshot()); } catch (e) { console.warn(e); }
     }
@@ -702,7 +707,9 @@
   if (typeof document === "undefined") return;
   function boot() {
     bindUi();
-    if(new URLSearchParams(location.search).get("view")==="mine") initProvider();
+    let resume=false;
+    try { resume=sessionStorage.getItem(SESSION_KEY)==="1"; } catch {}
+    if(resume || new URLSearchParams(location.search).get("view")==="mine") initProvider();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

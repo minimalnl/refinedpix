@@ -2,7 +2,7 @@
 (function (root, B) {
   const PIX = B.BURNT_PIX, HUP = B.HUP_TRADE;
   const TRANSFER_LIMIT = 50;
-  const HUP_LIMIT = 10;
+  const HUP_LIMIT = 10, DELIST_LIMIT = 50;
   // Only this sender/recipient pair may opt in to a non-LSP1 transfer.
   const home = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
   const allowedFrom = home.toLowerCase();
@@ -15,7 +15,7 @@
     if(isDirectAccount(account)) return home;
     return String(account).toLowerCase()===allowedFrom ? allowedTo : "";
   }
-  const limitFor = action => action === 'transfer' ? TRANSFER_LIMIT : HUP_LIMIT;
+  const limitFor = action => action === 'transfer' ? TRANSFER_LIMIT : action === 'delist' ? DELIST_LIMIT : HUP_LIMIT;
   const fingerprint = "bd55f5b1c8e40ff76c3c9eab58f5864a8407ba65deec010ab6650230dca3ceb5";
   const active = token => ({ to: HUP, data: "0x789bbd09" + B.word(PIX) + B.word(token) });
   const listing = id => ({ to: HUP, data: B.encodeGetListing(id) });
@@ -122,11 +122,15 @@
       {to:PIX,data:B.encodeTokenOwnerOf(t)},active(t),
       {to:PIX,data:B.encodeIsOperatorFor(HUP,t)},{to:PIX,data:C.SEL.seeds+B.word(t)}
     ]));
-    const rows = await Promise.all(d.tokens.map(async (token,i)=>{
+    const rows = d.tokens.map((token,i)=>{
       const [owner,id,approved,seed] = raw.slice(i*4,i*4+4).map(number);
-      const sale = id ? decode(await C.callAt(HUP,B.encodeGetListing(id)),token,id) : null;
-      return {owner:address(owner),token,approved:approved===1n,seed:String(seed),listing:sale};
-    }));
+      return {owner:address(owner),token,approved:approved===1n,seed:String(seed),id,listing:null};
+    });
+    const listed = rows.filter(row=>row.id);
+    if(listed.length) {
+      const details=await batch(listed.map(row=>listing(row.id)));
+      listed.forEach((row,i)=>{ row.listing=decode(details[i],row.token,row.id); });
+    }
     const tx = build(d,rows);
     if(directAccount) {
       // Standard accounts sign each operation separately. Never bundle or auto-send the next step.

@@ -53,8 +53,8 @@
       if(id) r.listed=!!M.number(id);
     });
   }
-  async function sales(C,items) {
-    const ids = await C.mapCalls(items.map(r=>M.active(r.tokenId)));
+  async function sales(C,items,opts) {
+    const ids = await C.mapCalls(items.map(r=>M.active(r.tokenId)),opts);
     const live = [];
     ids.forEach((raw,i)=>{
       const r=items[i];

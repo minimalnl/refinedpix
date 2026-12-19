@@ -2023,6 +2023,7 @@ input.pick {position:absolute;left:12px;top:12px;pointer-events:auto;opacity:1;z
 .chosen .thumb {border:2px solid var(--ink)}
 #actions {position:sticky;top:0;padding:12px 0;z-index:5;flex-wrap:wrap;font-size:13px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:20px}
 #clear {margin-right:auto}
+.batch-buttons {display:flex;gap:10px;flex-wrap:wrap}
 dialog {width:min(460px,94vw);background:var(--card);color:var(--ink);border:1px solid var(--line);padding:26px;font-size:14px}
 dialog::backdrop {background:#000b}
 dialog p {overflow-wrap:anywhere;white-space:pre-line}

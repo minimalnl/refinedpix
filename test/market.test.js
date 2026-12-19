@@ -73,16 +73,21 @@ test("only explicit, valid simulation steps on HTTPS are used",()=>{
   assert.deepEqual(G.stepsFor("15",{base:"https://example.org",items}),{});
 });
 
-test("transfer accepts 50 distinct Pix while both HUP actions stop at 10",()=>{
+test("UP transfer and delist accept 50 distinct Pix while listing stops at 10",()=>{
   const fifty=Array.from({length:50},(_,i)=>"0x"+B.word(i+1));
   const batch={account,action:"transfer",to,tokens:fifty};
   const facts=fifty.map(token=>({token,owner:account,approved:false}));
   assert.ok(M.build(batch,facts).data.includes("7e87632c"));
   assert.throws(()=>M.validate({...batch,tokens:[...fifty,"0x"+B.word(51)]}));
-  for (const action of ["list","delist"]) {
-    M.validate({...request,action,tokens:fifty.slice(0,10)});
-    assert.throws(()=>M.validate({...request,action,tokens:fifty.slice(0,11)}));
-  }
+  M.validate({...request,tokens:fifty.slice(0,10)});
+  assert.throws(()=>M.validate({...request,tokens:fifty.slice(0,11)}));
+  const delist={...request,action:"delist",tokens:fifty};
+  const listed=facts.map((r,i)=>({...r,listing:sale(r.token,i+1),approved:true}));
+  const tx=M.build(delist,listed);
+  assert.equal(tx.data.split("305a67a8").length-1,50);
+  assert.equal(tx.data.split("db8c9663").length-1,50);
+  assert.throws(()=>M.validate({...delist,tokens:[...fifty,"0x"+B.word(51)]}));
+  assert.throws(()=>M.validate({...delist,account:G.SECOND,tokens}));
   assert.throws(()=>M.build(batch,facts.map((r,i)=>i===49?{...r,listing:sale(r.token,77)}:r)));
 });
 test("reject a recipient without the UP interface before each transfer simulation",async()=>{

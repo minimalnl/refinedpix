@@ -6,10 +6,10 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://rpc.mainnet.lukso.network; img-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>RefinedPix</title>
-  <meta name="description" content="Explore 7070 and 1F63 and all Burnt Pix on LUKSO.">
+  <meta name="description" content="Explore Wallet minimalnl and all Burnt Pix on LUKSO.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23ff7faf'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://rpc.mainnet.lukso.network" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script src="theme.js"></script>
 </head>
 <body class="pix-page">
@@ -74,12 +74,14 @@
 
   <main>
     <div id="actions" hidden>
-      <span id="selected" role="status"></span><button id="clear" class="quiet">Clear</button>
-      <span class="pix-stats" id="hup-limit" hidden>HUP listings and delistings · max 10</span>
-      <button class="quiet" data-action="list">List on HUP</button>
-      <button class="quiet" data-action="delist">Delist</button>
-      <button class="quiet" data-action="revoke" hidden>Revoke HUP</button>
-      <button class="quiet" data-action="transfer">Transfer</button>
+      <span id="selected" role="status"></span><button id="select-all" class="quiet" disabled>Select all (0)</button><button id="clear" class="quiet">Clear</button>
+      <span class="pix-stats" id="hup-limit" hidden></span>
+      <div class="batch-buttons">
+        <button class="quiet" data-action="list">List on HUP</button>
+        <button class="quiet" data-action="delist">Delist</button>
+        <button class="quiet" data-action="revoke" hidden>Revoke HUP</button>
+        <button class="quiet" data-action="transfer">Transfer</button>
+      </div>
     </div>
     <p class="note" id="note" hidden></p>
     <div class="gate" id="gate">
@@ -170,12 +172,12 @@
   </div>
 
   <script src="bulk.js"></script>
-  <script src="chain.js?v=2"></script>
+  <script src="chain.js?v=3"></script>
   <script src="square-theme.js"></script>
   <script src="detail.js"></script>
   <script src="viewer.js"></script>
-  <script src="market.js?v=2"></script>
-  <script src="gallery.js?v=2"></script>
-  <script src="wallet.js?v=2"></script>
+  <script src="market.js?v=3"></script>
+  <script src="gallery.js?v=3"></script>
+  <script src="wallet.js?v=3"></script>
 </body>
 </html>
