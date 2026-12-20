@@ -32,6 +32,8 @@ In My Pix, Select all uses all filtered results up to 50. Wait for Listed to fin
 
 Before submission the app checks ownership, active listing state, HUP runtime SHA-256, network, sender, price and approvals and simulates the batch as the profile owner or the sending account for returns. The extension must authorize the actual operation. Permissions, fees, availability and chain state can change. No keys are stored. No user-signed transactions have been tested. Check the first small operation and receipt independently before relying on larger batches.
 
+Transfer by numbers checks up to 50 exact Pix numbers in the connected wallet, in the order entered. Use spaces, commas, semicolons or new lines. A leading # is optional. The transfer uses only the pasted list. Any duplicate, missing, ambiguous, pending or listed Pix blocks the batch. Preview Pix checks ownership and shows each seed and its available image in order. The regular recipient and wallet review still apply.
+
 ## Pending transactions
 
 After a wallet returns a hash, My Pix keeps the hash, step, timestamp and affected token IDs under the sending account in browser storage. While that account is active in My Pix, the site checks LUKSO receipts and blocks overlapping batches. It resumes after reload on the same browser and origin. With storage disabled tracking lasts only in the open page. An available pending transaction can show a fee warning based on the latest block. No replacement, signing or resubmission is automatic.

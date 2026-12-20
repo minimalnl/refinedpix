@@ -14,7 +14,7 @@
   const ownerMode = mode === "mine";
   const en = new Intl.NumberFormat("en-US");
   const levels = new Set(B.REFINED_LEVELS), selected = new Set();
-  const cards = new Map(), queue = new Set();
+  const cards = new Map(), numberArts=new Map(), queue = new Set();
   let items = [], matches = [], visible = [], filter = "all", limit = 120, revision = 0, owner = "";
   let picking = false, running = false, config = {}, saleScan = false, scanFailed = false;
   const snapshot = fetch("catalog.json").then(r=>r.json()).catch(()=>null);
@@ -76,16 +76,14 @@
       r.imageStatus="Image unavailable";
     }
     for (const [k,v] of Object.entries(r.steps)) if(v===src) delete r.steps[k];
-    if(cards.has(r)) {
+    if(cards.has(r) || numberArts.has(r)) {
       paint(r);
       if(!stage(r)) enqueue(r);
     }
     viewer.sync();
   }
-  function paint(r) {
-    const card=cards.get(r);
-    if(!card) return;
-    const art=card.querySelector(".pix-art"), step=stage(r);
+  function paintArt(r,art) {
+    const step=stage(r);
     const src=r.steps[step]||r.chainSrc;
     if(src && art.dataset.src!==src) {
       const img=node("img");
@@ -101,6 +99,12 @@
       delete art.dataset.src;
       art.textContent=r.imageStatus || (r.liveIters===0?"Unrefined":"Loading…");
     }
+  }
+  function paint(r) {
+    if(numberArts.has(r)) paintArt(r,numberArts.get(r));
+    const card=cards.get(r);
+    if(!card) return;
+    paintArt(r,card.querySelector(".pix-art"));
     const cap=card.querySelector(".cap");
     const line=node("div","number-line");
     const id=node("button","pix-id",B.pixCaption(r).text);
@@ -119,7 +123,7 @@
   }
   function enqueue(r,priority=false) {
     if(r.imageStatus || r.chainSrc) return;
-    if(r.liveIters===0) {
+    if(r.liveIters===0 && !numberArts.has(r)) {
       r.imageStatus="Unrefined";
       return;
     }
@@ -208,6 +212,7 @@
     const checking=$("listed").checked && (saleScan || scanFailed);
     const tooMany=matches.length>M.TRANSFER_LIMIT;
     all.textContent=saleScan?"Checking HUP…":"Select all ("+en.format(matches.length)+")";
+    all.title=tooMany?"Filter to "+M.TRANSFER_LIMIT+" or fewer to select all":"";
     all.disabled=!!checking || !matches.length || tooMany || selected.size===matches.length;
     $("clear").disabled=!selected.size;
     $("select").textContent=picking?"Done":"Select";
@@ -215,12 +220,13 @@
     const listedOnly=$("listed").checked;
     $("per-pix-option").hidden=listedOnly;
     if(!picking || listedOnly) $("per-pix").checked=false;
+    $("per-pix-help").hidden=!$("per-pix").checked || !!selected.size;
     const chosen=new Set([...selected].map(r=>r.tokenId));
     for(const id of customTerms.keys()) if(!chosen.has(id)) customTerms.delete(id);
     const blocked=pending.size && P.overlaps([...pending.values()],[...selected].map(r=>r.tokenId));
     const hint=blocked?"Selection includes pending Pix":(returning || !listedOnly) && selected.size>M.actionLimit("list",owner)
       ? (returning?"HUP actions · one Pix at a time":"List up to "+M.HUP_LIMIT+" at a time")
-      : tooMany && !checking && !selected.size?"Filter to "+M.TRANSFER_LIMIT+" or fewer to select all":"";
+      : "";
     $("hup-limit").hidden=!hint;
     $("hup-limit").textContent=hint;
     for(const button of document.querySelectorAll("[data-action]")) {
@@ -291,6 +297,7 @@
     $("empty").textContent=items.length?"No matching Pix.":"No Burnt Pix in this wallet.";
     observer.disconnect();
     queue.clear();
+    for(const r of numberArts.keys()) if(!stage(r)) enqueue(r,true);
     cards.clear();
     $("grid").replaceChildren(...visible.map(createCard));
     selection();
@@ -331,6 +338,8 @@
     owner=account||"";
     viewer.close();
     if($("batch").open) $("batch").close();
+    if($("number-transfer").open) $("number-transfer").close();
+    $("number-input").value="";
     observer.disconnect();
     queue.clear();
     for(const r of items) if(r.chainSrc?.startsWith("blob:")) URL.revokeObjectURL(r.chainSrc);
@@ -339,7 +348,7 @@
     selection();
     $("summary").textContent="";
     $("grid").replaceChildren();
-    for(const id of ["controls","retry","share","more","empty","select","gate"]) $(id).hidden=true;
+    for(const id of ["controls","retry","share","more","empty","manage-pix","gate"]) $(id).hidden=true;
     note("");
     $("info").textContent="";
     if(ownerMode && !account) { $("gate").hidden=false;return; }
@@ -383,7 +392,7 @@
     }
     $("step-picker").hidden=!items.some(r=>Object.keys(r.steps).length);
     $("share").hidden=!account&&!combined;
-    $("select").hidden=!ownerMode||!items.length;
+    $("manage-pix").hidden=!ownerMode||!items.length;
     $("controls").hidden=false;
     const partial=combined && result?.missing;
     $("retry").hidden=!fallback&&!partial;
@@ -583,7 +592,7 @@
           if(gen!==revision) return;
           const gone=new Set(affected.filter((r,i)=>M.number(owners[i])!==BigInt(account)));
           items=items.filter(r=>!gone.has(r));
-          $("select").hidden=!items.length;
+          $("manage-pix").hidden=!items.length;
           if(!items.length) picking=false;
         } else {
           await G.sales(C,affected);
@@ -645,11 +654,121 @@
     for(const id of ["profile-option","direct-option","check-batch"]) $(id).disabled=busy;
     for(const id of ["price","ref","to"]) $(id).readOnly=busy;
   }
-  function openBatch(action) {
-    if(!ownerMode||!owner||sending||!selected.size||selected.size>M.actionLimit(action,owner)) return;
+  const numberDialog=$("number-transfer"), numberInput=$("number-input");
+  const numberResult=$("number-result"), numberNext=$("number-next");
+  let numberCheck=0;
+  function showNumberResult(message,invalid=false) {
+    numberResult.textContent=message;
+    numberResult.classList.toggle("invalid",invalid);
+  }
+  function readNumbers() {
+    numberNext.disabled=true;
+    try {
+      const rows=G.transferRows(items,numberInput.value);
+      if(!rows.length) {
+        showNumberResult("Only the numbers in this list will be transferred.");
+        return [];
+      }
+      if(P.overlaps([...pending.values(),...P.records(owner)],rows.map(r=>r.tokenId)))
+        throw Error("Some Pix have a pending transaction. Check its status first.");
+      showNumberResult(rows.length+" / "+M.TRANSFER_LIMIT+" Pix matched · Only this list will be used.");
+      numberNext.disabled=false;
+      return rows;
+    } catch(err) {
+      showNumberResult(err.message,true);
+      return [];
+    }
+  }
+  function resetNumberPreview() {
+    numberArts.clear();
+    $("number-grid").replaceChildren();
+    $("number-grid").hidden=true;
+    numberDialog.classList.remove("previewing");
+    $("number-edit").hidden=true;
+    $("number-continue").hidden=true;
+    $("number-fields").hidden=false;
+    numberNext.hidden=false;
+    numberInput.readOnly=false;
+  }
+  function previewNumbers(rows) {
+    numberDialog.classList.add("previewing");
+    $("number-fields").hidden=true;
+    numberNext.hidden=true;
+    $("number-edit").hidden=false;
+    $("number-continue").hidden=false;
+    $("number-grid").hidden=false;
+    $("number-grid").replaceChildren(...rows.map(r=>{
+      const figure=node("figure");
+      const art=node("div","number-art");
+      const caption=node("figcaption","",r.seed);
+      if(r.liveIters===0) caption.append(node("small","","Unrefined"));
+      figure.append(art,caption);
+      numberArts.set(r,art);
+      if(!r.chainSrc && r.imageStatus!=="Loading…") r.imageStatus="";
+      paintArt(r,art);
+      return figure;
+    }));
+    $("number-grid").scrollTop=0;
+    for(const r of rows.slice().reverse()) if(!stage(r)) enqueue(r,true);
+    showNumberResult("Review all "+rows.length+" Pix before choosing the recipient.");
+    $("number-grid").focus();
+  }
+  $("number-edit").onclick=()=>{
+    resetNumberPreview();
+    readNumbers();
+    numberInput.focus();
+  };
+  $("number-continue").onclick=()=>{
+    if(!numberDialog.open || !numberArts.size || sending) return;
+    const rows=readNumbers();
+    if(!rows.length) return;
+    const preview=[...numberArts.keys()];
+    if(rows.length!==preview.length || rows.some((r,i)=>r!==preview[i])) {
+      showNumberResult("List changed. Edit and check again.",true);
+      return;
+    }
+    numberDialog.close();
+    openBatch("transfer",rows);
+  };
+  $("by-numbers").onclick=()=>{
+    if(!ownerMode || !owner || sending || !items.length) return;
+    $("number-wallet").textContent="From "+C.short(owner)+" · LUKSO";
+    resetNumberPreview();
+    readNumbers();
+    numberDialog.showModal();
+  };
+  numberInput.oninput=readNumbers;
+  $("number-cancel").onclick=()=>numberDialog.close();
+  numberDialog.onclose=()=>{numberCheck++;resetNumberPreview();};
+  numberNext.onclick=async()=>{
+    if(!numberDialog.open || numberNext.disabled || sending) return;
+    const rows=readNumbers();
+    if(!rows.length) return;
+    const check=++numberCheck,account=owner;
+    const current=()=>check===numberCheck && account===owner && numberDialog.open;
+    numberNext.disabled=true;
+    numberInput.readOnly=true;
+    showNumberResult("Checking ownership and HUP listings…");
+    try {
+      if(!C.getSnapshot().chainOk) throw Error("Switch your wallet to LUKSO.");
+      await G.checkTransferRows(C,account,rows);
+      if(!current()) return;
+      if(!readNumbers().length) return;
+      previewNumbers(rows);
+    } catch(err) {
+      if(current()) {
+        showNumberResult(err.message || "Check failed. Please retry.",true);
+        numberNext.disabled=false;
+      }
+    } finally { if(current()) numberInput.readOnly=false; }
+  };
+  function openBatch(action,numberRows=null) {
+    const rows=numberRows||[...selected];
+    if(!ownerMode||!owner||sending||!rows.length||rows.length>M.actionLimit(action,owner)) return;
     review=null;
     requestId++;
-    draft={account:owner,action,tokens:[...selected].map(r=>r.tokenId)};
+    draft={account:owner,action,tokens:rows.map(r=>r.tokenId)};
+    if(numberRows) draft.expectedNumbers=rows.map(r=>r.seed);
     if(action==="list" && $("per-pix").checked) {
       draft.overrides=Object.fromEntries(draft.tokens.map(t=>[t,{...customTerms.get(t)}]));
       const custom=Object.values(draft.overrides).filter(v=>v.price || v.ref).length;
@@ -659,9 +778,9 @@
     $("listing-details").hidden=true;
     $("listing-details").replaceChildren();
     $("numbers").hidden=false;
-    $("batch-title").textContent=({list:"List on HUP",delist:"Delist from HUP",revoke:"Revoke HUP permission",transfer:"Transfer"})[action]+" · "+selected.size+" Pix";
+    $("batch-title").textContent=({list:"List on HUP",delist:"Delist from HUP",revoke:"Revoke HUP permission",transfer:"Transfer"})[action]+" · "+rows.length+" Pix";
     $("from").textContent="From "+owner+" · LUKSO";
-    $("numbers").textContent=[...selected].map(r=>B.pixCaption(r).text).join(", ");
+    $("numbers").textContent=rows.map(r=>B.pixCaption(r).text).join(", ");
     $("draft").hidden=false;
     $("draft").reset();
     lockDraft(false);
@@ -701,6 +820,9 @@
       M.validate(d);
       const plan=await M.prepare(C,d);
       if(id!==requestId||!dialog.open) return;
+      if(d.expectedNumbers && (plan.rows.length!==d.expectedNumbers.length ||
+        plan.rows.some((r,i)=>r.seed!==d.expectedNumbers[i] || r.token!==d.tokens[i])))
+        throw Error("Pix numbers changed. Close and check again.");
       if(expectedStep && plan.step!==expectedStep) throw Error("State changed. Close and check again.");
       $("numbers").textContent=plan.rows.map(r=>r.seed+(r.listing?" ("+M.label(r.listing)+")":"")).join(", ");
       let lines=[];
@@ -758,8 +880,8 @@
       }
       $("receipt").href=C.LUKSO.explorer+"/tx/"+hash;
       $("receipt").hidden=false;
-      selected.clear();
-      picking=false;
+      if(d.expectedNumbers) numberInput.value="";
+      else {selected.clear();picking=false;}
       render();
       track(row,{id,draft:d},saved);
     }

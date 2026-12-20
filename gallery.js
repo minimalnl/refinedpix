@@ -28,6 +28,39 @@
     const s = terms[0];
     return items.filter(r=>s.startsWith("0x") ? r.fractal.includes(s)||r.tokenId.includes(s) : r.seed.includes(s));
   }
+  // Transfers require exact seed matches, including for a single number.
+  function transferRows(items,input) {
+    if(input.length>5000) throw Error("List too long. Enter up to "+M.TRANSFER_LIMIT+" Pix.");
+    const numbers=input.split(/[\s,;]+/).filter(Boolean).map(s=>s.replace(/^#/,""));
+    if(!numbers.length) return [];
+    if(numbers.length>M.TRANSFER_LIMIT) throw Error(numbers.length+" numbers. Use up to "+M.TRANSFER_LIMIT+" at a time.");
+    const bad=numbers.filter(n=>!/^\d{1,78}$/.test(n));
+    if(bad.length) throw Error("Invalid Pix number · "+(bad[0].slice(0,40)||"#"));
+    const duplicates=[...new Set(numbers.filter((n,i)=>numbers.indexOf(n)!==i))];
+    if(duplicates.length) throw Error("Duplicate numbers · "+duplicates.join(", "));
+    const byNumber=new Map(numbers.map(n=>[n,[]]));
+    for(const row of items) byNumber.get(row.seed)?.push(row);
+    const missing=numbers.filter(n=>!byNumber.get(n).length);
+    if(missing.length) throw Error("Not found in this wallet · "+missing.join(", "));
+    const ambiguous=numbers.filter(n=>byNumber.get(n).length!==1);
+    if(ambiguous.length) throw Error("Multiple matches · "+ambiguous.join(", "));
+    const rows=numbers.map(n=>byNumber.get(n)[0]);
+    if(new Set(rows.map(r=>r.tokenId)).size!==rows.length) throw Error("Duplicate token. Refresh your wallet.");
+    return rows;
+  }
+  async function checkTransferRows(C,account,rows) {
+    const data=await C.mapCalls(rows.flatMap(r=>[
+      {to:B.BURNT_PIX,data:C.SEL.seeds+B.word(r.tokenId)},
+      {to:B.BURNT_PIX,data:B.encodeTokenOwnerOf(r.tokenId)},M.active(r.tokenId)
+    ]));
+    const listed=[];
+    rows.forEach((r,i)=>{
+      const seed=M.number(data[3*i]),owner=M.number(data[3*i+1]);
+      if(String(seed)!==r.seed || owner!==BigInt(account)) throw Error("Pix "+r.seed+" changed. Refresh your wallet.");
+      if(M.number(data[3*i+2])) listed.push(r.seed);
+    });
+    if(listed.length) throw Error("Delist first · "+listed.join(", "));
+  }
   function stepsFor(seed,config) {
     const available = config?.items?.[seed]?.steps;
     if (!/^\d+$/.test(seed) || !Array.isArray(available) || !config.base) return {};
@@ -74,7 +107,7 @@
       } catch {r.saleUnknown=true;}
     });
   }
-  const api = {HOME,SECOND,combined,STEPS,row,search,stepsFor,populate,sales};
+  const api = {HOME,SECOND,combined,STEPS,row,search,transferRows,checkTransferRows,stepsFor,populate,sales};
   if(typeof module!=="undefined") module.exports=api;
   root.RefinedPixGallery=api;
 })(globalThis,globalThis.RefinedPixBulk || require("./bulk.js"),globalThis.RefinedPixMarket || require("./market.js"));

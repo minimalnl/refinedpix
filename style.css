@@ -2022,9 +2022,19 @@ button.pix-id {font-size:14px;color:var(--ink);font-weight:500;margin:0;font-var
 .theme-switch {bottom:12px;right:12px}
 input.pick {position:absolute;left:12px;top:12px;pointer-events:auto;opacity:1;z-index:2;box-shadow:0 0 0 3px var(--bg)}
 .chosen .thumb {border:2px solid var(--ink)}
-#actions {position:sticky;top:0;padding:12px 0;z-index:5;flex-wrap:wrap;font-size:13px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:20px}
-#clear {margin-right:auto}
-.batch-buttons {display:flex;gap:10px;flex-wrap:wrap}
+#actions {position:sticky;top:0;padding:12px 0;z-index:5;flex-wrap:wrap;font-size:13px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:20px;gap:8px 20px}
+.selection-buttons {margin-right:auto}
+.selection-buttons,.batch-buttons {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#selected {font-variant-numeric:tabular-nums;margin-right:4px}
+#hup-limit {margin:0}
+#per-pix-help {display:block;font-size:11px;color:var(--muted)}
+#per-pix-option:has(input:checked) span {color:var(--ink)}
+@media(max-width:780px) {
+  #actions {column-gap:14px;row-gap:6px}
+  .selection-buttons,.batch-buttons {gap:6px}
+  #actions .quiet {padding-inline:8px}
+  #selected {margin-right:0;font-size:12px}
+}
 dialog {width:min(460px,94vw);background:var(--card);color:var(--ink);border:1px solid var(--line);padding:26px;font-size:14px}
 dialog::backdrop {background:#000b}
 dialog p {overflow-wrap:anywhere;white-space:pre-line}
@@ -2102,3 +2112,28 @@ footer {padding:30px 0 0;color:var(--muted);font-size:11px}
   .pix-terms label {font-size:11px}
   .pix-page .pix-terms input:not([type=checkbox]) {padding:6px 4px;font-size:12px}
 }
+
+#manage-pix {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#number-transfer {line-height:1.5}
+#number-wallet,#number-result {font-size:13px;color:var(--muted)}
+#number-input {display:block;width:100%;margin-top:10px;resize:vertical;min-height:84px;max-height:30vh;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;font-variant-numeric:tabular-nums}
+#number-input:focus {outline:1px solid var(--accent,var(--gold));outline-offset:1px}
+#number-result {min-height:20px;max-height:18vh;overflow:auto}
+#number-result.invalid {color:var(--ink)}
+
+#number-transfer.previewing {width:min(820px,94vw)}
+#number-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:15px 12px;max-height:54vh;overflow-y:auto;overscroll-behavior:contain}
+#number-grid:focus {outline:none}
+#number-grid:focus-visible {outline:1px solid var(--line);outline-offset:3px}
+#number-grid figure {margin:0;min-width:0}
+#number-grid figcaption {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums;margin-top:5px;overflow-wrap:anywhere}
+#number-grid small {font-size:10px;color:var(--muted)}
+.number-art {aspect-ratio:1;display:grid;place-items:center;position:relative;background:var(--bg);color:var(--muted);font-size:12px;border:1px solid var(--line);text-align:center;overflow:hidden}
+.number-art img {position:absolute;width:100%;height:100%;object-fit:contain}
+.number-art .sim {position:absolute;bottom:4px;left:4px;font-size:10px;padding:0 4px}
+@media(max-width:680px) {
+  #number-transfer {padding:18px}
+  #number-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+  #number-grid figcaption {font-size:12px}
+}
+@media(max-width:370px) {#number-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
