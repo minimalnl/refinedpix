@@ -12,6 +12,7 @@
   const featured=mode==="home" && !!sourceId;
   let showSources=false, combined=featured;
   const ownerMode = mode === "mine";
+  let openNumberList=ownerMode && params.get("transfer")==="numbers";
   const en = new Intl.NumberFormat("en-US");
   const levels = new Set(B.REFINED_LEVELS), selected = new Set();
   const cards = new Map(), numberArts=new Map(), queue = new Set();
@@ -212,7 +213,7 @@
     const checking=$("listed").checked && (saleScan || scanFailed);
     const tooMany=matches.length>M.TRANSFER_LIMIT;
     all.textContent=saleScan?"Checking HUP…":"Select all ("+en.format(matches.length)+")";
-    all.title=tooMany?"Filter to "+M.TRANSFER_LIMIT+" or fewer to select all":"";
+    all.setAttribute("aria-label",tooMany?"Select all is available for up to "+M.TRANSFER_LIMIT+" Pix":all.textContent);
     all.disabled=!!checking || !matches.length || tooMany || selected.size===matches.length;
     $("clear").disabled=!selected.size;
     $("select").textContent=picking?"Done":"Select";
@@ -401,6 +402,11 @@
     $("info").textContent=data?"Index · block "+en.format(Number(data.block))+" · ≈ Estimated gas / iter at 1M":"LUKSO";
     if($("listed").checked) listed();
     else refilter();
+    // A deep link only opens the entry form. Numbers and recipient come from the user.
+    if(openNumberList && items.length) {
+      openNumberList=false;
+      showNumberList();
+    }
   }
   function start(account) {
     loading=load(account).catch(()=>{
@@ -730,13 +736,15 @@
     numberDialog.close();
     openBatch("transfer",rows);
   };
-  $("by-numbers").onclick=()=>{
+  function showNumberList() {
     if(!ownerMode || !owner || sending || !items.length) return;
     $("number-wallet").textContent="From "+C.short(owner)+" · LUKSO";
     resetNumberPreview();
     readNumbers();
     numberDialog.showModal();
-  };
+    numberInput.focus();
+  }
+  $("by-numbers").onclick=showNumberList;
   numberInput.oninput=readNumbers;
   $("number-cancel").onclick=()=>numberDialog.close();
   numberDialog.onclose=()=>{numberCheck++;resetNumberPreview();};

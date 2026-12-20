@@ -2114,6 +2114,9 @@ footer {padding:30px 0 0;color:var(--muted);font-size:11px}
 }
 
 #manage-pix {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#by-numbers {display:inline-flex;align-items:center;gap:8px;white-space:nowrap;border-color:color-mix(in srgb,var(--accent,var(--gold)) 40%,var(--line))}
+#by-numbers svg {color:var(--accent,var(--gold))}
+#by-numbers:hover,#by-numbers:focus-visible {border-color:var(--accent,var(--gold))}
 #number-transfer {line-height:1.5}
 #number-wallet,#number-result {font-size:13px;color:var(--muted)}
 #number-input {display:block;width:100%;margin-top:10px;resize:vertical;min-height:84px;max-height:30vh;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;font-variant-numeric:tabular-nums}

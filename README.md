@@ -32,7 +32,7 @@ In My Pix, Select all uses all filtered results up to 50. Wait for Listed to fin
 
 Before submission the app checks ownership, active listing state, HUP runtime SHA-256, network, sender, price and approvals and simulates the batch as the profile owner or the sending account for returns. The extension must authorize the actual operation. Permissions, fees, availability and chain state can change. No keys are stored. No user-signed transactions have been tested. Check the first small operation and receipt independently before relying on larger batches.
 
-Transfer by numbers checks up to 50 exact Pix numbers in the connected wallet, in the order entered. Use spaces, commas, semicolons or new lines. A leading # is optional. The transfer uses only the pasted list. Any duplicate, missing, ambiguous, pending or listed Pix blocks the batch. Preview Pix checks ownership and shows each seed and its available image in order. The regular recipient and wallet review still apply.
+Open `?view=mine&transfer=numbers` to show the empty number form once the connected wallet has loaded. The link never supplies a recipient or token IDs. Transfer by numbers checks up to 50 exact Pix numbers in the connected wallet, in the order entered. Use spaces, commas, semicolons or new lines. A leading # is optional. The transfer uses only the pasted list. Any duplicate, missing, ambiguous, pending or listed Pix blocks the batch. Preview Pix checks ownership and shows each seed and its available image in order. The regular recipient and wallet review still apply.
 
 ## Pending transactions
 
