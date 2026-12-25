@@ -112,6 +112,8 @@
       const detail = window.RefinedPixDetail;
       if (!detail) return;
       const idRow = detail.renderIdentity(row, copy);
+      const vault = B.vaultMark(row);
+      if (vault) idRow.append(vault);
       const facts = detail.renderFacts(row);
       const name = G.galleryWalletLabel(row.wallet || row.source);
       if (name) {
@@ -246,10 +248,16 @@
     paintArt(r,card.querySelector(".pix-art"));
     const cap=card.querySelector(".cap");
     const line=node("div","number-line");
+    const marks=node("div","number-marks");
     const id=node("button","pix-id",B.pixCaption(r).text);
     id.setAttribute("aria-label","Copy "+id.textContent);
     id.onclick=()=>flash(id,B.pixCaption(r).copy);
-    line.append(id);
+    marks.append(id);
+    if(galleryOnly) {
+      const vault=B.vaultMark(r);
+      if(vault) marks.append(vault);
+    }
+    line.append(marks);
     const badge=B.refinedBadge(r.liveIters);
     if(badge) line.append(badge);
     const stats=node("div","pix-stats",r.gasPerIter ?

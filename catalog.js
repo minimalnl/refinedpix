@@ -261,11 +261,15 @@
     thumb.append(open, pick);
     const cap = node("div", "cap");
     const line = node("div", "number-line");
+    const marks = node("div", "number-marks");
     const seedBtn = node("button", "pix-id", item.seed);
     seedBtn.type = "button";
     seedBtn.setAttribute("aria-label", "Copy " + item.seed);
     seedBtn.onclick = () => flash(seedBtn, item.seed);
-    line.append(seedBtn);
+    marks.append(seedBtn);
+    const vault = window.RefinedPixBulk && window.RefinedPixBulk.vaultMark(item);
+    if (vault) marks.append(vault);
+    line.append(marks);
     const efficiency = node("div", "pix-stats");
     const links = node("div", "links");
     const ask = node("button", "quiet catalog-ask", "Request listing");
@@ -363,6 +367,8 @@
       seedBtn.onclick = async () => { await copyFn(item.seed); };
       idRow.append(seedBtn);
     }
+    const vault = window.RefinedPixBulk && window.RefinedPixBulk.vaultMark(item);
+    if (vault) idRow.append(vault);
     const facts = node("ul", "facts");
     for (const stage of (index?.depths || Blocks.DEPTHS)) {
       const li = node("li", stage === depthOf(item) ? "gold" : "");
