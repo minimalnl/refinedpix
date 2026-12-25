@@ -12,8 +12,6 @@
   const GEN_SQUARE = "0x33Dd4D3da812e2cc1B3692456470DFDD99659e62";
   const SEL = {
     balanceOf: "0x70a08231",
-    script: "0xebe9eb9f",
-    seedOf: "0x82829f74",
     iterations: "0x4358d2be",
     seeds: "0x48d0528a",
     aggregate: "0x252dba42",
@@ -36,7 +34,6 @@
   };
 
   const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
-  const pad = (n) => BigInt(n).toString(16).padStart(64, "0");
   const isAddr = (value) => typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value);
   const firstAccount = (list) => {
     const account = (list || [])[0];
@@ -113,13 +110,6 @@
     return api;
   }
 
-  function decodeString(h0) {
-    const h = String(h0 || "").replace(/^0x/i, "");
-    const len = parseInt(h.slice(64, 128), 16) || 0;
-    const b = Uint8Array.from((h.slice(128, 128 + len * 2).match(/../g) || []), (x) => parseInt(x, 16));
-    return new TextDecoder().decode(b);
-  }
-
   async function refreshSquareBalance(address = st.account) {
     if (!isAddr(address)) {
       st.gsBalance = null;
@@ -128,36 +118,6 @@
     const raw = await callAt(GEN_SQUARE, SEL.balanceOf + address.slice(2).toLowerCase().padStart(64, "0"));
     st.gsBalance = Number(BigInt(raw));
     return st.gsBalance;
-  }
-
-  async function loadScript() {
-    const key = `rp:ggscript:${LUKSO.chainId}:${GEN_SQUARE.toLowerCase()}`;
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved) return saved;
-    } catch {}
-    const script = decodeString(await callAt(GEN_SQUARE, SEL.script));
-    try { localStorage.setItem(key, script); } catch {}
-    return script;
-  }
-
-  async function squareScript() {
-    return loadScript();
-  }
-
-  async function readSquareHoldings(account) {
-    const B = bulkApi();
-    if (!B.isAddr(account)) return [];
-    const raw = await callAt(GEN_SQUARE, B.encodeTokenIdsOf(account));
-    const numbers = B.decodeBytes32Array(raw)
-      .map((id) => Number(BigInt(id)))
-      .filter((n) => n >= 1 && n <= 1000);
-    if (!numbers.length) return [];
-    const seeds = await rpcBatch(numbers.map((n) => (
-      ["eth_call", [{ to: GEN_SQUARE, data: SEL.seedOf + pad(n) }, "latest"]]
-    )));
-    return numbers.map((number, i) => ({ number, seed: Number(BigInt(seeds[i])) }))
-      .sort((a, b) => a.number - b.number);
   }
 
   function intAddr(addr) {
@@ -776,7 +736,7 @@
     short, isAddr,
     getSnapshot, onChange,
     connect, disconnect, sendBatch,
-    refreshSquareBalance, readSquareHoldings, squareScript,
+    refreshSquareBalance,
     fractalAddress, readIterations, readSeeds,
     tokenIdsOf, readImages,
     mapCalls, aggregateCalls, encodeAggregate, decodeAggregate, MULTICALL3, callAt, rpc,

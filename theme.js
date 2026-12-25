@@ -14,7 +14,6 @@
 
 (function() {
   const THEME_KEY = 'qf.theme';
-  const PAINT_KEY = 'refinedpix.square.paint';
   const DEFAULT_THEME = 'zwart';
   const CANONICAL = {
     zwart: 'zwart', black: 'zwart',
@@ -23,32 +22,31 @@
   };
   const IN_FRAME = window.parent !== window;
 
-  // square:<n> is a Generative Square. square-theme.js fills in its colours.
-  function squareNumber(v) {
-    const match = /^square:(\d{1,4})$/.exec(String(v || '').trim().toLowerCase());
-    if (!match) return null;
-    const n = Number(match[1]);
-    return n >= 1 && n <= 1000 ? n : null;
-  }
-
   function canonicalTheme(v) {
     if (v == null) return null;
-    const square = squareNumber(v);
-    if (square) return 'square:' + square;
     return CANONICAL[String(v).trim().toLowerCase()] || null;
+  }
+
+  // Former Generative Square theme ids. They are no longer offered.
+  function removedSquareTheme(v) {
+    return /^square:\d{1,4}$/i.test(String(v || '').trim());
   }
 
   // Read theme from URL parameter (explicit), localStorage (saved), or default (in that order)
   function getSavedTheme() {
     // Check URL parameter first — an explicit ?theme= should override saved preference
     try {
-      const urlTheme = canonicalTheme(new URLSearchParams(location.search).get('theme'));
+      const raw = new URLSearchParams(location.search).get('theme');
+      if (removedSquareTheme(raw)) return DEFAULT_THEME;
+      const urlTheme = canonicalTheme(raw);
       if (urlTheme) return urlTheme;
     } catch (e) {}
 
     // Fall back to localStorage (saved preference)
     try {
-      const saved = canonicalTheme(localStorage.getItem(THEME_KEY));
+      const raw = localStorage.getItem(THEME_KEY);
+      if (removedSquareTheme(raw)) return DEFAULT_THEME;
+      const saved = canonicalTheme(raw);
       if (saved) return saved;
     } catch (e) {
       // localStorage blocked or unavailable (e.g. Safari ITP in third-party iframe)
@@ -91,34 +89,12 @@
     if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
-  function clearSquarePaint() {
-    const root = document.documentElement;
-    [...root.style].forEach((name) => {
-      if (name.startsWith('--sq-')) root.style.removeProperty(name);
-    });
-    root.style.removeProperty('color-scheme');
-    root.removeAttribute('data-square');
-  }
+  // Apply theme to document
+  function applyTheme(theme) {
+    theme = canonicalTheme(theme) || DEFAULT_THEME;
+    document.documentElement.setAttribute('data-theme', theme);
 
-  // First paint, before the wallet is known. Skipped after an explicit disconnect.
-  function paintCachedSquare(n) {
-    try {
-      if (localStorage.getItem('rp_disconnected') === '1') return false;
-      const raw = JSON.parse(localStorage.getItem(PAINT_KEY) || 'null');
-      if (!raw || Number(raw.number) !== n || !raw.vars) return false;
-      const root = document.documentElement;
-      for (const [key, value] of Object.entries(raw.vars)) {
-        if (!String(key).startsWith('--sq-') || typeof value !== 'string') continue;
-        root.style.setProperty(key, value);
-      }
-      if (raw.scheme === 'dark' || raw.scheme === 'light') root.style.colorScheme = raw.scheme;
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function markActive(theme) {
+    // Update active button in the UI. The square that opens the menu has no data-theme.
     document.querySelectorAll('.theme-switch button[data-theme]').forEach(btn => {
       const isActive = btn.dataset.theme === theme;
       btn.classList.toggle('active', isActive);
@@ -126,37 +102,14 @@
     });
   }
 
-  // Apply theme to document. A Square with no cached colours shows Black
-  // until square-theme.js confirms the wallet still holds it.
-  function applyTheme(theme) {
-    theme = canonicalTheme(theme) || DEFAULT_THEME;
-    const n = squareNumber(theme);
-    const painted = n ? paintCachedSquare(n) : false;
-    if (painted) {
-      document.documentElement.setAttribute('data-theme', 'square');
-      document.documentElement.setAttribute('data-square', String(n));
-    } else {
-      clearSquarePaint();
-      document.documentElement.setAttribute('data-theme', n ? DEFAULT_THEME : theme);
-    }
-    markActive(painted ? theme : (n ? DEFAULT_THEME : theme));
-  }
-
-  // Visual Black while disconnected, without forgetting a saved Square.
-  function suspendSquare() {
-    if (!squareNumber(getSavedTheme())) return;
-    clearSquarePaint();
-    document.documentElement.setAttribute('data-theme', DEFAULT_THEME);
-    markActive(DEFAULT_THEME);
-  }
-
   // An alias in the URL is rewritten to the canonical Dutch key. The default drops the param.
+  // A removed Square theme is rewritten the same way so old links keep working.
   function canonicalizeUrl(theme) {
     try {
       const url = new URL(location.href);
       if (!url.searchParams.has('theme')) return;
       const raw = url.searchParams.get('theme');
-      if (!canonicalTheme(raw)) return;
+      if (!canonicalTheme(raw) && !removedSquareTheme(raw)) return;
       if (theme === DEFAULT_THEME) url.searchParams.delete('theme');
       else if (raw !== theme) url.searchParams.set('theme', theme);
       else return;
@@ -164,10 +117,24 @@
     } catch (e) {}
   }
 
+  function forgetRemovedSquareTheme(theme, urlWasRemovedSquare) {
+    try {
+      if (urlWasRemovedSquare || removedSquareTheme(localStorage.getItem(THEME_KEY))) {
+        localStorage.setItem(THEME_KEY, theme);
+      }
+      localStorage.removeItem('refinedpix.square.paint');
+    } catch (e) {}
+  }
+
   // Initialize: apply saved theme immediately (before body renders)
+  let urlWasRemovedSquare = false;
+  try {
+    urlWasRemovedSquare = removedSquareTheme(new URLSearchParams(location.search).get('theme'));
+  } catch (e) {}
   const currentTheme = getSavedTheme();
   applyTheme(currentTheme);
   canonicalizeUrl(currentTheme);
+  forgetRemovedSquareTheme(currentTheme, urlWasRemovedSquare);
 
   // Click handler is delegated on document and registered immediately.
   // theme.js runs from <head>, before the switcher exists. Waiting for
@@ -178,10 +145,6 @@
     if (option) {
       const theme = canonicalTheme(option.dataset.theme);
       if (!theme) return;
-      if (squareNumber(theme)) {
-        if (window.qfSquare && window.qfSquare.select(theme)) setMenu(false);
-        return;
-      }
       applyTheme(theme);
       saveTheme(theme);
       setMenu(false);
@@ -202,9 +165,12 @@
   // Sync button states once the switcher exists.
   // theme.js runs before the buttons, so the first applyTheme cannot mark them.
   function syncButtonStates() {
-    const attr = document.documentElement.getAttribute('data-theme') || DEFAULT_THEME;
-    const square = attr === 'square' ? document.documentElement.getAttribute('data-square') : '';
-    markActive(square ? 'square:' + square : attr);
+    const theme = document.documentElement.getAttribute('data-theme') || DEFAULT_THEME;
+    document.querySelectorAll('.theme-switch button[data-theme]').forEach(btn => {
+      const isActive = btn.dataset.theme === theme;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
     setMenu(false);
   }
 
@@ -218,8 +184,6 @@
   window.qfTheme = {
     get: getSavedTheme,
     set: (theme) => { applyTheme(theme); saveTheme(theme); },
-    refresh: () => applyTheme(getSavedTheme()),
-    suspendSquare,
     current: () => document.documentElement.getAttribute('data-theme'),
     inFrame: IN_FRAME,
   };
