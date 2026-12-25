@@ -2,7 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const types = {js:"text/javascript",html:"text/html",css:"text/css",json:"application/json"};
-const files = new Set(["index.html","style.css","theme.js","connect.js","chain.js","bulk.js","square-theme.js","detail.js","viewer.js","market.js","gallery.js","wallet.js","pending.js","blocks.js","catalog.js","catalog.json","previews.json","estimates.json"]);
+const files = new Set(["index.html","style.css","theme.js","connect.js","chain.js","bulk.js","detail.js","viewer.js","market.js","gallery.js","wallet.js","pending.js","blocks.js","catalog.js","catalog.json","previews.json","estimates.json"]);
 http.createServer((req,res)=>{
   const url = req.url.split("?")[0];
   const name = url === "/" ? "index.html" : url.slice(1);

@@ -186,10 +186,20 @@ test("a card depth override wins until the global depth is restored", () => {
 });
 
 test("listing mailto uses only sorted seed numbers and preview URLs stay depth-specific", () => {
-  assert.equal(Blocks.listingBody([30, "8", 12, "8", "nope"]), "8\n12\n30");
+  assert.equal(Blocks.LISTING_MAIL, "mark.minimalnl@gmail.com");
+  assert.equal(
+    Blocks.listingBody([30, "8", 12, "8", "nope"]),
+    "Seeds:\n8\n12\n30\n\nOffer (optional — per seed or total):\n",
+  );
+  assert.equal(
+    Blocks.listingBody(["12"]),
+    "Seeds:\n12\n\nOffer (optional — per seed or total):\n",
+  );
+  assert.equal(Blocks.listingBody([]), "");
   assert.equal(
     Blocks.listingMailto(["12", 8]),
-    "mailto:x-markkremer-ks0yfx@mail.grokbot.com?subject=RefinedPix%20listing%20request&body=8%0A12",
+    "mailto:mark.minimalnl@gmail.com?subject=RefinedPix%20listing%20request&body=" +
+      encodeURIComponent("Seeds:\n8\n12\n\nOffer (optional — per seed or total):\n"),
   );
   assert.equal(Blocks.listingMailto([]), "");
   assert.equal(
