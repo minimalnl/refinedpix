@@ -14,7 +14,7 @@
   const DEPTHS = ["2M", "4M", "7M", "10M", "20M"];
   const DEFAULT_DEPTH = "10M";
   const PAGE_SIZE = 120;
-  const LISTING_MAIL = "listings@refinedpix.com";
+  const LISTING_MAIL = "mark.minimalnl@gmail.com";
   const LISTING_SUBJECT = "RefinedPix listing request";
   const BLOCK_ID = /^\d{4}M-\d{4}M$/;
   const BLOCK_FILE = /^blokken\/\d{4}M-\d{4}M\/index\.json$/;
