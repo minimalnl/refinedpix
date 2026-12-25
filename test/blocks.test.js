@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const Blocks = require("../blocks.js");
 
 const PREVIEW = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
+const PREVIEW_TWO = "0x202700009240383bfCF1B6f21379d9Da2E0a5f9b";
 const OTHER = "0x1F63a5d9d073206cF0CE33bcE8c8499A2d71Eb1f";
 
 const INDEX = {
@@ -74,18 +75,25 @@ const INDEX = {
   ],
 };
 
-test("preview gating accepts 0x7070 in any case and hides every other wallet", () => {
+test("preview gating accepts both allowlisted wallets in any case and hides every other wallet", () => {
   assert.equal(Blocks.isPreviewWallet(PREVIEW), true);
   assert.equal(Blocks.isPreviewWallet(PREVIEW.toLowerCase()), true);
+  assert.equal(Blocks.isPreviewWallet(PREVIEW_TWO), true);
+  assert.equal(Blocks.isPreviewWallet(PREVIEW_TWO.toLowerCase()), true);
+  assert.equal(Blocks.isPreviewWallet(PREVIEW_TWO.toUpperCase().replace("0X", "0x")), true);
   assert.equal(Blocks.isPreviewWallet(OTHER), false);
   assert.equal(Blocks.isPreviewWallet(""), false);
   assert.equal(Blocks.isPreviewWallet(null), false);
   assert.equal(Blocks.catalogVisible(PREVIEW), true);
+  assert.equal(Blocks.catalogVisible(PREVIEW_TWO), true);
   assert.equal(Blocks.catalogVisible(OTHER), false);
   assert.equal(Blocks.resolveView("blocks", PREVIEW), "blocks");
+  assert.equal(Blocks.resolveView("blocks", PREVIEW_TWO), "blocks");
+  assert.equal(Blocks.resolveView("blocks", PREVIEW_TWO.toLowerCase()), "blocks");
   assert.equal(Blocks.resolveView("blocks", OTHER), "home");
   assert.equal(Blocks.resolveView("blocks", null), "home");
   assert.equal(Blocks.resolveView("mine", PREVIEW), "mine");
+  assert.equal(Blocks.resolveView("mine", PREVIEW_TWO), "mine");
   assert.equal(Blocks.wantsCatalog("?view=blocks", ""), true);
   assert.equal(Blocks.wantsCatalog("", "#blocks"), true);
   assert.equal(Blocks.wantsCatalog("?view=mine", ""), false);
@@ -202,4 +210,30 @@ test("listing mailto uses only sorted seed numbers and preview URLs stay depth-s
   const queued = Blocks.normalizeItem({ seed: 10589, gpi: 2233, tier: "Legendary", cov: 100 });
   assert.equal(queued.tokenId, undefined);
   assert.equal(queued.seed, "10589");
+});
+
+test("Gallery preview lookup finds the 10M block and requires the seed in that index", () => {
+  const index = Blocks.normalizeIndex(INDEX);
+  assert.equal(Blocks.blockForSeed(index.blocks, 10589).id, "0000M-0010M");
+  assert.equal(Blocks.blockForSeed(index.blocks, "11994753").id, "0010M-0020M");
+  assert.equal(Blocks.blockForSeed(index.blocks, 10_000_000).id, "0010M-0020M");
+  assert.equal(Blocks.blockForSeed(index.blocks, 9_999_999).id, "0000M-0010M");
+  assert.equal(Blocks.blockForSeed(index.blocks, 25_000_000), null);
+  assert.equal(Blocks.blockForSeed(index.blocks, 449631537), null);
+  assert.equal(Blocks.blockForSeed(index.blocks, ""), null);
+  const data = Blocks.normalizeBlockData({
+    id: "0000M-0010M",
+    depths: ["2M", "4M", "7M", "10M", "20M"],
+    items: [{ seed: 3582 }, { seed: "119274" }],
+  }, index.blocks[0]);
+  assert.equal(Blocks.seedListed(data, 3582), true);
+  assert.equal(Blocks.seedListed(data, "119274"), true);
+  assert.equal(Blocks.seedListed(data, 110274), false);
+  const hit = Blocks.galleryPreviewHit(index.blocks[0], 3582, data.depths);
+  assert.deepEqual(hit, { blockId: "0000M-0010M", seed: "3582", depths: ["2M", "4M", "7M", "10M", "20M"] });
+  assert.equal(
+    Blocks.previewUrl("https://media.refinedpix.com", hit.blockId, hit.seed, "20M"),
+    "https://media.refinedpix.com/blokken/0000M-0010M/3582/20M.webp",
+  );
+  assert.equal(Blocks.galleryPreviewHit(null, 3582, data.depths), null);
 });

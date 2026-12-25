@@ -6,6 +6,10 @@
   if (root) root.RefinedPixBlocks = api;
 })(typeof globalThis !== "undefined" ? globalThis : null, function () {
   const PREVIEW_WALLET = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
+  const PREVIEW_WALLETS = [
+    PREVIEW_WALLET,
+    "0x202700009240383bfCF1B6f21379d9Da2E0a5f9b",
+  ];
   const DEFAULT_MEDIA = "https://media.refinedpix.com";
   const DEPTHS = ["2M", "4M", "7M", "10M", "20M"];
   const DEFAULT_DEPTH = "10M";
@@ -16,7 +20,9 @@
   const BLOCK_FILE = /^blokken\/\d{4}M-\d{4}M\/index\.json$/;
 
   function isPreviewWallet(account) {
-    return typeof account === "string" && account.toLowerCase() === PREVIEW_WALLET.toLowerCase();
+    if (typeof account !== "string") return false;
+    const key = account.toLowerCase();
+    return PREVIEW_WALLETS.some((wallet) => wallet.toLowerCase() === key);
   }
 
   function wantsCatalog(search, hash) {
@@ -198,6 +204,36 @@
     return value == null ? "" : value.toString();
   }
 
+  function blockForSeed(blocks, seed) {
+    const text = seedText({ seed });
+    if (!text) return null;
+    let value;
+    try { value = BigInt(text); } catch { return null; }
+    for (const block of blocks || []) {
+      if (!block || block.startM == null || block.endM == null) continue;
+      const start = BigInt(block.startM) * 1_000_000n;
+      const end = BigInt(block.endM) * 1_000_000n;
+      if (value >= start && value < end) return block;
+    }
+    return null;
+  }
+
+  function seedListed(data, seed) {
+    const text = seedText({ seed });
+    if (!text) return false;
+    const items = Array.isArray(data) ? data : (data && data.items) || [];
+    return items.some((item) => seedText(item) === text);
+  }
+
+  function galleryPreviewHit(block, seed, depths) {
+    const id = block && block.id;
+    const text = seedText({ seed });
+    if (!BLOCK_ID.test(String(id || "")) || !text) return null;
+    const stages = (Array.isArray(depths) && depths.length ? depths : DEPTHS).filter((depth) => DEPTHS.includes(depth));
+    if (!stages.length) return null;
+    return { blockId: id, seed: text, depths: stages };
+  }
+
   function depthStats(item, depth) {
     const stage = DEPTHS.includes(depth) ? depth : DEFAULT_DEPTH;
     const point = item && item.cp && item.cp[stage];
@@ -349,6 +385,7 @@
 
   return {
     PREVIEW_WALLET,
+    PREVIEW_WALLETS,
     DEFAULT_MEDIA,
     DEPTHS,
     DEFAULT_DEPTH,
@@ -372,6 +409,9 @@
     groups100,
     subBlocks,
     seedText,
+    blockForSeed,
+    seedListed,
+    galleryPreviewHit,
     depthStats,
     formatEfficiency,
     formatCoverage,

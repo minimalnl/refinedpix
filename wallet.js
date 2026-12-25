@@ -1,6 +1,6 @@
 (() => {
   const B = window.RefinedPixBulk, C = window.RefinedPixChain, M = window.RefinedPixMarket;
-  const G = window.RefinedPixGallery, V = window.RefinedPixViewer;
+  const G = window.RefinedPixGallery, V = window.RefinedPixViewer, Blocks = window.RefinedPixBlocks;
   const P=window.RefinedPixPending, pending=new Map(), unsaved=new Map();
   let loading;
   const $ = id => document.getElementById(id);
@@ -20,14 +20,121 @@
   const levels = new Set(B.REFINED_LEVELS), selected = new Set();
   const cards = new Map(), numberArts=new Map(), queue = new Set();
   let items = [], matches = [], visible = [], filter = galleryOnly?"refined":"all", limit = 120, revision = 0, owner = "";
-  let picking = false, running = false, config = {}, saleScan = false, scanFailed = false;
+  let galleryWallet = "all";
+  let picking = false, running = false, config = {}, saleScan = false, scanFailed = false, fromGalleryIndex = false;
   const snapshot = fetch("catalog.json").then(r=>r.json()).catch(()=>null);
   const estimates = fetch("estimates.json").then(r=>r.json()).catch(()=>({}));
   const previews = fetch("previews.json").then(r=>r.json()).catch(()=>({}));
+  const previewBySeed = new Map();
+  let previewIndexWait = null;
+  const previewBlockWait = new Map();
+  function galleryPreviewSteps(row) {
+    const hit = row && row.blockPreview;
+    if (!galleryOnly || !hit || !Blocks) return [];
+    return (hit.depths || Blocks.DEPTHS).map((depth) => ({ key: depth, label: depth }));
+  }
+  function galleryImage(r, stage) {
+    if (!stage) return r.chainSrc;
+    if (galleryOnly) {
+      const hit = r && r.blockPreview;
+      if (!hit || !Blocks) return "";
+      return Blocks.previewUrl(media, hit.blockId, r.seed, stage);
+    }
+    return r.steps[stage];
+  }
+  async function previewIndex() {
+    if (!Blocks) return null;
+    if (!previewIndexWait) {
+      previewIndexWait = fetch(Blocks.indexUrl(media)).then((response) => {
+        if (!response.ok) throw new Error("Index unavailable");
+        return response.json();
+      }).then((data) => Blocks.normalizeIndex(data)).catch(() => {
+        previewIndexWait = null;
+        return null;
+      });
+    }
+    return previewIndexWait;
+  }
+  async function previewBlock(block) {
+    if (!block || !Blocks) return null;
+    if (!previewBlockWait.has(block.id)) {
+      previewBlockWait.set(block.id, fetch(Blocks.blockFileUrl(media, block.file)).then((response) => {
+        if (!response.ok) throw new Error("Block unavailable");
+        return response.json();
+      }).then((data) => Blocks.normalizeBlockData(data, block)).catch(() => {
+        previewBlockWait.delete(block.id);
+        return null;
+      }));
+    }
+    return previewBlockWait.get(block.id);
+  }
+  async function loadGalleryPreview(row) {
+    if (!galleryOnly || !row || !Blocks) return;
+    const seed = String(row.seed || "").trim();
+    if (!/^\d+$/.test(seed)) {
+      row.blockPreview = null;
+      return;
+    }
+    if (previewBySeed.has(seed)) {
+      row.blockPreview = previewBySeed.get(seed);
+      return;
+    }
+    if (row.blockPreviewWait) {
+      row.blockPreview = await row.blockPreviewWait;
+      return;
+    }
+    row.blockPreviewWait = (async () => {
+      try {
+        const index = await previewIndex();
+        const block = index ? Blocks.blockForSeed(index.blocks, seed) : null;
+        const data = block ? await previewBlock(block) : null;
+        const hit = data && Blocks.seedListed(data, seed)
+          ? Blocks.galleryPreviewHit(block, seed, data.depths || index.depths)
+          : null;
+        previewBySeed.set(seed, hit);
+        return hit;
+      } catch {
+        return null;
+      }
+    })();
+    row.blockPreview = await row.blockPreviewWait;
+    delete row.blockPreviewWait;
+  }
   const viewer = V.mount({
     list:()=>visible, key:r=>r.tokenId, follow:"key", copy,
-    image:(r,s)=>s?r.steps[s]:r.chainSrc, preferred:()=>$("step").value,
-    ensure:r=>{ if (!r.imageStatus && !r.chainSrc) enqueue(r,true); },
+    image: galleryImage,
+    preferred:()=>galleryOnly ? "" : $("step").value,
+    chainLabel: galleryOnly ? "Current" : "On-chain",
+    keepCurrent: galleryOnly,
+    steps: galleryOnly ? galleryPreviewSteps : undefined,
+    previewNote: galleryOnly ? (_row, hero) => hero?.key ? "Preview" : "" : undefined,
+    renderMeta: galleryOnly ? (box, row, copy) => {
+      const detail = window.RefinedPixDetail;
+      if (!detail) return;
+      const idRow = detail.renderIdentity(row, copy);
+      const facts = detail.renderFacts(row);
+      const name = G.galleryWalletLabel(row.wallet || row.source);
+      if (name) {
+        const walletLi = node("li", "fact-wallet", name);
+        facts.append(walletLi);
+      }
+      box.replaceChildren(idRow, facts);
+      const links = V.viewerLinks(row);
+      if (!links.length && !row.listing && !row.saleUnknown) return;
+      const linkBox = node("div", "links");
+      if (links.includes("ue")) link(linkBox, V.tokenHref(row.tokenId), "Universal Everything");
+      addHup(linkBox, row);
+      if (linkBox.childNodes.length) box.append(linkBox);
+    } : undefined,
+    ensure:r=>{
+      if (!r.imageStatus && !r.chainSrc) enqueue(r,true);
+      if (galleryOnly) {
+        const before=r.blockPreview;
+        loadGalleryPreview(r).then(()=>{
+          if (viewer.item()===r && r.blockPreview!==before) viewer.sync();
+        });
+      }
+    },
     links:addHup, failed:(r,src)=>setTimeout(()=>failImage(r,src),0)
   });
   const observer = new IntersectionObserver(entries=>{
@@ -94,6 +201,19 @@
       r.chainSrc="";
       r.imageStatus="Image unavailable";
     }
+    if(galleryOnly && r.blockPreview && Blocks) {
+      const hit=r.blockPreview;
+      const failed=(hit.depths||[]).find(depth=>Blocks.previewUrl(media, hit.blockId, r.seed, depth)===src);
+      if(failed) {
+        hit.depths=hit.depths.filter(depth=>depth!==failed);
+        if(!hit.depths.length) {
+          r.blockPreview=null;
+          previewBySeed.set(String(r.seed), null);
+        }
+        viewer.sync();
+        return;
+      }
+    }
     for (const [k,v] of Object.entries(r.steps)) if(v===src) delete r.steps[k];
     if(cards.has(r) || numberArts.has(r)) {
       paint(r);
@@ -134,7 +254,10 @@
     if(badge) line.append(badge);
     const stats=node("div","pix-stats",r.gasPerIter ?
       (r.estimated?"≈ ":"")+en.format(r.gasPerIter)+" gas / iter" : r.liveIters===0?"0 iterations":"Gas unavailable");
-    if(showSources && r.source) stats.append(node("span","origin",r.source));
+    if(showSources) {
+      const name=G.galleryWalletLabel(r.wallet || r.source);
+      if(name) stats.append(node("span","origin",name));
+    }
     const links=node("div","links");
     link(links,V.tokenHref(r.tokenId),"Universal Everything");
     addHup(links,r);
@@ -294,15 +417,44 @@
     observer.observe(card);
     return card;
   }
+  function galleryWalletPool() {
+    return items.filter((r)=>B.isRefinedPix(r) && G.passesGalleryWallet(r, galleryWallet));
+  }
+  function walletChips() {
+    const box=$("pix-wallets");
+    if(!box) return;
+    const show=galleryOnly && combined && items.some((r)=>G.galleryWalletKey(r));
+    box.hidden=!show;
+    if(!show) {
+      box.replaceChildren();
+      return;
+    }
+    const counts=G.galleryWalletCounts(items);
+    const choices=[["all","All",counts.all],["vault","Vault",counts.vault],["studio","Studio",counts.studio]]
+      .filter(([key,,count])=>key==="all" || count>0);
+    box.replaceChildren(...choices.map(([key,label,count])=>{
+      const text=key==="all"?label:label+" · "+en.format(count);
+      const b=node("button","pix-wallet"+(galleryWallet===key?" on":""),text);
+      b.type="button";
+      b.dataset.wallet=key;
+      b.setAttribute("aria-pressed", String(galleryWallet===key));
+      b.onclick=()=>{galleryWallet=key;refilter();};
+      return b;
+    }));
+  }
   function chips() {
+    walletChips();
     $("pix-levels").hidden=filter!=="refined";
     if(filter!=="refined") return;
     const counts={};
-    for(const r of items) {
-      const key=B.refinedTier(r.liveIters);
+    const pool=galleryOnly && combined ? galleryWalletPool() : items;
+    for(const r of pool) {
+      if(!B.isRefinedPix(r)) continue;
+      const key=B.refinedLevel(r.liveIters);
+      if(!key) continue;
       counts[key]=(counts[key]||0)+1;
     }
-    $("pix-levels").replaceChildren(...B.REFINED_LEVELS.map(k=>{
+    $("pix-levels").replaceChildren(...B.REFINED_LEVELS.filter(k=>k!=="Other"||counts[k]).map(k=>{
       const b=node("button","pix-level refined refined-"+k.toLowerCase()+(levels.has(k)?" on":""),k+" · "+en.format(counts[k]||0));
       b.disabled=!counts[k];
       b.setAttribute("aria-pressed",levels.has(k));
@@ -313,12 +465,13 @@
   function render() {
     chips();
     matches=G.search(B.filterWalletPix(items,filter),$("search").value)
-      .filter(r=>(!$("listed").checked||r.listed) && (filter!=="refined"||B.passesRefinedLevel(r,levels)));
+      .filter(r=>(!$("listed").checked||r.listed) && (filter!=="refined"||B.passesRefinedLevel(r,levels))
+        && (!(galleryOnly && combined) || G.passesGalleryWallet(r, galleryWallet)));
     for(const r of selected) if(!matches.includes(r)) selected.delete(r);
     const sorted=B.sortWalletPix(matches,B.walletSortForView(filter,$("pix-sort").value));
     visible=sorted.slice(0,limit);
     if(galleryOnly) {
-      const refined=B.filterWalletPix(items,"refined");
+      const refined=B.filterWalletPix(items,"refined").filter((r)=>!combined || G.passesGalleryWallet(r, galleryWallet));
       const count=en.format(refined.length);
       $("summary").textContent=(matches.length===refined.length?count:en.format(matches.length)+" of "+count)+" refined Burnt Pix";
       $("empty").textContent=refined.length?"No matching Pix.":"No refined Burnt Pix in this gallery.";
@@ -336,7 +489,7 @@
     cards.clear();
     $("grid").replaceChildren(...visible.map(createCard));
     selection();
-    verifyVisible();
+    if(!fromGalleryIndex) verifyVisible();
     viewer.sync();
   }
   function refilter() {limit=filter==="untouched"?200:120;render();}
@@ -389,6 +542,33 @@
     note("");
     $("info").textContent="";
     if(ownerMode && !account) { $("gate").hidden=false;return; }
+    fromGalleryIndex=false;
+    if(galleryOnly && G.usesGalleryIndex({mode, wallet:shared})) {
+      note("Reading Gallery…");
+      try {
+        const response=await fetch(B.galleryIndexUrl(media));
+        if(response.ok) {
+          const indexed=G.normalizeGalleryIndex(await response.json());
+          if(gen!==revision) return;
+          if(indexed) {
+            items=G.galleryIndexRows(indexed, combined ? null : shared);
+            fromGalleryIndex=true;
+            config={};
+            $("step-picker").hidden=true;
+            $("share").hidden=!account&&!combined;
+            $("manage-pix").hidden=true;
+            $("controls").hidden=false;
+            $("retry").hidden=true;
+            note("");
+            $("info").textContent=indexed.updatedAt ? "Gallery · "+indexed.updatedAt : "Gallery";
+            if($("listed").checked) listed();
+            else refilter();
+            return;
+          }
+        }
+      } catch {}
+      if(gen!==revision) return;
+    }
     note("Reading Burnt Pix…");
     const live=combined?G.combined(C):account?C.tokenIdsOf(account):C.callAt(B.BURNT_PIX,"0x18160ddd").then(Number);
     const [data,manifest,result,gas]=await Promise.all([snapshot,previews,live.catch(()=>null),estimates]);
@@ -402,6 +582,7 @@
       items=fallback ? all.filter(r=>r.home) : Array.from(result.entries,([t,source])=>{
         const item=index.get(t)||G.row([t.slice(-40)]);
         item.source=source;
+        item.wallet=G.galleryWalletAddress(item);
         return item;
       });
     } else if(account) {

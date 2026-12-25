@@ -453,7 +453,8 @@ h1 {
   flex: 0 0 auto;
 }
 
-.refined-sub { color: var(--ref-sub); background: var(--ref-sub-bg); font-weight: 450; }
+.refined-sub,
+.refined-other { color: var(--ref-sub); background: var(--ref-sub-bg); font-weight: 450; }
 .refined-1m { color: var(--ref-1m); background: var(--ref-1m-bg); font-weight: 500; }
 .refined-2m { color: var(--ref-2m); background: var(--ref-2m-bg); font-weight: 520; }
 .refined-3m { color: var(--ref-3m); background: var(--ref-3m-bg); font-weight: 540; }
@@ -1708,12 +1709,34 @@ button.listed-id.is-copied {
   color: var(--muted);
   text-decoration: none;
 }
+.pix-wallets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  flex-basis: 100%;
+}
+.pix-wallets[hidden] { display: none !important; }
+button.pix-wallet {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+button.pix-wallet:hover,
+button.pix-wallet.on { color: var(--ink); }
+button.pix-wallet.on { border-bottom: 1px solid var(--accent, var(--gold)); }
 .pix-levels {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
+.fact-wallet { color: var(--muted); }
 .pix-levels[hidden],
 .pix-ref-default[hidden] { display: none !important; }
 button.pix-level {
@@ -2038,6 +2061,13 @@ input.pick {position:absolute;left:12px;top:12px;pointer-events:auto;opacity:1;z
 dialog {width:min(460px,94vw);background:var(--card);color:var(--ink);border:1px solid var(--line);padding:26px;font-size:14px}
 dialog::backdrop {background:#000b}
 dialog p {overflow-wrap:anywhere;white-space:pre-line}
+#wallet-connect {line-height:1.5}
+#wallet-connect p {color:var(--muted);margin:10px 0 0}
+.wallet-connect-choices {display:flex;flex-direction:column;gap:8px;margin:18px 0 12px}
+#wallet-connect a.quiet {display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;box-sizing:border-box}
+#wallet-connect-copy {width:100%}
+#wallet-connect-hint {margin:10px 0 16px}
+#wallet-connect-close {margin-top:4px}
 #review,#from {color:var(--muted);font-size:13px}
 #terms {display:flex;gap:16px}
 dialog label {display:block;min-width:0;color:var(--muted);font-size:13px}

@@ -87,19 +87,24 @@
       return rows[index] || null;
     }
 
-    function configuredSteps() {
-      return Array.isArray(host.steps) && host.steps.length ? host.steps : STEPS;
+    function configuredSteps(row) {
+      if (typeof host.steps === "function") {
+        const steps = host.steps(row);
+        return Array.isArray(steps) ? steps : [];
+      }
+      if (Array.isArray(host.steps) && host.steps.length) return host.steps;
+      return STEPS;
     }
 
     function stepSources(row) {
       const found = [];
-      for (const step of configuredSteps()) {
+      for (const step of configuredSteps(row)) {
         const src = imageOf(row, step.key);
         if (src) found.push({ key: step.key, label: step.label, src });
       }
       if (host.includeChain !== false) {
         const current = imageOf(row);
-        if (current) found.unshift({key:"",label:"On-chain",src:current});
+        if (current || host.keepCurrent) found.unshift({key:"",label: host.chainLabel || "On-chain",src:current || ""});
       }
       return found;
     }
@@ -154,6 +159,7 @@
           btn.type = "button";
           btn.dataset.iter = step.key;
           btn.textContent = step.label;
+          btn.setAttribute("aria-pressed", String(step.key === iter));
           if (step.key === iter) btn.classList.add("on");
           btn.addEventListener("click", (event) => {
             event.stopPropagation();
@@ -218,11 +224,11 @@
       fillImage(els.heroImg, hero && hero.src, alt);
       fillImage(els.fsImg, hero && hero.src, alt);
       if (els.hero) els.hero.classList.toggle("empty", !(hero && hero.src));
-      els.fsOpen.hidden = !hero;
-      els.note.hidden = !!hero && !hero.key;
+      els.fsOpen.hidden = !(hero && hero.src);
+      els.note.hidden = !!hero && !hero.key && !!hero.src;
       els.note.textContent = typeof host.previewNote === "function"
         ? host.previewNote(row, hero)
-        : hero?.key ? "Simulated preview · " + hero.label : row.imageStatus || "No preview available";
+        : hero?.key ? "Preview" : row.imageStatus || "No preview available";
       if (hero?.key) {
         const pill = doc.createElement("span");
         pill.className="sim";
@@ -362,6 +368,11 @@
           event.preventDefault();
           if (fsOpenNow && stepSources(item()).length > 1) stepIter(1);
           else shift(1);
+          return;
+        }
+        if ((event.key === "[" || event.key === "]") && stepSources(item()).length > 1) {
+          event.preventDefault();
+          stepIter(event.key === "]" ? 1 : -1);
         }
       });
     }
