@@ -11,13 +11,15 @@
   const sourceId=!shared?"both":shared.toLowerCase()===G.HOME.toLowerCase()?"gallery-7070":
     shared.toLowerCase()===G.SECOND.toLowerCase()?"gallery-1f63":null;
   const featured=mode==="home" && !!sourceId;
+  const galleryOnly=mode==="home";
+  const media=B.mediaBase(location.search);
   let showSources=false, combined=featured;
   const ownerMode = mode === "mine";
   let openNumberList=ownerMode && params.get("transfer")==="numbers";
   const en = new Intl.NumberFormat("en-US");
   const levels = new Set(B.REFINED_LEVELS), selected = new Set();
   const cards = new Map(), numberArts=new Map(), queue = new Set();
-  let items = [], matches = [], visible = [], filter = "all", limit = 120, revision = 0, owner = "";
+  let items = [], matches = [], visible = [], filter = galleryOnly?"refined":"all", limit = 120, revision = 0, owner = "";
   let picking = false, running = false, config = {}, saleScan = false, scanFailed = false;
   const snapshot = fetch("catalog.json").then(r=>r.json()).catch(()=>null);
   const estimates = fetch("estimates.json").then(r=>r.json()).catch(()=>({}));
@@ -71,9 +73,24 @@
     if(r.liveIters===0 && !key) return Object.keys(r.steps).at(-1);
     return "";
   }
+  function r2Url(r) {
+    if(!galleryOnly || !r || r.r2Failed || !(r.liveIters>0)) return "";
+    return B.galleryPreviewUrl(media, r.tokenId);
+  }
   function failImage(r,src) {
     if(!r) return;
     if(r.chainSrc===src) {
+      if(galleryOnly && r.r2Src===src && !r.r2Failed) {
+        r.r2Failed=true;
+        r.chainSrc="";
+        r.imageStatus="";
+        if(cards.has(r) || numberArts.has(r)) {
+          paint(r);
+          enqueue(r,true);
+        } else enqueue(r,true);
+        viewer.sync();
+        return;
+      }
       r.chainSrc="";
       r.imageStatus="Image unavailable";
     }
@@ -127,6 +144,15 @@
     if(r.imageStatus || r.chainSrc) return;
     if(r.liveIters===0 && !numberArts.has(r)) {
       r.imageStatus="Unrefined";
+      return;
+    }
+    const cached=r2Url(r);
+    if(cached) {
+      r.r2Src=cached;
+      r.chainSrc=cached;
+      r.imageStatus="";
+      paint(r);
+      if(viewer.item()===r) viewer.sync();
       return;
     }
     if(priority) {
@@ -291,12 +317,19 @@
     for(const r of selected) if(!matches.includes(r)) selected.delete(r);
     const sorted=B.sortWalletPix(matches,B.walletSortForView(filter,$("pix-sort").value));
     visible=sorted.slice(0,limit);
-    const count=en.format(items.length);
-    $("summary").textContent=(matches.length===items.length?count:en.format(matches.length)+" of "+count)+" Burnt Pix · "+
-      en.format(items.filter(r=>r.liveIters>0).length)+" refined · "+en.format(items.filter(r=>r.liveIters===0).length)+" unrefined";
+    if(galleryOnly) {
+      const refined=B.filterWalletPix(items,"refined");
+      const count=en.format(refined.length);
+      $("summary").textContent=(matches.length===refined.length?count:en.format(matches.length)+" of "+count)+" refined Burnt Pix";
+      $("empty").textContent=refined.length?"No matching Pix.":"No refined Burnt Pix in this gallery.";
+    } else {
+      const count=en.format(items.length);
+      $("summary").textContent=(matches.length===items.length?count:en.format(matches.length)+" of "+count)+" Burnt Pix · "+
+        en.format(items.filter(r=>r.liveIters>0).length)+" refined · "+en.format(items.filter(r=>r.liveIters===0).length)+" unrefined";
+      $("empty").textContent=items.length?"No matching Pix.":"No Burnt Pix in this wallet.";
+    }
     $("more").hidden=limit>=matches.length;
     $("empty").hidden=!!matches.length;
-    $("empty").textContent=items.length?"No matching Pix.":"No Burnt Pix in this wallet.";
     observer.disconnect();
     queue.clear();
     for(const r of numberArts.keys()) if(!stage(r)) enqueue(r,true);
@@ -313,11 +346,13 @@
     for(const r of pending) r.checked=true;
     const gen=revision;
     const before=pending.map(r=>r.listed);
+    const refinedBefore=pending.map(r=>r.liveIters>0);
     try {
       await Promise.all([G.sales(C,pending),refreshFacts(pending)]);
     } catch {for(const r of pending) r.saleUnknown=true;}
     if(gen!==revision) return;
     if($("listed").checked && pending.some((r,i)=>before[i]!==r.listed)) return render();
+    if(galleryOnly && pending.some((r,i)=>refinedBefore[i]!==(r.liveIters>0))) return render();
     for(const r of pending) paint(r);
     viewer.sync();
   }
@@ -460,6 +495,7 @@
     else for(const r of cards.keys()) paint(r);
   }
   if(!catalogRequested) $(mode).setAttribute("aria-current","page");
+  if(!catalogRequested && !galleryOnly) $("filters").hidden=false;
   $("title").textContent=catalogRequested?"Blocks":ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":featured?"Gallery":C.short(shared);
   if(featured && !catalogRequested) $("title").append(node("span","gallery-name"," · minimalnl"));
   $("title").hidden=false;
@@ -483,6 +519,7 @@
   $("listed").onchange=listed;
   $("step").onchange=refilter;
   $("filters").onclick=e=>{
+    if(galleryOnly) return;
     const f=e.target.dataset.filter;
     if(!f) return;
     filter=f;

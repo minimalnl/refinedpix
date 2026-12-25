@@ -14,6 +14,7 @@
   let groupKey = "";
   let blockId = "";
   let depth = Blocks.DEFAULT_DEPTH;
+  const cardDepths = new Map();
   let sort = "num-asc";
   let limit = Blocks.PAGE_SIZE;
   let items = [];
@@ -86,6 +87,8 @@
     }
     $("title").hidden = false;
     $("title").textContent = "Blocks";
+    const previewNote = $("catalog-preview-note");
+    if (previewNote) previewNote.hidden = false;
     $("home")?.removeAttribute("aria-current");
     $("collection")?.removeAttribute("aria-current");
     $("mine")?.removeAttribute("aria-current");
@@ -93,8 +96,12 @@
     document.body.classList.add("catalog-page");
   }
 
+  function depthOf(item) {
+    return Blocks.resolveDepth(item && cardDepths.get(String(item.seed)), depth);
+  }
+
   function imageOf(item, stage) {
-    return Blocks.previewUrl(media, blockId, item.seed, stage || depth);
+    return Blocks.previewUrl(media, blockId, item.seed, stage || depthOf(item));
   }
 
   function currentGroup() {
@@ -152,8 +159,10 @@
       btn.dataset.depth = stage;
       btn.onclick = () => {
         depth = stage;
+        cardDepths.clear();
         render();
-        viewer?.sync();
+        if (viewer?.isOpen()) viewer.setIter(depth);
+        else viewer?.sync();
       };
       return btn;
     }));
@@ -177,6 +186,57 @@
     window.location.href = href;
   }
 
+  function paintCardPreview(article, item) {
+    const stage = depthOf(item);
+    const thumb = article.querySelector(".thumb");
+    const open = article.querySelector(".pix-art");
+    if (!thumb || !open) return;
+    thumb.classList.remove("empty");
+    let img = open.querySelector("img");
+    if (!img) {
+      img = node("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      open.append(img);
+    }
+    const src = imageOf(item, stage);
+    img.onerror = () => {
+      img.remove();
+      thumb.classList.add("empty");
+    };
+    if (img.getAttribute("src") !== src) img.src = src;
+    const stats = article.querySelector(".pix-stats");
+    if (stats) stats.textContent = Blocks.formatMetrics(item, stage) || "—";
+    for (const btn of article.querySelectorAll(".catalog-card-depths button")) {
+      const on = btn.dataset.depth === stage;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+  }
+
+  function cardDepthRow(article, item) {
+    const depths = index?.depths?.length ? index.depths : Blocks.DEPTHS;
+    const row = node("div", "catalog-card-depths");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Preview depth");
+    for (const stage of depths) {
+      const btn = node("button", "", stage);
+      btn.type = "button";
+      btn.dataset.depth = stage;
+      btn.onclick = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        cardDepths.set(String(item.seed), stage);
+        paintCardPreview(article, item);
+        if (viewer?.isOpen() && viewer.item()?.seed === item.seed) viewer.setIter(stage);
+      };
+      row.append(btn);
+    }
+    return row;
+  }
+
   function card(item) {
     const article = node("article", "card catalog-card");
     article.dataset.seed = item.seed;
@@ -185,17 +245,6 @@
     const open = node("button", "pix-art");
     open.type = "button";
     open.setAttribute("aria-label", "Open " + item.seed);
-    const img = node("img");
-    img.alt = "";
-    img.loading = "lazy";
-    img.decoding = "async";
-    img.referrerPolicy = "no-referrer";
-    img.src = imageOf(item, depth);
-    img.onerror = () => {
-      img.remove();
-      thumb.classList.add("empty");
-    };
-    open.append(img);
     open.onclick = () => viewer.open(item);
     const pick = node("input", "pick");
     pick.type = "checkbox";
@@ -216,14 +265,15 @@
     seedBtn.setAttribute("aria-label", "Copy " + item.seed);
     seedBtn.onclick = () => flash(seedBtn, item.seed);
     line.append(seedBtn);
-    const efficiency = node("div", "pix-stats", Blocks.formatMetrics(item, depth) || "—");
+    const efficiency = node("div", "pix-stats");
     const links = node("div", "links");
     const ask = node("button", "quiet catalog-ask", "Request listing");
     ask.type = "button";
     ask.onclick = () => requestListing([item.seed]);
     links.append(ask);
     cap.append(line, efficiency, links);
-    article.append(thumb, cap);
+    article.append(thumb, cardDepthRow(article, item), cap);
+    paintCardPreview(article, item);
     return article;
   }
 
@@ -291,12 +341,14 @@
     const blocks = Blocks.subBlocks(index.blocks, key);
     blockId = blocks[0]?.id || "";
     limit = Blocks.PAGE_SIZE;
+    cardDepths.clear();
     loadBlock(blockId);
   }
 
   function selectBlock(id) {
     blockId = id;
     limit = Blocks.PAGE_SIZE;
+    cardDepths.clear();
     loadBlock(id);
   }
 
@@ -312,7 +364,7 @@
     }
     const facts = node("ul", "facts");
     for (const stage of (index?.depths || Blocks.DEPTHS)) {
-      const li = node("li", stage === depth ? "gold" : "");
+      const li = node("li", stage === depthOf(item) ? "gold" : "");
       li.textContent = `${stage} · ${Blocks.formatMetrics(item, stage) || "—"}`;
       facts.append(li);
     }
@@ -331,10 +383,13 @@
       follow: "key",
       copy,
       image: imageOf,
-      preferred: () => depth,
+      preferred: () => {
+        const current = viewer && viewer.item();
+        return current ? depthOf(current) : depth;
+      },
       includeChain: false,
       steps: (index?.depths || Blocks.DEPTHS).map((stage) => ({ key: stage, label: stage })),
-      previewNote: (_item, hero) => hero?.label ? "Preview · " + hero.label : "No preview",
+      previewNote: (_item, hero) => hero?.label ? "Preview" : "No preview",
       renderMeta,
     });
   }

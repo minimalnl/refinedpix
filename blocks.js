@@ -66,6 +66,12 @@
     }
   }
 
+  function resolveDepth(override, fallback) {
+    if (DEPTHS.includes(override)) return override;
+    if (DEPTHS.includes(fallback)) return fallback;
+    return DEFAULT_DEPTH;
+  }
+
   function previewUrl(base, blockId, seed, depth) {
     const id = String(blockId || "");
     const n = String(seed == null ? "" : seed).trim();
@@ -226,12 +232,15 @@
   }
 
   const TIER_RANK = {
-    mythic: 6,
-    legendary: 5,
-    epic: 4,
-    rare: 3,
-    uncommon: 2,
-    common: 1,
+    mythic: 9,
+    cosmic: 8,
+    legendary: 7,
+    epic: 6,
+    exotic: 5,
+    average: 4,
+    inefficient: 3,
+    "very inefficient": 2,
+    brutal: 1,
   };
 
   function tierRank(tier) {
@@ -352,6 +361,7 @@
     resolveView,
     walletHref,
     mediaBase,
+    resolveDepth,
     previewUrl,
     blockFileUrl,
     indexUrl,
