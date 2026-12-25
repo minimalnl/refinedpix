@@ -66,6 +66,12 @@
     }
   }
 
+  function resolveDepth(override, fallback) {
+    if (DEPTHS.includes(override)) return override;
+    if (DEPTHS.includes(fallback)) return fallback;
+    return DEFAULT_DEPTH;
+  }
+
   function previewUrl(base, blockId, seed, depth) {
     const id = String(blockId || "");
     const n = String(seed == null ? "" : seed).trim();
@@ -352,6 +358,7 @@
     resolveView,
     walletHref,
     mediaBase,
+    resolveDepth,
     previewUrl,
     blockFileUrl,
     indexUrl,

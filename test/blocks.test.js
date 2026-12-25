@@ -130,6 +130,26 @@ test("sorting orders seeds, efficiency, coverage and tier", () => {
   assert.equal(Blocks.depthStats(items[1], "10M").gpi, 2058);
 });
 
+test("a card depth override wins until the global depth is restored", () => {
+  assert.equal(Blocks.resolveDepth("2M", "10M"), "2M");
+  assert.equal(Blocks.resolveDepth("", "10M"), "10M");
+  assert.equal(Blocks.resolveDepth("1M", "7M"), "7M");
+  assert.equal(Blocks.resolveDepth(null, "nope"), "10M");
+  const item = { seed: 8, gpi: 1900, cp: { "10M": { gpi: 2058, tier: "Legendary", cov: 99.8 }, "2M": { gpi: 2300, cov: 100 } } };
+  const cardDepth = Blocks.resolveDepth("2M", "10M");
+  assert.equal(Blocks.formatMetrics(item, cardDepth), "2300 g/i · 100%");
+  assert.equal(
+    Blocks.previewUrl("https://media.refinedpix.com", "0000M-0010M", item.seed, cardDepth),
+    "https://media.refinedpix.com/blokken/0000M-0010M/8/2M.webp",
+  );
+  const reset = Blocks.resolveDepth("", "4M");
+  assert.equal(reset, "4M");
+  assert.equal(
+    Blocks.previewUrl("https://media.refinedpix.com", "0000M-0010M", item.seed, reset),
+    "https://media.refinedpix.com/blokken/0000M-0010M/8/4M.webp",
+  );
+});
+
 test("listing mailto uses only sorted seed numbers and preview URLs stay depth-specific", () => {
   assert.equal(Blocks.listingBody([30, "8", 12, "8", "nope"]), "8\n12\n30");
   assert.equal(

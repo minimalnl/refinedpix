@@ -376,12 +376,14 @@
     return !!enabled[tier];
   }
 
+  function isRefinedPix(item) {
+    const n = liveCount(item);
+    return n != null && n > 0;
+  }
+
   function filterWalletPix(items, mode) {
     const list = items || [];
-    if (mode === "refined") return list.filter((item) => {
-      const n = liveCount(item);
-      return n != null && n > 0;
-    });
+    if (mode === "refined") return list.filter(isRefinedPix);
     if (mode === "untouched") return list.filter((item) => liveCount(item) === 0);
     return list.slice();
   }
@@ -527,6 +529,7 @@
     pixCaption,
     sortWalletPix,
     passesRefinedLevel,
+    isRefinedPix,
     filterWalletPix,
     walletSortForView,
     refinedTier,

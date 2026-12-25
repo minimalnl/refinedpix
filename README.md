@@ -5,7 +5,7 @@ http://127.0.0.1:4381/. Run `node --test` for the offline tests.
 
 ## Gallery
 
-- Gallery combines 7070 and 1F63 at the same LUKSO block. Visitors see Gallery · minimalnl. Connecting either account reveals the individual filters and source labels. This is a display preference. Both addresses and their holdings remain public.
+- Gallery combines 7070 and 1F63 at the same LUKSO block and shows only refined Burnt Pix (iteration count above 0). Visitors see Gallery · minimalnl. Connecting either account reveals the individual source labels. This is a display preference. Both addresses and their holdings remain public. My Pix and All Burnt Pix keep the All, Refined and Unrefined filters.
 - `?view=collection` covers the enumerable Burnt Pix registry. `?wallet=0x…` displays a public collection by address. Public routes do not need wallet access.
 - `?view=mine` opens the connected wallet workspace. Search supports a single number fragment, token ID, address or a list of exact numbers.
 - `node tools/index.cjs` rebuilds catalog.json using public reads at one LUKSO block. Each row contains the fractal address without 0x, seed, iterations, gas per iteration, listing ID and an optional 7070 flag. Refresh this snapshot before publishing. Wallet holdings and new registry entries are read on load. The initial filters and ordering use the snapshot. Visible cards check iterations and HUP listings again. Listed also scans the full view.
@@ -15,7 +15,7 @@ http://127.0.0.1:4381/. Run `node --test` for the offline tests.
 
 The Blocks catalog is a read-only preview. Its navigation tab and view appear only when wallet `0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD` is connected. Any other wallet, or no wallet, keeps the catalog hidden and sends `?view=blocks` back to the gallery.
 
-The catalog reads `${MEDIA_BASE}/blokken/manifest.json` and then one 10M file at `${MEDIA_BASE}/${block.file}` (`blokken/<blockId>/index.json`). `MEDIA_BASE` defaults to `https://media.refinedpix.com` and can be overridden with `?media=` for local testing. Top navigation groups 100M ranges; the second row lists the 10M blocks inside the selected group. Preview images use `${MEDIA_BASE}/blokken/${blockId}/${seed}/${depth}.webp` at `2M`, `4M`, `7M`, `10M` or `20M`. Listing requests open a mail draft that contains only the selected seed numbers.
+The catalog reads `${MEDIA_BASE}/blokken/manifest.json` and then one 10M file at `${MEDIA_BASE}/${block.file}` (`blokken/<blockId>/index.json`). `MEDIA_BASE` defaults to `https://media.refinedpix.com` and can be overridden with `?media=` for local testing. Top navigation groups 100M ranges; the second row lists the 10M blocks inside the selected group. Preview images use `${MEDIA_BASE}/blokken/${blockId}/${seed}/${depth}.webp` at `2M`, `4M`, `7M`, `10M` or `20M`. The top depth switcher sets every card. Each card also has a quiet depth row under its preview; that row changes only that card's image and efficiency, and the viewer opens on the card's active depth. Choosing a top depth clears those per-card overrides. Listing requests open a mail draft that contains only the selected seed numbers.
 
 ## Cloudflare previews
 
