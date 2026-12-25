@@ -21,7 +21,7 @@
     image: "0xf3ccaac0",
   };
   const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
-  const REFINED_LEVELS = ["1M", "2M", "3M", "4M", "7M", "10M"];
+  const REFINED_LEVELS = ["1M", "2M", "3M", "4M", "7M", "10M", "Other"];
   const TIER_RANK = { "1M": 1, "2M": 2, "3M": 3, "4M": 4, "7M": 5, "10M": 6 };
   const BLOCKED = ["media.refinedpix.com", "hup.refinedpix.com"];
   const DEFAULT_MEDIA = "https://media.refinedpix.com";
@@ -275,6 +275,10 @@
     return `${root}/gallery/${id}.webp`;
   }
 
+  function galleryIndexUrl(base) {
+    return String(base || DEFAULT_MEDIA).replace(/\/$/, "") + "/gallery/index.json";
+  }
+
   // Chain image() text, or an IPFS / https URL that is not the removed archive.
   // An SVG is returned as-is so the page can turn it into a local preview.
   function safePreview(text) {
@@ -395,14 +399,30 @@
     return copy;
   }
 
+  function refinedLevel(n) {
+    const v = readCount(n);
+    if (v == null || v <= 0) return null;
+    return refinedTier(v) || "Other";
+  }
+
   function passesRefinedLevel(item, enabled) {
     const n = liveCount(item);
     if (n == null || n <= 0) return false;
-    const tier = refinedTier(n);
-    if (!tier) return true;
+    const level = refinedLevel(n);
+    if (!level) return false;
     if (!enabled) return true;
-    if (typeof enabled.has === "function") return enabled.has(tier);
-    return !!enabled[tier];
+    if (typeof enabled.has === "function") return enabled.has(level);
+    return !!enabled[level];
+  }
+
+  function refinedLevelsAllOn(enabled) {
+    if (!enabled) return true;
+    if (typeof enabled.has === "function") return REFINED_LEVELS.every((level) => enabled.has(level));
+    return REFINED_LEVELS.every((level) => !!enabled[level]);
+  }
+
+  function nextAllRefinedLevels(enabled) {
+    return refinedLevelsAllOn(enabled) ? [] : REFINED_LEVELS.slice();
   }
 
   function isRefinedPix(item) {
@@ -442,10 +462,7 @@
     if (v == null || v <= 0) return null;
     const tier = refinedTier(v);
     if (tier) return { label: tier, rank: tier.toLowerCase(), quiet: false };
-    let tenths = Math.round(v / 100_000);
-    if (tenths >= 10) tenths = 9;
-    if (tenths >= 1) return { label: `${(tenths / 10).toFixed(1)}M`, rank: "sub", quiet: true };
-    return { label: "<1M", rank: "sub", quiet: true };
+    return null;
   }
 
   function refinedBadge(iters) {
@@ -553,13 +570,17 @@
     blockedHost,
     mediaBase,
     galleryPreviewUrl,
+    galleryIndexUrl,
     tokenKey,
     readCount,
     liveCount,
     pixNumber,
     pixCaption,
     sortWalletPix,
+    refinedLevel,
     passesRefinedLevel,
+    refinedLevelsAllOn,
+    nextAllRefinedLevels,
     isRefinedPix,
     filterWalletPix,
     walletSortForView,

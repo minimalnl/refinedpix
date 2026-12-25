@@ -31,11 +31,14 @@ test("refined tiers match the badge thresholds", () => {
   assert.equal(bulk.refinedTier(10_000_000), "10M");
   assert.equal(bulk.refinedTier(null), null);
   assert.equal(bulk.refinedTier("nope"), null);
-  assert.equal(bulk.refinedMark(400_000).label, "0.4M");
-  assert.equal(bulk.refinedMark(400_000).quiet, true);
-  assert.equal(bulk.refinedMark(40_000).label, "<1M");
-  assert.equal(bulk.refinedMark(950_000).label, "0.9M");
+  assert.equal(bulk.refinedMark(400_000), null);
+  assert.equal(bulk.refinedMark(40_000), null);
+  assert.equal(bulk.refinedMark(950_000), null);
+  assert.equal(bulk.refinedMark(1_000_000).label, "1M");
   assert.equal(bulk.refinedMark(0), null);
+  assert.equal(bulk.refinedLevel(950_000), "Other");
+  assert.equal(bulk.refinedLevel(1_000_000), "1M");
+  assert.equal(bulk.refinedLevel(0), null);
 });
 
 test("confirmed zero is unrefined, a badge count is refined, and a gap is partial", () => {

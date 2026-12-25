@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const bulk = require("../bulk.js");
+const gallery = require("../gallery.js");
 
 function pix(seed, liveIters) {
   return {
@@ -52,6 +53,66 @@ test("Gallery R2 preview URLs use the lowercase full token id", () => {
   assert.equal(bulk.mediaBase(""), "https://media.refinedpix.com");
   assert.equal(bulk.mediaBase("?media=http://127.0.0.1:4390"), "http://127.0.0.1:4390");
   assert.equal(bulk.mediaBase("?media=https://evil.example/path"), "https://media.refinedpix.com");
+  assert.equal(bulk.galleryIndexUrl("https://media.refinedpix.com"), "https://media.refinedpix.com/gallery/index.json");
+  assert.equal(bulk.galleryIndexUrl("https://media.refinedpix.com/"), "https://media.refinedpix.com/gallery/index.json");
+});
+
+test("Gallery index.json rows keep numeric seeds, null numbers and derived gas", () => {
+  const home = gallery.HOME;
+  const second = gallery.SECOND;
+  const indexed = gallery.normalizeGalleryIndex({
+    version: 1,
+    updatedAt: "2026-12-25T12:26:00Z",
+    wallets: [home, second],
+    count: 3,
+    items: [
+      {
+        tokenId: "0x000000000000000000000000033fc87b57bf1524f5bf0ce14d55bf0f73f0b829",
+        number: 119274,
+        iterations: 900000,
+        gasUsed: 3646800000,
+        gasPerIter: 4052,
+        wallet: home,
+      },
+      {
+        tokenId: "0x000000000000000000000000A344AF84E879B77A37EDEFA41966DC27E6B122C9",
+        number: null,
+        iterations: 2000000,
+        gasUsed: 8038000000,
+        wallet: second,
+      },
+      {
+        tokenId: "0xnot-a-token",
+        number: 1,
+        iterations: 1,
+        wallet: home,
+      },
+    ],
+  });
+  assert.equal(indexed.count, 2);
+  assert.equal(indexed.items[0].seed, "119274");
+  assert.equal(indexed.items[0].liveIters, 900000);
+  assert.equal(indexed.items[0].gasPerIter, 4052);
+  assert.equal(indexed.items[0].source, "7070");
+  assert.equal(indexed.items[1].seed, "");
+  assert.equal(indexed.items[1].gasPerIter, 4019);
+  assert.equal(indexed.items[1].source, "1F63");
+  assert.equal(gallery.normalizeGalleryIndex({ items: [] }), null);
+  assert.equal(gallery.normalizeGalleryIndex(null), null);
+  assert.deepEqual(gallery.galleryIndexRows(indexed, home).map((item) => item.seed), ["119274"]);
+  assert.deepEqual(gallery.galleryIndexRows(indexed, second).map((item) => item.tokenId), [
+    "0x000000000000000000000000a344af84e879b77a37edefa41966dc27e6b122c9",
+  ]);
+});
+
+test("only the default minimalnl Gallery uses the R2 index fast path", () => {
+  assert.equal(gallery.usesGalleryIndex({ mode: "home" }), true);
+  assert.equal(gallery.usesGalleryIndex({ mode: "home", wallet: gallery.HOME }), true);
+  assert.equal(gallery.usesGalleryIndex({ mode: "home", wallet: gallery.SECOND.toLowerCase() }), true);
+  assert.equal(gallery.usesGalleryIndex({ mode: "home", wallet: "0x" + "11".repeat(20) }), false);
+  assert.equal(gallery.usesGalleryIndex({ mode: "mine" }), false);
+  assert.equal(gallery.usesGalleryIndex({ mode: "collection" }), false);
+  assert.equal(gallery.defaultGalleryWallet(""), true);
 });
 
 test("Gallery refined levels still follow the badge tiers", () => {
@@ -60,7 +121,83 @@ test("Gallery refined levels still follow the badge tiers", () => {
   const enabled = new Set(["1M", "4M"]);
   assert.deepEqual(
     refined.filter((item) => bulk.passesRefinedLevel(item, enabled)).map((item) => item.seed),
+    ["1", "2"],
+  );
+  assert.equal(bulk.passesRefinedLevel(items[2], enabled), false);
+  assert.equal(bulk.passesRefinedLevel(items[3], enabled), false);
+});
+
+test("Gallery maps 1F63 to Vault and 7070 to Studio in any case", () => {
+  assert.equal(gallery.galleryWalletLabel(gallery.SECOND), "Vault");
+  assert.equal(gallery.galleryWalletLabel(gallery.SECOND.toLowerCase()), "Vault");
+  assert.equal(gallery.galleryWalletLabel("1F63"), "Vault");
+  assert.equal(gallery.galleryWalletLabel(gallery.HOME), "Studio");
+  assert.equal(gallery.galleryWalletLabel(gallery.HOME.toLowerCase()), "Studio");
+  assert.equal(gallery.galleryWalletLabel("7070"), "Studio");
+  assert.equal(gallery.galleryWalletLabel("0x" + "11".repeat(20)), "");
+  assert.equal(gallery.galleryWalletKey({ wallet: gallery.SECOND.toUpperCase().replace("0X", "0x") }), "vault");
+  assert.equal(gallery.galleryWalletKey({ source: "7070" }), "studio");
+});
+
+test("Gallery wallet filter keeps All, Vault and Studio apart", () => {
+  const items = [
+    { seed: "1", liveIters: 1_200_000, wallet: gallery.HOME },
+    { seed: "2", liveIters: 800_000, wallet: gallery.SECOND },
+    { seed: "3", liveIters: 2_000_000, source: "1F63" },
+    { seed: "4", liveIters: 0, wallet: gallery.HOME },
+  ];
+  assert.deepEqual(gallery.galleryWalletCounts(items), { all: 3, vault: 2, studio: 1 });
+  assert.deepEqual(items.filter((item) => gallery.passesGalleryWallet(item, "all")).map((item) => item.seed), ["1", "2", "3", "4"]);
+  assert.deepEqual(items.filter((item) => gallery.passesGalleryWallet(item, "vault")).map((item) => item.seed), ["2", "3"]);
+  assert.deepEqual(items.filter((item) => gallery.passesGalleryWallet(item, "studio")).map((item) => item.seed), ["1", "4"]);
+  assert.equal(gallery.passesGalleryWallet(items[0], "Vault"), false);
+});
+
+test("Gallery Other holds every refined piece outside the named milestone pills", () => {
+  const items = [pix(1, 1_500_000), pix(2, 4_200_000), pix(3, 250_000), pix(4, 950_000), pix(5, 0)];
+  const refined = bulk.filterWalletPix(items, "refined");
+  assert.deepEqual(bulk.REFINED_LEVELS, ["1M", "2M", "3M", "4M", "7M", "10M", "Other"]);
+  assert.equal(bulk.refinedLevel(250_000), "Other");
+  assert.equal(bulk.refinedLevel(950_000), "Other");
+  const onlyOther = new Set(["Other"]);
+  assert.deepEqual(
+    refined.filter((item) => bulk.passesRefinedLevel(item, onlyOther)).map((item) => item.seed),
+    ["3", "4"],
+  );
+  const milestones = new Set(["1M", "2M", "3M", "4M", "7M", "10M"]);
+  assert.deepEqual(
+    refined.filter((item) => bulk.passesRefinedLevel(item, milestones)).map((item) => item.seed),
+    ["1", "2"],
+  );
+  assert.deepEqual(
+    refined.filter((item) => bulk.passesRefinedLevel(item, new Set())).map((item) => item.seed),
+    [],
+  );
+  const all = new Set(bulk.REFINED_LEVELS);
+  assert.deepEqual(
+    refined.filter((item) => bulk.passesRefinedLevel(item, all)).map((item) => item.seed),
+    ["1", "2", "3", "4"],
+  );
+});
+
+test("Gallery All toggles every iteration pill on or off together", () => {
+  const full = new Set(bulk.REFINED_LEVELS);
+  assert.equal(bulk.refinedLevelsAllOn(full), true);
+  assert.deepEqual(bulk.nextAllRefinedLevels(full), []);
+  const none = new Set();
+  assert.equal(bulk.refinedLevelsAllOn(none), false);
+  assert.deepEqual(bulk.nextAllRefinedLevels(none), bulk.REFINED_LEVELS);
+  const withoutOther = new Set(["1M", "2M", "3M", "4M", "7M", "10M"]);
+  assert.equal(bulk.refinedLevelsAllOn(withoutOther), false);
+  assert.deepEqual(bulk.nextAllRefinedLevels(withoutOther), bulk.REFINED_LEVELS);
+  const restored = new Set(bulk.nextAllRefinedLevels(withoutOther));
+  const items = [pix(1, 1_500_000), pix(2, 4_200_000), pix(3, 250_000)];
+  assert.deepEqual(
+    items.filter((item) => bulk.passesRefinedLevel(item, restored)).map((item) => item.seed),
     ["1", "2", "3"],
   );
-  assert.equal(bulk.passesRefinedLevel(items[3], enabled), false);
+  assert.deepEqual(
+    items.filter((item) => bulk.passesRefinedLevel(item, new Set(bulk.nextAllRefinedLevels(full)))).map((item) => item.seed),
+    [],
+  );
 });

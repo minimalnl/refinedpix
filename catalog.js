@@ -101,7 +101,8 @@
   }
 
   function imageOf(item, stage) {
-    return Blocks.previewUrl(media, blockId, item.seed, stage || depthOf(item));
+    const depthKey = stage || depthOf(item);
+    return Blocks.previewUrl(media, blockId, item.seed, depthKey);
   }
 
   function currentGroup() {
@@ -388,7 +389,7 @@
         return current ? depthOf(current) : depth;
       },
       includeChain: false,
-      steps: (index?.depths || Blocks.DEPTHS).map((stage) => ({ key: stage, label: stage })),
+      steps: () => (index?.depths || Blocks.DEPTHS).map((stage) => ({ key: stage, label: stage })),
       previewNote: (_item, hero) => hero?.label ? "Preview" : "No preview",
       renderMeta,
     });

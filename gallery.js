@@ -18,6 +18,104 @@
     return {tokenId:"0x"+"0".repeat(24)+hex,fractal:"0x"+hex,seed:seed==null?"":String(seed),
       liveIters:iters??null,gasPerIter:gas||null,listed:!!listing,home:!!home,steps:{}};
   }
+  function defaultGalleryWallet(wallet) {
+    if (wallet == null || wallet === "") return true;
+    const value = String(wallet).toLowerCase();
+    return value === HOME.toLowerCase() || value === SECOND.toLowerCase();
+  }
+  function usesGalleryIndex(opts) {
+    const mode = opts && opts.mode;
+    if (mode && mode !== "home") return false;
+    return defaultGalleryWallet(opts && opts.wallet);
+  }
+  function gallerySource(wallet) {
+    const value = String(wallet || "").toLowerCase();
+    if (value === HOME.toLowerCase()) return "7070";
+    if (value === SECOND.toLowerCase()) return "1F63";
+    return "";
+  }
+  function galleryWalletLabel(walletOrSource) {
+    const value = String(walletOrSource || "").trim().toLowerCase();
+    if (!value) return "";
+    if (value === HOME.toLowerCase() || value === "7070" || value === "studio") return "Studio";
+    if (value === SECOND.toLowerCase() || value === "1f63" || value === "vault") return "Vault";
+    return "";
+  }
+  function galleryWalletKey(item) {
+    const label = galleryWalletLabel(item && (item.wallet || item.source));
+    return label ? label.toLowerCase() : "";
+  }
+  function galleryWalletAddress(item) {
+    const key = galleryWalletKey(item);
+    if (key === "studio") return HOME;
+    if (key === "vault") return SECOND;
+    return "";
+  }
+  function passesGalleryWallet(item, filter) {
+    if (!filter || filter === "all") return true;
+    return galleryWalletKey(item) === String(filter).toLowerCase();
+  }
+  function galleryWalletCounts(items) {
+    const counts = { all: 0, vault: 0, studio: 0 };
+    for (const item of items || []) {
+      if (!B.isRefinedPix(item)) continue;
+      counts.all += 1;
+      const key = galleryWalletKey(item);
+      if (key === "vault" || key === "studio") counts[key] += 1;
+    }
+    return counts;
+  }
+  function galleryIndexItem(entry) {
+    if (!entry || typeof entry !== "object") return null;
+    const tokenId = String(entry.tokenId || "").toLowerCase();
+    if (!/^0x[0-9a-f]{64}$/.test(tokenId) || BigInt(tokenId) === 0n) return null;
+    const iterations = B.readCount(entry.iterations);
+    const gasUsed = B.readCount(entry.gasUsed);
+    let gasPerIter = B.readCount(entry.gasPerIter);
+    if ((gasPerIter == null || gasPerIter <= 0) && iterations > 0 && gasUsed != null) {
+      gasPerIter = Math.round(gasUsed / iterations);
+    }
+    const number = entry.number;
+    const seed = number == null || number === "" ? "" : (/^\d+$/.test(String(number).trim()) ? String(number).trim().replace(/^0+(?=\d)/, "") : "");
+    const wallet = typeof entry.wallet === "string" && B.isAddr(entry.wallet) ? entry.wallet : "";
+    return {
+      tokenId,
+      fractal: "0x" + tokenId.slice(-40),
+      seed,
+      liveIters: iterations,
+      gasPerIter: gasPerIter > 0 ? gasPerIter : null,
+      listed: false,
+      home: gallerySource(wallet) === "7070",
+      source: gallerySource(wallet),
+      wallet: wallet || galleryWalletAddress({ source: gallerySource(wallet) }),
+      steps: {},
+    };
+  }
+  function normalizeGalleryIndex(data) {
+    if (!data || typeof data !== "object" || !Array.isArray(data.items) || !data.items.length) return null;
+    const items = [];
+    const seen = new Set();
+    for (const entry of data.items) {
+      const item = galleryIndexItem(entry);
+      if (!item || seen.has(item.tokenId)) continue;
+      seen.add(item.tokenId);
+      items.push(item);
+    }
+    if (!items.length) return null;
+    return {
+      version: Number.isInteger(Number(data.version)) ? Number(data.version) : 1,
+      updatedAt: data.updatedAt ? String(data.updatedAt) : "",
+      wallets: Array.isArray(data.wallets) ? data.wallets.filter((wallet) => B.isAddr(wallet)) : [HOME, SECOND],
+      count: items.length,
+      items,
+    };
+  }
+  function galleryIndexRows(index, wallet) {
+    const items = index && Array.isArray(index.items) ? index.items : [];
+    if (!wallet) return items.slice();
+    const wanted = String(wallet).toLowerCase();
+    return items.filter((item) => String(item.wallet || "").toLowerCase() === wanted);
+  }
   function search(items,query) {
     const terms = query.toLowerCase().trim().split(/[\s,;]+/).filter(Boolean).map(s=>s.replace(/^#/,""));
     if (!terms.length) return items;
@@ -107,7 +205,9 @@
       } catch {r.saleUnknown=true;}
     });
   }
-  const api = {HOME,SECOND,combined,STEPS,row,search,transferRows,checkTransferRows,stepsFor,populate,sales};
+  const api = {HOME,SECOND,combined,STEPS,row,search,transferRows,checkTransferRows,stepsFor,populate,sales,
+    defaultGalleryWallet,usesGalleryIndex,galleryIndexItem,normalizeGalleryIndex,galleryIndexRows,
+    gallerySource,galleryWalletLabel,galleryWalletKey,galleryWalletAddress,passesGalleryWallet,galleryWalletCounts};
   if(typeof module!=="undefined") module.exports=api;
   root.RefinedPixGallery=api;
 })(globalThis,globalThis.RefinedPixBulk || require("./bulk.js"),globalThis.RefinedPixMarket || require("./market.js"));

@@ -522,7 +522,10 @@
     }
     clearOptOut();
     const pv = st.provider;
-    if (!pv) return null;
+    if (!pv) {
+      showConnectFallback();
+      return null;
+    }
     st.busy = true;
     emit();
     try {
@@ -597,6 +600,73 @@
 
   function hidePicker() {
     document.getElementById("wallet-pick")?.remove();
+  }
+
+  function hideConnectFallback() {
+    const dialog = $("wallet-connect");
+    if (dialog?.open) dialog.close();
+  }
+
+  function fillConnectFallback() {
+    const Connect = window.RefinedPixConnect;
+    if (!Connect) return;
+    const choices = Connect.connectChoices({
+      href: location.href,
+      ua: navigator.userAgent,
+      maxTouchPoints: navigator.maxTouchPoints,
+    });
+    const up = $("wallet-connect-up");
+    const rabby = $("wallet-connect-rabby");
+    const hint = $("wallet-connect-hint");
+    const apply = (link, choice) => {
+      if (!link) return;
+      link.href = choice.href;
+      link.textContent = choice.label;
+      if (choices.handoff) {
+        link.removeAttribute("target");
+      } else {
+        link.setAttribute("target", "_blank");
+        link.setAttribute("rel", "noopener noreferrer");
+      }
+    };
+    apply(up, choices.up);
+    apply(rabby, choices.rabby);
+    if (hint) hint.textContent = choices.copyHint;
+  }
+
+  function showConnectFallback() {
+    hidePicker();
+    hideMenu();
+    fillConnectFallback();
+    const dialog = $("wallet-connect");
+    if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  async function copySiteLink() {
+    const btn = $("wallet-connect-copy");
+    const href = location.href;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(href);
+        copied = true;
+      }
+    } catch {}
+    if (!copied) {
+      const field = document.createElement("textarea");
+      field.value = href;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.left = "-9999px";
+      document.body.append(field);
+      field.select();
+      try { copied = document.execCommand("copy"); } catch {}
+      field.remove();
+    }
+    if (btn) {
+      btn.textContent = copied ? "Copied" : "Copy site link";
+      if (copied) setTimeout(() => { if (btn.textContent === "Copied") btn.textContent = "Copy site link"; }, 1600);
+    }
   }
 
   function showPicker(anchor) {
@@ -691,6 +761,11 @@
       });
     }
     $("gate-connect")?.addEventListener("click", () => connect());
+    $("wallet-connect-copy")?.addEventListener("click", () => copySiteLink());
+    $("wallet-connect-close")?.addEventListener("click", () => hideConnectFallback());
+    $("wallet-connect")?.addEventListener("click", (e) => {
+      if (e.target === $("wallet-connect")) hideConnectFallback();
+    });
     document.addEventListener("click", (e) => {
       if (!e.target.closest("#wallet") && !e.target.closest("#wallet-pick")) hideMenu();
     });
