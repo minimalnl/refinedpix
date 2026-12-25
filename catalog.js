@@ -433,7 +433,7 @@
       saveSelection();
       render();
     };
-    $("catalog-copy").onclick = () => flash($("catalog-copy"), Blocks.listingBody([...selected]));
+    $("catalog-copy").onclick = () => flash($("catalog-copy"), Blocks.listingSeeds([...selected]).join("\n"));
     $("catalog-request").onclick = () => requestListing([...selected]);
   }
 
