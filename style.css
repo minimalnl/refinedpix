@@ -1751,6 +1751,9 @@ button.pix-level:not(.on) {
   background: transparent;
   opacity: 0.45;
 }
+button.pix-level-all {
+  padding-inline: 7px;
+}
 button.pix-level.is-empty {
   opacity: 0.28;
   cursor: default;

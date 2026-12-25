@@ -415,6 +415,16 @@
     return !!enabled[level];
   }
 
+  function refinedLevelsAllOn(enabled) {
+    if (!enabled) return true;
+    if (typeof enabled.has === "function") return REFINED_LEVELS.every((level) => enabled.has(level));
+    return REFINED_LEVELS.every((level) => !!enabled[level]);
+  }
+
+  function nextAllRefinedLevels(enabled) {
+    return refinedLevelsAllOn(enabled) ? [] : REFINED_LEVELS.slice();
+  }
+
   function isRefinedPix(item) {
     const n = liveCount(item);
     return n != null && n > 0;
@@ -569,6 +579,8 @@
     sortWalletPix,
     refinedLevel,
     passesRefinedLevel,
+    refinedLevelsAllOn,
+    nextAllRefinedLevels,
     isRefinedPix,
     filterWalletPix,
     walletSortForView,

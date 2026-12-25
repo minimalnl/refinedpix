@@ -454,7 +454,18 @@
       if(!key) continue;
       counts[key]=(counts[key]||0)+1;
     }
-    $("pix-levels").replaceChildren(...B.REFINED_LEVELS.filter(k=>k!=="Other"||counts[k]).map(k=>{
+    const allOn=B.refinedLevelsAllOn(levels);
+    const allBtn=node("button","pix-level pix-level-all"+(allOn?" on":""), allOn ? "Hide all" : "Show all");
+    allBtn.type="button";
+    allBtn.setAttribute("aria-pressed", String(allOn));
+    allBtn.setAttribute("aria-label", allOn ? "Turn all iteration filters off" : "Turn all iteration filters on");
+    allBtn.onclick=()=>{
+      const next=B.nextAllRefinedLevels(levels);
+      levels.clear();
+      for(const k of next) levels.add(k);
+      refilter();
+    };
+    $("pix-levels").replaceChildren(allBtn, ...B.REFINED_LEVELS.filter(k=>k!=="Other"||counts[k]).map(k=>{
       const b=node("button","pix-level refined refined-"+k.toLowerCase()+(levels.has(k)?" on":""),k+" · "+en.format(counts[k]||0));
       b.disabled=!counts[k];
       b.setAttribute("aria-pressed",levels.has(k));

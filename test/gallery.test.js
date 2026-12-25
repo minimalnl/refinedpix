@@ -179,3 +179,25 @@ test("Gallery Other holds every refined piece outside the named milestone pills"
     ["1", "2", "3", "4"],
   );
 });
+
+test("Gallery All toggles every iteration pill on or off together", () => {
+  const full = new Set(bulk.REFINED_LEVELS);
+  assert.equal(bulk.refinedLevelsAllOn(full), true);
+  assert.deepEqual(bulk.nextAllRefinedLevels(full), []);
+  const none = new Set();
+  assert.equal(bulk.refinedLevelsAllOn(none), false);
+  assert.deepEqual(bulk.nextAllRefinedLevels(none), bulk.REFINED_LEVELS);
+  const withoutOther = new Set(["1M", "2M", "3M", "4M", "7M", "10M"]);
+  assert.equal(bulk.refinedLevelsAllOn(withoutOther), false);
+  assert.deepEqual(bulk.nextAllRefinedLevels(withoutOther), bulk.REFINED_LEVELS);
+  const restored = new Set(bulk.nextAllRefinedLevels(withoutOther));
+  const items = [pix(1, 1_500_000), pix(2, 4_200_000), pix(3, 250_000)];
+  assert.deepEqual(
+    items.filter((item) => bulk.passesRefinedLevel(item, restored)).map((item) => item.seed),
+    ["1", "2", "3"],
+  );
+  assert.deepEqual(
+    items.filter((item) => bulk.passesRefinedLevel(item, new Set(bulk.nextAllRefinedLevels(full)))).map((item) => item.seed),
+    [],
+  );
+});
