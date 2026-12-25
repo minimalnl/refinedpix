@@ -18,6 +18,9 @@
   const LISTING_SUBJECT = "RefinedPix listing request";
   const BLOCK_ID = /^\d{4}M-\d{4}M$/;
   const BLOCK_FILE = /^blokken\/\d{4}M-\d{4}M\/index\.json$/;
+  const VAULT = "0x1F63a5d9d073206cF0CE33bcE8c8499A2d71Eb1f";
+  const TOKEN_ID = /^0x[0-9a-f]{64}$/;
+  const en = new Intl.NumberFormat("en-US");
 
   function isPreviewWallet(account) {
     if (typeof account !== "string") return false;
@@ -97,9 +100,37 @@
     return String(base || DEFAULT_MEDIA).replace(/\/$/, "") + "/blokken/manifest.json";
   }
 
+  function galleryIndexUrl(base) {
+    return String(base || DEFAULT_MEDIA).replace(/\/$/, "") + "/gallery/index.json";
+  }
+
   function asInt(value) {
     const n = Number(value);
     return Number.isInteger(n) ? n : null;
+  }
+
+  function asCount(value) {
+    if (typeof value === "boolean" || value == null || value === "") return null;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.round(n);
+  }
+
+  function tokenKey(value) {
+    const id = String(value || "").trim().toLowerCase();
+    return TOKEN_ID.test(id) ? id : "";
+  }
+
+  function numberKey(value) {
+    if (value == null || value === "") return null;
+    const text = String(value).trim();
+    if (!/^\d+$/.test(text)) return null;
+    const n = Number(text);
+    return Number.isInteger(n) && n >= 0 ? n : null;
+  }
+
+  function isVaultWallet(wallet) {
+    return String(wallet || "").trim().toLowerCase() === VAULT.toLowerCase();
   }
 
   function rangeLabel(startM, endM) {
@@ -329,8 +360,8 @@
 
   function listingSeeds(seeds) {
     const unique = new Set();
-    for (const seed of seeds || []) {
-      const text = seedText({ seed });
+    for (const entry of seeds || []) {
+      const text = seedText(entry && typeof entry === "object" ? entry : { seed: entry });
       if (text) unique.add(text);
     }
     return [...unique].sort((a, b) => {
@@ -340,16 +371,127 @@
     });
   }
 
-  function listingBody(seeds) {
-    const list = listingSeeds(seeds);
-    if (!list.length) return "";
-    return `Seeds:\n${list.join("\n")}\n\nOffer (optional — per seed or total):\n`;
+  function itemIter(item) {
+    const n = asCount(item && typeof item === "object" ? item.iter : null);
+    return n != null && n > 0 ? n : 0;
   }
 
-  function listingMailto(seeds) {
-    const body = listingBody(seeds);
+  function formatIterExact(item) {
+    return `${en.format(itemIter(item))} iter`;
+  }
+
+  function formatIterCard(item) {
+    const n = itemIter(item);
+    if (n <= 0) return "0 iter";
+    if (n >= 1_000_000) {
+      const millions = n / 1_000_000;
+      if (Number.isInteger(millions)) return `${millions}M iter`;
+      const rounded = Math.round(millions * 10) / 10;
+      return `${rounded.toFixed(1)}M iter`;
+    }
+    if (n >= 1_000) {
+      const thousands = n / 1_000;
+      if (Number.isInteger(thousands)) return `${thousands}k iter`;
+    }
+    return `${en.format(n)} iter`;
+  }
+
+  function isVaultListing(item) {
+    if (!item || typeof item !== "object") return false;
+    if (item.vault === true) return true;
+    return isVaultWallet(item.wallet);
+  }
+
+  function listingEntry(entry) {
+    if (entry && typeof entry === "object") {
+      const seed = seedText(entry);
+      if (!seed) return null;
+      return {
+        seed,
+        vault: isVaultListing(entry),
+        iter: itemIter(entry),
+        wallet: typeof entry.wallet === "string" ? entry.wallet : "",
+      };
+    }
+    const seed = seedText({ seed: entry });
+    if (!seed) return null;
+    return { seed, vault: false, iter: 0, wallet: "" };
+  }
+
+  function listingEntries(entries) {
+    const bySeed = new Map();
+    for (const entry of entries || []) {
+      const item = listingEntry(entry);
+      if (!item) continue;
+      const prev = bySeed.get(item.seed);
+      if (!prev || (!prev.vault && item.vault) || (prev.iter === 0 && item.iter > 0)) {
+        bySeed.set(item.seed, item);
+      }
+    }
+    return listingSeeds([...bySeed.keys()]).map((seed) => bySeed.get(seed));
+  }
+
+  function listingLine(item) {
+    const entry = listingEntry(item);
+    if (!entry) return "";
+    const parts = [entry.seed];
+    if (entry.vault) parts.push("Vault");
+    parts.push(formatIterExact(entry));
+    return `- ${parts.join(" · ")}`;
+  }
+
+  function listingBody(entries) {
+    const list = listingEntries(entries);
+    if (!list.length) return "";
+    return `Seeds:\n${list.map(listingLine).join("\n")}\n\nOffer (optional — per seed or total):\n`;
+  }
+
+  function listingMailto(entries) {
+    const body = listingBody(entries);
     if (!body) return "";
     return `mailto:${LISTING_MAIL}?subject=${encodeURIComponent(LISTING_SUBJECT)}&body=${encodeURIComponent(body)}`;
+  }
+
+  function normalizeGalleryLookup(data) {
+    const byToken = new Map();
+    const byNumber = new Map();
+    const rows = Array.isArray(data) ? data : (data && data.items) || [];
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const tokenId = tokenKey(row.tokenId);
+      const number = numberKey(row.number != null ? row.number : row.seed);
+      const iterations = asCount(row.iterations != null ? row.iterations : row.iter);
+      const wallet = typeof row.wallet === "string" ? row.wallet.trim() : "";
+      if (!tokenId && number == null) continue;
+      const entry = { tokenId, number, iterations, wallet };
+      if (tokenId && !byToken.has(tokenId)) byToken.set(tokenId, entry);
+      if (number != null && !byNumber.has(number)) byNumber.set(number, entry);
+    }
+    return { byToken, byNumber };
+  }
+
+  function galleryMatch(lookup, item) {
+    if (!lookup || !item) return null;
+    const tokenId = tokenKey(item.tokenId);
+    if (tokenId && lookup.byToken && lookup.byToken.has(tokenId)) return lookup.byToken.get(tokenId);
+    const number = numberKey(item.seed);
+    if (number != null && lookup.byNumber && lookup.byNumber.has(number)) return lookup.byNumber.get(number);
+    return null;
+  }
+
+  function applyGalleryLive(item, lookup) {
+    if (!item || typeof item !== "object") return item;
+    const match = galleryMatch(lookup, item);
+    const next = { ...item };
+    if (match && match.iterations != null) next.iter = match.iterations > 0 ? match.iterations : 0;
+    else next.iter = itemIter(item);
+    if ((match && isVaultWallet(match.wallet)) || item.vault === true) next.vault = true;
+    if (match && match.wallet) next.wallet = match.wallet;
+    return next;
+  }
+
+  function applyGalleryLiveAll(items, lookup) {
+    return (items || []).map((item) => applyGalleryLive(item, lookup));
   }
 
   function normalizeItem(row) {
@@ -366,6 +508,8 @@
     if (row.tokenId) item.tokenId = String(row.tokenId);
     if (row.vault === true) item.vault = true;
     if (typeof row.wallet === "string" && row.wallet.trim()) item.wallet = row.wallet.trim();
+    const iter = asCount(row.iter);
+    if (iter != null) item.iter = iter;
     return item;
   }
 
@@ -396,6 +540,7 @@
     PAGE_SIZE,
     LISTING_MAIL,
     LISTING_SUBJECT,
+    VAULT,
     isPreviewWallet,
     wantsCatalog,
     catalogVisible,
@@ -406,6 +551,7 @@
     previewUrl,
     blockFileUrl,
     indexUrl,
+    galleryIndexUrl,
     rangeLabel,
     groupKey,
     normalizeBlock,
@@ -423,8 +569,18 @@
     tierRank,
     sortItems,
     listingSeeds,
+    listingEntries,
+    listingLine,
     listingBody,
     listingMailto,
+    itemIter,
+    formatIterExact,
+    formatIterCard,
+    isVaultListing,
+    normalizeGalleryLookup,
+    galleryMatch,
+    applyGalleryLive,
+    applyGalleryLiveAll,
     normalizeItem,
     normalizeBlockData,
   };

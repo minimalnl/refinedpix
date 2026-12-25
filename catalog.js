@@ -22,6 +22,9 @@
   let loading = false;
   let viewer = null;
   let revision = 0;
+  let galleryLookup = Blocks.normalizeGalleryLookup(null);
+  let galleryWait = null;
+  const liveBySeed = new Map();
 
   function node(tag, cls, text) {
     const el = document.createElement(tag);
@@ -181,10 +184,44 @@
     document.body.classList.toggle("has-catalog-select", count > 0);
   }
 
+  function rememberLive(rows) {
+    for (const item of rows || []) {
+      if (item && item.seed) liveBySeed.set(String(item.seed), item);
+    }
+  }
+
+  function liveItems(rows) {
+    const live = Blocks.applyGalleryLiveAll(rows, galleryLookup);
+    rememberLive(live);
+    return live;
+  }
+
+  function listingItems(seeds) {
+    return Blocks.listingSeeds(seeds).map((seed) => liveBySeed.get(seed) || { seed, iter: 0 });
+  }
+
   function requestListing(seeds) {
-    const href = Blocks.listingMailto(seeds);
+    const href = Blocks.listingMailto(listingItems(seeds));
     if (!href) return;
     window.location.href = href;
+  }
+
+  async function loadGalleryLive() {
+    if (galleryWait) return galleryWait;
+    galleryWait = fetch(Blocks.galleryIndexUrl(media))
+      .then((response) => {
+        if (!response.ok) throw new Error("Gallery unavailable");
+        return response.json();
+      })
+      .then((data) => {
+        galleryLookup = Blocks.normalizeGalleryLookup(data);
+        return galleryLookup;
+      })
+      .catch(() => {
+        galleryLookup = Blocks.normalizeGalleryLookup(null);
+        return galleryLookup;
+      });
+    return galleryWait;
   }
 
   function paintCardPreview(article, item) {
@@ -270,13 +307,14 @@
     const vault = window.RefinedPixBulk && window.RefinedPixBulk.vaultMark(item);
     if (vault) marks.append(vault);
     line.append(marks);
+    const iters = node("div", "pix-iters" + (Blocks.itemIter(item) > 0 ? "" : " is-zero"), Blocks.formatIterCard(item));
     const efficiency = node("div", "pix-stats");
     const links = node("div", "links");
     const ask = node("button", "quiet catalog-ask", "Request listing");
     ask.type = "button";
-    ask.onclick = () => requestListing([item.seed]);
+    ask.onclick = () => requestListing([item]);
     links.append(ask);
-    cap.append(line, efficiency, links);
+    cap.append(line, iters, efficiency, links);
     article.append(thumb, cardDepthRow(article, item), cap);
     paintCardPreview(article, item);
     return article;
@@ -314,7 +352,7 @@
     }
     const gen = ++revision;
     if (cache.has(id)) {
-      items = cache.get(id);
+      items = liveItems(cache.get(id));
       loading = false;
       render();
       return;
@@ -330,7 +368,7 @@
       const data = Blocks.normalizeBlockData(await response.json(), block);
       if (gen !== revision) return;
       cache.set(id, data.items);
-      items = data.items;
+      items = liveItems(data.items);
       note("");
     } catch {
       if (gen !== revision) return;
@@ -370,15 +408,18 @@
     const vault = window.RefinedPixBulk && window.RefinedPixBulk.vaultMark(item);
     if (vault) idRow.append(vault);
     const facts = node("ul", "facts");
+    const iterLi = node("li", "fact-iters catalog-iters" + (Blocks.itemIter(item) > 0 ? "" : " is-zero"));
+    iterLi.textContent = `On-chain · ${Blocks.formatIterExact(item)}`;
+    facts.append(iterLi);
     for (const stage of (index?.depths || Blocks.DEPTHS)) {
       const li = node("li", stage === depthOf(item) ? "gold" : "");
-      li.textContent = `${stage} · ${Blocks.formatMetrics(item, stage) || "—"}`;
+      li.textContent = `Preview ${stage} · ${Blocks.formatMetrics(item, stage) || "—"}`;
       facts.append(li);
     }
     const links = node("div", "links");
     const ask = node("button", "quiet catalog-ask", "Request listing");
     ask.type = "button";
-    ask.onclick = () => requestListing([item.seed]);
+    ask.onclick = () => requestListing([item]);
     links.append(ask);
     box.replaceChildren(idRow, facts, links);
   }
@@ -407,6 +448,7 @@
     $("grid").replaceChildren();
     $("empty").hidden = true;
     try {
+      const galleryReady = loadGalleryLive();
       const response = await fetch(Blocks.indexUrl(media));
       if (!response.ok) throw new Error("Index unavailable");
       index = Blocks.normalizeIndex(await response.json());
@@ -417,6 +459,7 @@
       mountViewer();
       $("catalog-sort").value = sort;
       note("");
+      await galleryReady;
       await loadBlock(blockId);
     } catch {
       note("Could not load the block catalog. Try again.");
@@ -440,7 +483,7 @@
       render();
     };
     $("catalog-copy").onclick = () => flash($("catalog-copy"), Blocks.listingSeeds([...selected]).join("\n"));
-    $("catalog-request").onclick = () => requestListing([...selected]);
+    $("catalog-request").onclick = () => requestListing(listingItems([...selected]));
   }
 
   async function boot() {

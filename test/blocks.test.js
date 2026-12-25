@@ -185,21 +185,21 @@ test("a card depth override wins until the global depth is restored", () => {
   );
 });
 
-test("listing mailto uses only sorted seed numbers and preview URLs stay depth-specific", () => {
+test("listing mailto uses sorted seed lines and preview URLs stay depth-specific", () => {
   assert.equal(Blocks.LISTING_MAIL, "mark.minimalnl@gmail.com");
   assert.equal(
     Blocks.listingBody([30, "8", 12, "8", "nope"]),
-    "Seeds:\n8\n12\n30\n\nOffer (optional — per seed or total):\n",
+    "Seeds:\n- 8 · 0 iter\n- 12 · 0 iter\n- 30 · 0 iter\n\nOffer (optional — per seed or total):\n",
   );
   assert.equal(
     Blocks.listingBody(["12"]),
-    "Seeds:\n12\n\nOffer (optional — per seed or total):\n",
+    "Seeds:\n- 12 · 0 iter\n\nOffer (optional — per seed or total):\n",
   );
   assert.equal(Blocks.listingBody([]), "");
   assert.equal(
     Blocks.listingMailto(["12", 8]),
     "mailto:mark.minimalnl@gmail.com?subject=RefinedPix%20listing%20request&body=" +
-      encodeURIComponent("Seeds:\n8\n12\n\nOffer (optional — per seed or total):\n"),
+      encodeURIComponent("Seeds:\n- 8 · 0 iter\n- 12 · 0 iter\n\nOffer (optional — per seed or total):\n"),
   );
   assert.equal(Blocks.listingMailto([]), "");
   assert.equal(
@@ -225,6 +225,8 @@ test("listing mailto uses only sorted seed numbers and preview URLs stay depth-s
   const vaulted = Blocks.normalizeItem({ seed: 10589, vault: true, wallet: "ledger" });
   assert.equal(vaulted.vault, true);
   assert.equal(vaulted.wallet, "ledger");
+  assert.equal(Blocks.normalizeItem({ seed: 10589, iter: 4007000 }).iter, 4007000);
+  assert.equal(Blocks.galleryIndexUrl("https://media.refinedpix.com"), "https://media.refinedpix.com/gallery/index.json");
 });
 
 test("Gallery preview lookup finds the 10M block and requires the seed in that index", () => {
