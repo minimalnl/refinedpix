@@ -434,14 +434,14 @@ h1 {
   display: inline-flex;
   align-items: center;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 4px;
   border: 1px solid var(--gold);
   border-radius: 0;
   color: var(--gold);
   background: transparent;
   font-size: 10px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   line-height: 1;
   white-space: nowrap;
   box-sizing: border-box;
@@ -2095,7 +2095,9 @@ footer {padding:30px 0 0;color:var(--muted);font-size:11px}
   .pix-page select {padding-right:24px}
   .only {padding:0 3px;gap:6px}
   .links a,.pix-stats {font-size:11px}
-  .number-line {gap:3px;flex-wrap:wrap}
+  .number-line {gap:4px;flex-wrap:nowrap}
+  .vault-mark {height:16px;padding:0 3px;font-size:9px;letter-spacing:0.05em}
+  button.pix-id {font-size:13px}
   .cap {margin-top:8px}
   .pix-page .links {flex-direction:column}
   .viewer-bar .group button,.fs-bar button {padding-inline:6px}
