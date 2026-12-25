@@ -111,7 +111,7 @@ test("100M groups and 10M sub-blocks omit empty ranges and stay ordered", () => 
 
 test("sorting orders seeds, efficiency, coverage and tier", () => {
   const items = [
-    { seed: 30, gpi: 2100, cp: { "10M": { gpi: 2200, tier: "Rare", cov: 98.2 }, "2M": { gpi: 2400, cov: 97 } } },
+    { seed: 30, gpi: 2100, cp: { "10M": { gpi: 2200, tier: "Exotic", cov: 98.2 }, "2M": { gpi: 2400, cov: 97 } } },
     { seed: 8, gpi: 1900, cp: { "10M": { gpi: 2058, tier: "Legendary", cov: 99.8 }, "2M": { gpi: 2300, cov: 100 } } },
     { seed: 12, gpi: 2500, cp: { "10M": { gpi: 2058, tier: "Epic", cov: 100 } } },
     { seed: 4, cp: {} },
@@ -128,6 +128,33 @@ test("sorting orders seeds, efficiency, coverage and tier", () => {
   assert.equal(Blocks.formatCoverage(100), "100%");
   assert.equal(Blocks.formatMetrics(items[1], "10M"), "2058 g/i · Legendary · 99.8%");
   assert.equal(Blocks.depthStats(items[1], "10M").gpi, 2058);
+});
+
+test("tier sort follows the official Burnt Pix order from Mythic to Brutal", () => {
+  const items = [
+    { seed: 9, cp: { "10M": { gpi: 21000, tier: "Brutal" } } },
+    { seed: 8, cp: { "10M": { gpi: 16000, tier: "Very Inefficient" } } },
+    { seed: 7, cp: { "10M": { gpi: 12000, tier: "Inefficient" } } },
+    { seed: 6, cp: { "10M": { gpi: 8000, tier: "Average" } } },
+    { seed: 5, cp: { "10M": { gpi: 5000, tier: "Exotic" } } },
+    { seed: 4, cp: { "10M": { gpi: 3500, tier: "Epic" } } },
+    { seed: 3, cp: { "10M": { gpi: 2500, tier: "Legendary" } } },
+    { seed: 2, cp: { "10M": { gpi: 2000, tier: "Cosmic" } } },
+    { seed: 1, cp: { "10M": { gpi: 1600, tier: "Mythic" } } },
+    { seed: 10, cp: { "10M": { gpi: 1900, tier: "cosmic" } } },
+  ];
+  assert.equal(Blocks.tierRank("Mythic"), 9);
+  assert.equal(Blocks.tierRank("Cosmic"), 8);
+  assert.equal(Blocks.tierRank("Legendary"), 7);
+  assert.equal(Blocks.tierRank("Very Inefficient"), 2);
+  assert.equal(Blocks.tierRank("Brutal"), 1);
+  assert.equal(Blocks.tierRank("Rare"), 0);
+  assert.ok(Blocks.tierRank("Mythic") > Blocks.tierRank("Cosmic"));
+  assert.ok(Blocks.tierRank("Cosmic") > Blocks.tierRank("Legendary"));
+  assert.deepEqual(
+    Blocks.sortItems(items, "tier", "10M").map((item) => item.seed),
+    [1, 10, 2, 3, 4, 5, 6, 7, 8, 9],
+  );
 });
 
 test("a card depth override wins until the global depth is restored", () => {

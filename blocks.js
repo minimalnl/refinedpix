@@ -232,12 +232,15 @@
   }
 
   const TIER_RANK = {
-    mythic: 6,
-    legendary: 5,
-    epic: 4,
-    rare: 3,
-    uncommon: 2,
-    common: 1,
+    mythic: 9,
+    cosmic: 8,
+    legendary: 7,
+    epic: 6,
+    exotic: 5,
+    average: 4,
+    inefficient: 3,
+    "very inefficient": 2,
+    brutal: 1,
   };
 
   function tierRank(tier) {
