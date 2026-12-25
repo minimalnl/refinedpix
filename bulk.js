@@ -26,6 +26,7 @@
   const BLOCKED = ["media.refinedpix.com", "hup.refinedpix.com"];
   const DEFAULT_MEDIA = "https://media.refinedpix.com";
   const TOKEN_ID = /^0x[0-9a-f]{64}$/;
+  const VAULT = "0x1F63a5d9d073206cF0CE33bcE8c8499A2d71Eb1f";
 
   const isAddr = (value) => typeof value === "string" && ADDR_RE.test(value);
 
@@ -479,6 +480,31 @@
     return el;
   }
 
+  function vaultKey(value) {
+    return String(value == null ? "" : value).trim().toLowerCase();
+  }
+
+  function isVaultItem(item) {
+    if (!item || typeof item !== "object") return false;
+    if (item.vault === true) return true;
+    const wallet = vaultKey(item.wallet);
+    if (wallet === VAULT.toLowerCase() || wallet === "ledger") return true;
+    const source = vaultKey(item.source);
+    return source === "1f63" || source === "vault" || source === "ledger";
+  }
+
+  function vaultMark(item, doc) {
+    if (!isVaultItem(item)) return null;
+    const documentLike = doc || (typeof document !== "undefined" ? document : null);
+    if (!documentLike || typeof documentLike.createElement !== "function") return null;
+    const el = documentLike.createElement("span");
+    el.className = "vault-mark";
+    el.textContent = "Vault";
+    el.title = "In the Vault";
+    if (typeof el.setAttribute === "function") el.setAttribute("aria-label", "Vault");
+    return el;
+  }
+
   function tierCount(label) {
     const key = String(label || "").trim().toLowerCase();
     if (key === "1m") return 1_000_000;
@@ -555,7 +581,7 @@
   }
 
   return {
-    BURNT_PIX, HUP_TRADE, ZERO_ADDRESS, encodeList, encodeExecuteBatch, encodeTransferBatch,
+    BURNT_PIX, VAULT, HUP_TRADE, ZERO_ADDRESS, encodeList, encodeExecuteBatch, encodeTransferBatch,
     encodeGetListing, encodeCancelListing, encodeIsOperatorFor, encodeAuthorizeOperator,
     encodeTokenOwnerOf, encodeSupportsInterface, decodeListing,
     SEL,
@@ -587,6 +613,8 @@
     refinedTier,
     refinedMark,
     refinedBadge,
+    isVaultItem,
+    vaultMark,
     refinementOf,
     pickUnrefined,
   };

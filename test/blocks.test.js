@@ -220,6 +220,11 @@ test("listing mailto uses only sorted seed numbers and preview URLs stay depth-s
   const queued = Blocks.normalizeItem({ seed: 10589, gpi: 2233, tier: "Legendary", cov: 100 });
   assert.equal(queued.tokenId, undefined);
   assert.equal(queued.seed, "10589");
+  assert.equal(queued.vault, undefined);
+  assert.equal(queued.wallet, undefined);
+  const vaulted = Blocks.normalizeItem({ seed: 10589, vault: true, wallet: "ledger" });
+  assert.equal(vaulted.vault, true);
+  assert.equal(vaulted.wallet, "ledger");
 });
 
 test("Gallery preview lookup finds the 10M block and requires the seed in that index", () => {

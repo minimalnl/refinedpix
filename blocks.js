@@ -364,6 +364,8 @@
       cp: row.cp && typeof row.cp === "object" ? row.cp : {},
     };
     if (row.tokenId) item.tokenId = String(row.tokenId);
+    if (row.vault === true) item.vault = true;
+    if (typeof row.wallet === "string" && row.wallet.trim()) item.wallet = row.wallet.trim();
     return item;
   }
 

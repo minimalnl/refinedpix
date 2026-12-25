@@ -430,6 +430,36 @@ h1 {
 .refined-10m { color: var(--ref-10m); background: var(--ref-10m-bg); font-weight: 640; }
 .refined.is-quiet { font-size: 9px; letter-spacing: 0.04em; }
 
+.vault-mark {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--gold);
+  border-radius: 0;
+  color: var(--gold);
+  background: transparent;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  white-space: nowrap;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+}
+
+.number-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.detail-id .vault-mark {
+  position: relative;
+  top: -1px;
+}
+
 .badge {
   display: inline-block;
   font-size: 10px;
@@ -1999,6 +2029,7 @@ button.pix-art {color:var(--muted);font:inherit;font-size:12px}
 .pix-art .sim {position:absolute;bottom:8px;left:8px}
 .cap {margin-top:11px}
 .number-line {min-height:21px}
+.number-line .number-marks {min-width:0}
 button.pix-id {font-size:14px;color:var(--ink);font-weight:500;margin:0;font-variant-numeric:tabular-nums}
 .pix-stats {font-size:12px;margin:2px 0 7px}
 .links {justify-content:space-between;gap:3px 8px}
@@ -2064,7 +2095,9 @@ footer {padding:30px 0 0;color:var(--muted);font-size:11px}
   .pix-page select {padding-right:24px}
   .only {padding:0 3px;gap:6px}
   .links a,.pix-stats {font-size:11px}
-  .number-line {gap:3px;flex-wrap:wrap}
+  .number-line {gap:4px;flex-wrap:nowrap}
+  .vault-mark {height:16px;padding:0 3px;font-size:9px;letter-spacing:0.05em}
+  button.pix-id {font-size:13px}
   .cap {margin-top:8px}
   .pix-page .links {flex-direction:column}
   .viewer-bar .group button,.fs-bar button {padding-inline:6px}
