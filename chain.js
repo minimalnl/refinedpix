@@ -557,29 +557,33 @@
     }
   }
 
-  async function initProvider() {
-    if (st.discovered) return;
-    st.discovered = true;
-    try {
-      st.wallets = await findWallets();
-      const w = preferred();
-      if (!w) { emit(); return; }
-      useWallet(w);
-      if (!optedOut()) {
-        let saved = null;
-        try { saved = localStorage.getItem(WKEY); } catch {}
-        if (st.wallets.length === 1 || saved === w.info.name) {
-          const allowed = await readAllowed(w.provider);
-          st.account = firstAccount(allowed);
-          if (st.account) {
-            await Promise.all([checkChain(), refreshSquareBalance()]).catch(() => {});
+  let initWait = null;
+  function initProvider() {
+    if (initWait) return initWait;
+    initWait = (async () => {
+      st.discovered = true;
+      try {
+        st.wallets = await findWallets();
+        const w = preferred();
+        if (!w) { emit(); return; }
+        useWallet(w);
+        if (!optedOut()) {
+          let saved = null;
+          try { saved = localStorage.getItem(WKEY); } catch {}
+          if (st.wallets.length === 1 || saved === w.info.name) {
+            const allowed = await readAllowed(w.provider);
+            st.account = firstAccount(allowed);
+            if (st.account) {
+              await Promise.all([checkChain(), refreshSquareBalance()]).catch(() => {});
+            }
           }
         }
+      } catch (e) {
+        console.warn("Wallet not loaded", e);
       }
-    } catch (e) {
-      console.warn("Wallet not loaded", e);
-    }
-    emit();
+      emit();
+    })();
+    return initWait;
   }
 
   const $ = (id) => document.getElementById(id);
@@ -709,7 +713,9 @@
     bindUi();
     let resume=false;
     try { resume=sessionStorage.getItem(SESSION_KEY)==="1"; } catch {}
-    if(resume || new URLSearchParams(location.search).get("view")==="mine") initProvider();
+    const view = new URLSearchParams(location.search).get("view");
+    const blocks = view === "blocks" || String(location.hash || "").replace(/^#/, "").toLowerCase() === "blocks";
+    if(resume || view==="mine" || blocks) initProvider();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
