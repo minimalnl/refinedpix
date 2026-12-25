@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://rpc.mainnet.lukso.network; img-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://rpc.mainnet.lukso.network https://media.refinedpix.com http://127.0.0.1:* http://localhost:*; img-src 'self' https: blob: data: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>RefinedPix</title>
   <meta name="description" content="Explore the gallery by minimalnl and all Burnt Pix on LUKSO.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23ff7faf'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://rpc.mainnet.lukso.network" crossorigin>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script src="theme.js"></script>
 </head>
 <body class="pix-page">
@@ -20,6 +20,7 @@
         <a href="./" id="home">Gallery</a>
         <a href="?view=collection" id="collection">All Burnt Pix</a>
         <a href="?view=mine" id="mine">My Pix</a>
+        <a href="?view=blocks" id="blocks-nav" hidden>Blocks</a>
       </nav>
       <div class="bar-end">
         <a class="back" href="https://hup.social/nfts/42/collection/0x3983151e0442906000dab83c8b1cf3f2d2535f82" target="_blank" rel="noopener noreferrer">HUP ↗</a>
@@ -45,7 +46,23 @@
       </div>
       <button id="share" type="button" class="quiet" hidden>Copy gallery link</button>
     </div>
+    <nav class="blocks" id="block-groups" aria-label="100M blocks" hidden></nav>
+    <nav class="blocks eerste-nav" id="block-subs" aria-label="10M blocks" hidden></nav>
   </header>
+
+  <section class="controls" id="catalog-controls" aria-label="Catalog" hidden>
+    <div class="group" id="catalog-depths" role="group" aria-label="Preview depth"></div>
+    <label class="sort pix-sort">
+      <span class="sr">Sort</span>
+      <select id="catalog-sort">
+        <option value="num-asc">Seed ↑</option>
+        <option value="num-desc">Seed ↓</option>
+        <option value="gas">Efficiency</option>
+        <option value="cov">Coverage</option>
+        <option value="tier">Tier</option>
+      </select>
+    </label>
+  </section>
 
   <section class="controls" id="controls" aria-label="Filters" hidden>
     <input type="search" id="search" placeholder="Search number or token ID" aria-label="Search Pix" maxlength="700" autocomplete="off">
@@ -114,6 +131,16 @@
       <button type="button" class="more" id="retry" hidden>Try again</button>
     </div>
   </main>
+  <div class="bulk-bar catalog-bar" id="catalog-select" hidden>
+    <div class="bulk-inner">
+      <div class="bulk-main">
+        <span class="bulk-count" id="catalog-selected" role="status"></span>
+        <button type="button" class="bulk-act" id="catalog-clear">Clear</button>
+        <button type="button" class="bulk-act" id="catalog-copy">Copy seeds</button>
+        <button type="button" class="bulk-confirm" id="catalog-request">Request listing</button>
+      </div>
+    </div>
+  </div>
   <footer><span id="info"></span><a class="back" href="https://minimalnl.github.io/stille-feed/" target="_blank" rel="noopener noreferrer">stille-feed ↗</a></footer>
   <dialog id="number-transfer" aria-labelledby="number-title">
     <h2 id="number-title">Transfer by numbers</h2>
@@ -212,6 +239,8 @@
   <script src="market.js?v=5"></script>
   <script src="gallery.js?v=6"></script>
   <script src="pending.js?v=4"></script>
-  <script src="wallet.js?v=7"></script>
+  <script src="wallet.js?v=8"></script>
+  <script src="blocks.js"></script>
+  <script src="catalog.js"></script>
 </body>
 </html>

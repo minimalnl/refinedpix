@@ -87,14 +87,20 @@
       return rows[index] || null;
     }
 
+    function configuredSteps() {
+      return Array.isArray(host.steps) && host.steps.length ? host.steps : STEPS;
+    }
+
     function stepSources(row) {
       const found = [];
-      for (const step of STEPS) {
+      for (const step of configuredSteps()) {
         const src = imageOf(row, step.key);
         if (src) found.push({ key: step.key, label: step.label, src });
       }
-      const current = imageOf(row);
-      if (current) found.unshift({key:"",label:"On-chain",src:current});
+      if (host.includeChain !== false) {
+        const current = imageOf(row);
+        if (current) found.unshift({key:"",label:"On-chain",src:current});
+      }
       return found;
     }
 
@@ -162,8 +168,13 @@
     }
 
     function renderMeta(row) {
+      if (!row || !els.meta) return;
+      if (typeof host.renderMeta === "function") {
+        host.renderMeta(els.meta, row, (value) => copy(value));
+        return;
+      }
       const detail = typeof globalThis !== "undefined" ? globalThis.RefinedPixDetail : null;
-      if (!row || !els.meta || !detail) return;
+      if (!detail) return;
       const idRow = detail.renderIdentity(row, (value) => copy(value));
       const facts = detail.renderFacts(row);
       els.meta.replaceChildren(idRow, facts);
@@ -209,7 +220,9 @@
       if (els.hero) els.hero.classList.toggle("empty", !(hero && hero.src));
       els.fsOpen.hidden = !hero;
       els.note.hidden = !!hero && !hero.key;
-      els.note.textContent = hero?.key ? "Simulated preview · " + hero.label : row.imageStatus || "No preview available";
+      els.note.textContent = typeof host.previewNote === "function"
+        ? host.previewNote(row, hero)
+        : hero?.key ? "Simulated preview · " + hero.label : row.imageStatus || "No preview available";
       if (hero?.key) {
         const pill = doc.createElement("span");
         pill.className="sim";

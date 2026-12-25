@@ -11,6 +11,12 @@ http://127.0.0.1:4381/. Run `node --test` for the offline tests.
 - `node tools/index.cjs` rebuilds catalog.json using public reads at one LUKSO block. Each row contains the fractal address without 0x, seed, iterations, gas per iteration, listing ID and an optional 7070 flag. Refresh this snapshot before publishing. Wallet holdings and new registry entries are read on load. The initial filters and ordering use the snapshot. Visible cards check iterations and HUP listings again. Listed also scans the full view.
 - Gas per iteration uses gasused() divided by iterations(). The optional estimates.json contains only simulated 1M gas per iteration for publicly minted, unrefined 7070 seeds matched to local measurements. Estimates have an ≈ prefix. Review this data before publication.
 
+## Blocks catalog preview
+
+The Blocks catalog is a read-only preview. Its navigation tab and view appear only when wallet `0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD` is connected. Any other wallet, or no wallet, keeps the catalog hidden and sends `?view=blocks` back to the gallery.
+
+The catalog reads `${MEDIA_BASE}/blokken/manifest.json` and then one 10M file at `${MEDIA_BASE}/${block.file}` (`blokken/<blockId>/index.json`). `MEDIA_BASE` defaults to `https://media.refinedpix.com` and can be overridden with `?media=` for local testing. Top navigation groups 100M ranges; the second row lists the 10M blocks inside the selected group. Preview images use `${MEDIA_BASE}/blokken/${blockId}/${seed}/${depth}.webp` at `2M`, `4M`, `7M`, `10M` or `20M`. Listing requests open a mail draft that contains only the selected seed numbers.
+
 ## Cloudflare previews
 
 Edit previews.json when the files are available. The example uses a reserved placeholder host.

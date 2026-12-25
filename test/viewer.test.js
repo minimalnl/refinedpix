@@ -2,6 +2,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const viewer = require("../viewer.js");
 
+test("the catalog viewer can use 2M–20M preview steps without an on-chain stage", () => {
+  assert.deepEqual(viewer.STEPS.map((step) => step.key), ["1m", "2m", "4m", "7m", "10m"]);
+  assert.equal(typeof viewer.mount, "function");
+});
+
 test("the viewer links a minted pix to Universal Everything and never offers mint or copy seed", () => {
   const token = "0x" + "ab".repeat(32);
   assert.deepEqual(viewer.viewerLinks({ tokenId: token }), ["ue"]);

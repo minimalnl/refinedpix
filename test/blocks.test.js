@@ -1,0 +1,158 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const Blocks = require("../blocks.js");
+
+const PREVIEW = "0x7070b7Cb8fAe99B6C7DDd0eaBe831DCb6c3047FD";
+const OTHER = "0x1F63a5d9d073206cF0CE33bcE8c8499A2d71Eb1f";
+
+const INDEX = {
+  version: 1,
+  updatedAt: "2026-12-25T10:00:00Z",
+  depths: ["2M", "4M", "7M", "10M", "20M"],
+  defaultDepth: "10M",
+  blocks: [
+    {
+      id: "0000M-0010M",
+      startM: 0,
+      endM: 10,
+      group100M: "0-100M",
+      groupStartM: 0,
+      groupEndM: 100,
+      count: 2014,
+      file: "blokken/0000M-0010M/index.json",
+    },
+    {
+      id: "0010M-0020M",
+      startM: 10,
+      endM: 20,
+      group100M: "0-100M",
+      groupStartM: 0,
+      groupEndM: 100,
+      count: 18,
+      file: "blokken/0010M-0020M/index.json",
+    },
+    {
+      id: "0020M-0030M",
+      startM: 20,
+      endM: 30,
+      group100M: "0-100M",
+      groupStartM: 0,
+      groupEndM: 100,
+      count: 0,
+      file: "blokken/0020M-0030M/index.json",
+    },
+    {
+      id: "0100M-0110M",
+      startM: 100,
+      endM: 110,
+      group100M: "100-200M",
+      groupStartM: 100,
+      groupEndM: 200,
+      count: 4,
+      file: "blokken/0100M-0110M/index.json",
+    },
+    {
+      id: "0200M-0210M",
+      startM: 200,
+      endM: 210,
+      group100M: "200-300M",
+      groupStartM: 200,
+      groupEndM: 300,
+      count: 0,
+      file: "blokken/0200M-0210M/index.json",
+    },
+    {
+      id: "4280M-4290M",
+      startM: 4280,
+      endM: 4290,
+      group100M: "4200-4300M",
+      groupStartM: 4200,
+      groupEndM: 4300,
+      count: 2,
+      file: "blokken/4280M-4290M/index.json",
+    },
+  ],
+};
+
+test("preview gating accepts 0x7070 in any case and hides every other wallet", () => {
+  assert.equal(Blocks.isPreviewWallet(PREVIEW), true);
+  assert.equal(Blocks.isPreviewWallet(PREVIEW.toLowerCase()), true);
+  assert.equal(Blocks.isPreviewWallet(OTHER), false);
+  assert.equal(Blocks.isPreviewWallet(""), false);
+  assert.equal(Blocks.isPreviewWallet(null), false);
+  assert.equal(Blocks.catalogVisible(PREVIEW), true);
+  assert.equal(Blocks.catalogVisible(OTHER), false);
+  assert.equal(Blocks.resolveView("blocks", PREVIEW), "blocks");
+  assert.equal(Blocks.resolveView("blocks", OTHER), "home");
+  assert.equal(Blocks.resolveView("blocks", null), "home");
+  assert.equal(Blocks.resolveView("mine", PREVIEW), "mine");
+  assert.equal(Blocks.wantsCatalog("?view=blocks", ""), true);
+  assert.equal(Blocks.wantsCatalog("", "#blocks"), true);
+  assert.equal(Blocks.wantsCatalog("?view=mine", ""), false);
+  assert.equal(Blocks.walletHref({ href: "https://refinedpix.com/?view=blocks&theme=wit" }), "/?theme=wit");
+  assert.equal(Blocks.walletHref({ href: "https://refinedpix.com/?view=blocks#blocks" }), "/");
+});
+
+test("100M groups and 10M sub-blocks omit empty ranges and stay ordered", () => {
+  const index = Blocks.normalizeIndex(INDEX);
+  assert.deepEqual(index.blocks.map((block) => block.id), [
+    "0000M-0010M",
+    "0010M-0020M",
+    "0100M-0110M",
+    "4280M-4290M",
+  ]);
+  const groups = Blocks.groups100(index.blocks);
+  assert.deepEqual(groups.map((group) => group.label), ["0–100M", "100–200M", "4200–4300M"]);
+  assert.equal(groups[0].count, 2032);
+  assert.deepEqual(Blocks.subBlocks(index.blocks, "0-100M").map((block) => block.label), ["0–10M", "10–20M"]);
+  assert.deepEqual(Blocks.subBlocks(index.blocks, "200-300M"), []);
+  assert.equal(groups.some((group) => group.key === "200-300M"), false);
+});
+
+test("sorting orders seeds, efficiency, coverage and tier", () => {
+  const items = [
+    { seed: 30, gpi: 2100, cp: { "10M": { gpi: 2200, tier: "Rare", cov: 98.2 }, "2M": { gpi: 2400, cov: 97 } } },
+    { seed: 8, gpi: 1900, cp: { "10M": { gpi: 2058, tier: "Legendary", cov: 99.8 }, "2M": { gpi: 2300, cov: 100 } } },
+    { seed: 12, gpi: 2500, cp: { "10M": { gpi: 2058, tier: "Epic", cov: 100 } } },
+    { seed: 4, cp: {} },
+    { seed: 18, cp: { "10M": { gpi: 1990, tier: "Legendary", cov: 99.1 } } },
+  ];
+  assert.deepEqual(Blocks.sortItems(items, "num-asc", "10M").map((item) => item.seed), [4, 8, 12, 18, 30]);
+  assert.deepEqual(Blocks.sortItems(items, "num-desc", "10M").map((item) => item.seed), [30, 18, 12, 8, 4]);
+  assert.deepEqual(Blocks.sortItems(items, "gas", "10M").map((item) => item.seed), [18, 8, 12, 30, 4]);
+  assert.deepEqual(Blocks.sortItems(items, "gas", "2M").map((item) => item.seed), [8, 30, 12, 4, 18]);
+  assert.deepEqual(Blocks.sortItems(items, "cov", "10M").map((item) => item.seed), [12, 8, 18, 30, 4]);
+  assert.deepEqual(Blocks.sortItems(items, "tier", "10M").map((item) => item.seed), [18, 8, 12, 30, 4]);
+  assert.equal(Blocks.formatEfficiency(2058), "2058 g/i");
+  assert.equal(Blocks.formatCoverage(99.8), "99.8%");
+  assert.equal(Blocks.formatCoverage(100), "100%");
+  assert.equal(Blocks.formatMetrics(items[1], "10M"), "2058 g/i · Legendary · 99.8%");
+  assert.equal(Blocks.depthStats(items[1], "10M").gpi, 2058);
+});
+
+test("listing mailto uses only sorted seed numbers and preview URLs stay depth-specific", () => {
+  assert.equal(Blocks.listingBody([30, "8", 12, "8", "nope"]), "8\n12\n30");
+  assert.equal(
+    Blocks.listingMailto(["12", 8]),
+    "mailto:x-markkremer-ks0yfx@mail.grokbot.com?subject=RefinedPix%20listing%20request&body=8%0A12",
+  );
+  assert.equal(Blocks.listingMailto([]), "");
+  assert.equal(
+    Blocks.previewUrl("https://media.refinedpix.com", "0000M-0010M", 10589, "10M"),
+    "https://media.refinedpix.com/blokken/0000M-0010M/10589/10M.webp",
+  );
+  assert.equal(Blocks.previewUrl("https://media.refinedpix.com", "0000M-0010M", 10589, "1M"), "");
+  assert.equal(Blocks.indexUrl("https://media.refinedpix.com"), "https://media.refinedpix.com/blokken/manifest.json");
+  assert.equal(
+    Blocks.blockFileUrl("https://media.refinedpix.com", "blokken/0000M-0010M/index.json"),
+    "https://media.refinedpix.com/blokken/0000M-0010M/index.json",
+  );
+  assert.equal(Blocks.blockFileUrl("https://media.refinedpix.com", "blocks/0000M-0010M.json"), "");
+  assert.equal(Blocks.mediaBase(""), "https://media.refinedpix.com");
+  assert.equal(Blocks.mediaBase("?media=http://127.0.0.1:4390"), "http://127.0.0.1:4390");
+  assert.equal(Blocks.mediaBase("?media=https://evil.example/path"), "https://media.refinedpix.com");
+  assert.equal(Blocks.mediaBase("?media=javascript:alert(1)"), "https://media.refinedpix.com");
+  const queued = Blocks.normalizeItem({ seed: 10589, gpi: 2233, tier: "Legendary", cov: 100 });
+  assert.equal(queued.tokenId, undefined);
+  assert.equal(queued.seed, "10589");
+});

@@ -5,7 +5,8 @@
   let loading;
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const mode = ["collection","mine"].includes(params.get("view")) ? params.get("view") : "home";
+  const catalogRequested = params.get("view")==="blocks" || String(location.hash||"").replace(/^#/,"").toLowerCase()==="blocks";
+  const mode = catalogRequested ? "blocks" : ["collection","mine"].includes(params.get("view")) ? params.get("view") : "home";
   const shared = C.isAddr(params.get("wallet")) ? params.get("wallet") : null;
   const sourceId=!shared?"both":shared.toLowerCase()===G.HOME.toLowerCase()?"gallery-7070":
     shared.toLowerCase()===G.SECOND.toLowerCase()?"gallery-1f63":null;
@@ -458,17 +459,17 @@
     if(previous!==combined) start(galleryAccount());
     else for(const r of cards.keys()) paint(r);
   }
-  $(mode).setAttribute("aria-current","page");
-  $("title").textContent=ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":featured?"Gallery":C.short(shared);
-  if(featured) $("title").append(node("span","gallery-name"," · minimalnl"));
+  if(!catalogRequested) $(mode).setAttribute("aria-current","page");
+  $("title").textContent=catalogRequested?"Blocks":ownerMode?"My Pix":mode==="collection"?"All Burnt Pix":featured?"Gallery":C.short(shared);
+  if(featured && !catalogRequested) $("title").append(node("span","gallery-name"," · minimalnl"));
   $("title").hidden=false;
-  if(featured) {
+  if(featured && !catalogRequested) {
     $(sourceId).setAttribute("aria-current","page");
     C.onChange(updateSources);
   }
   $("share").onclick=()=>flash($("share"),new URL(featured || M.savedRecipient(owner)?"./":"?wallet="+owner,location.href).href);
   $("retry").onclick=()=>start(owner);
-  $("more").onclick=()=>{limit+=filter==="untouched"?200:120;render();};
+  if(!catalogRequested) $("more").onclick=()=>{limit+=filter==="untouched"?200:120;render();};
   $("select").onclick=()=>{picking=!picking;selected.clear();render();};
   $("select-all").onclick=()=>{
     if(!picking || $("select-all").disabled) return;
@@ -624,7 +625,9 @@
       if(row) track(row);
     });
   }
-  if(ownerMode) {
+  if(catalogRequested) {
+    $("gate").hidden=true;
+  } else if(ownerMode) {
     C.onChange(s=>{
       if((s.account||"").toLowerCase()!==owner.toLowerCase()) start(s.account);
       else if(!s.chainOk && $("batch").open && !sending) $("batch").close();
