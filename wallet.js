@@ -12,6 +12,7 @@
     shared.toLowerCase()===G.SECOND.toLowerCase()?"gallery-1f63":null;
   const featured=mode==="home" && !!sourceId;
   const galleryOnly=mode==="home";
+  const media=B.mediaBase(location.search);
   let showSources=false, combined=featured;
   const ownerMode = mode === "mine";
   let openNumberList=ownerMode && params.get("transfer")==="numbers";
@@ -72,9 +73,24 @@
     if(r.liveIters===0 && !key) return Object.keys(r.steps).at(-1);
     return "";
   }
+  function r2Url(r) {
+    if(!galleryOnly || !r || r.r2Failed || !(r.liveIters>0)) return "";
+    return B.galleryPreviewUrl(media, r.tokenId);
+  }
   function failImage(r,src) {
     if(!r) return;
     if(r.chainSrc===src) {
+      if(galleryOnly && r.r2Src===src && !r.r2Failed) {
+        r.r2Failed=true;
+        r.chainSrc="";
+        r.imageStatus="";
+        if(cards.has(r) || numberArts.has(r)) {
+          paint(r);
+          enqueue(r,true);
+        } else enqueue(r,true);
+        viewer.sync();
+        return;
+      }
       r.chainSrc="";
       r.imageStatus="Image unavailable";
     }
@@ -128,6 +144,15 @@
     if(r.imageStatus || r.chainSrc) return;
     if(r.liveIters===0 && !numberArts.has(r)) {
       r.imageStatus="Unrefined";
+      return;
+    }
+    const cached=r2Url(r);
+    if(cached) {
+      r.r2Src=cached;
+      r.chainSrc=cached;
+      r.imageStatus="";
+      paint(r);
+      if(viewer.item()===r) viewer.sync();
       return;
     }
     if(priority) {

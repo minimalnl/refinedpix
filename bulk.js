@@ -24,6 +24,8 @@
   const REFINED_LEVELS = ["1M", "2M", "3M", "4M", "7M", "10M"];
   const TIER_RANK = { "1M": 1, "2M": 2, "3M": 3, "4M": 4, "7M": 5, "10M": 6 };
   const BLOCKED = ["media.refinedpix.com", "hup.refinedpix.com"];
+  const DEFAULT_MEDIA = "https://media.refinedpix.com";
+  const TOKEN_ID = /^0x[0-9a-f]{64}$/;
 
   const isAddr = (value) => typeof value === "string" && ADDR_RE.test(value);
 
@@ -244,6 +246,33 @@
   function blockedHost(hostname) {
     const host = String(hostname || "").toLowerCase().replace(/\.+$/, "");
     return BLOCKED.some((name) => host === name || host.endsWith("." + name));
+  }
+
+  function isLocalHost(hostname) {
+    return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]";
+  }
+
+  function mediaBase(search) {
+    const raw = new URLSearchParams(search || "").get("media");
+    if (raw == null || raw === "") return DEFAULT_MEDIA;
+    try {
+      const url = new URL(raw, "https://refinedpix.com/");
+      if (url.username || url.password || url.search || url.hash) return DEFAULT_MEDIA;
+      if (url.protocol === "https:" && (url.hostname === "media.refinedpix.com" || isLocalHost(url.hostname))) {
+        return url.href.replace(/\/$/, "");
+      }
+      if (url.protocol === "http:" && isLocalHost(url.hostname)) return url.href.replace(/\/$/, "");
+      return DEFAULT_MEDIA;
+    } catch {
+      return DEFAULT_MEDIA;
+    }
+  }
+
+  function galleryPreviewUrl(base, tokenId) {
+    const id = String(tokenId || "").toLowerCase();
+    if (!TOKEN_ID.test(id)) return "";
+    const root = String(base || DEFAULT_MEDIA).replace(/\/$/, "");
+    return `${root}/gallery/${id}.webp`;
   }
 
   // Chain image() text, or an IPFS / https URL that is not the removed archive.
@@ -522,6 +551,8 @@
     decodeAbiString,
     safePreview,
     blockedHost,
+    mediaBase,
+    galleryPreviewUrl,
     tokenKey,
     readCount,
     liveCount,

@@ -2188,6 +2188,12 @@ body.catalog-page .pix-stats { color: var(--muted); font-variant-numeric: tabula
 body.catalog-page .facts li.gold { color: var(--ink); }
 body.has-catalog-select { padding-bottom: calc(var(--bulk-h, 88px) + 28px); }
 body.has-catalog-select .theme-switch { bottom: calc(var(--bulk-h, 88px) + 12px); }
+.catalog-preview-note {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.catalog-preview-note[hidden] { display: none !important; }
 .catalog-bar[hidden] { display: none !important; }
 #blocks-nav[hidden],
 #block-groups[hidden],

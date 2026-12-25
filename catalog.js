@@ -87,6 +87,8 @@
     }
     $("title").hidden = false;
     $("title").textContent = "Blocks";
+    const previewNote = $("catalog-preview-note");
+    if (previewNote) previewNote.hidden = false;
     $("home")?.removeAttribute("aria-current");
     $("collection")?.removeAttribute("aria-current");
     $("mine")?.removeAttribute("aria-current");
@@ -387,7 +389,7 @@
       },
       includeChain: false,
       steps: (index?.depths || Blocks.DEPTHS).map((stage) => ({ key: stage, label: stage })),
-      previewNote: (_item, hero) => hero?.label ? "Preview · " + hero.label : "No preview",
+      previewNote: (_item, hero) => hero?.label ? "Preview" : "No preview",
       renderMeta,
     });
   }
