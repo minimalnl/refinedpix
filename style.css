@@ -2095,6 +2095,7 @@ footer {padding:30px 0 0;color:var(--muted);font-size:11px}
   .pix-page select {padding-right:24px}
   .only {padding:0 3px;gap:6px}
   .links a,.pix-stats {font-size:11px}
+  body.catalog-page .pix-iters { font-size: 11px; }
   .number-line {gap:4px;flex-wrap:nowrap}
   .vault-mark {height:16px;padding:0 3px;font-size:9px;letter-spacing:0.05em}
   button.pix-id {font-size:13px}
@@ -2214,8 +2215,19 @@ body.catalog-page .catalog-card-depths button.on {
   background: var(--sand);
 }
 body.catalog-page .catalog-card .cap { margin-top: 8px; }
+body.catalog-page .pix-iters {
+  margin: 1px 0 0;
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+body.catalog-page .pix-iters.is-zero { color: var(--muted); }
 body.catalog-page .pix-stats { color: var(--muted); font-variant-numeric: tabular-nums; }
 body.catalog-page .facts li.gold { color: var(--ink); }
+body.catalog-page .facts .catalog-iters { color: var(--ink); }
+body.catalog-page .facts .catalog-iters.is-zero { color: var(--muted); }
 body.has-catalog-select { padding-bottom: calc(var(--bulk-h, 88px) + 28px); }
 body.has-catalog-select .theme-switch { bottom: calc(var(--bulk-h, 88px) + 12px); }
 .catalog-preview-note {
