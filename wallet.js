@@ -22,9 +22,13 @@
   let items = [], matches = [], visible = [], filter = galleryOnly?"refined":"all", limit = 120, revision = 0, owner = "";
   let galleryWallet = "all";
   let picking = false, running = false, config = {}, saleScan = false, scanFailed = false, fromGalleryIndex = false;
+  let fromCollectionIndex = false, collectionCatchup = null, catalogCount = 0;
   const snapshot = fetch("catalog.json").then(r=>r.json()).catch(()=>null);
   const estimates = fetch("estimates.json").then(r=>r.json()).catch(()=>({}));
   const previews = fetch("previews.json").then(r=>r.json()).catch(()=>({}));
+  const collectionIndex = mode==="collection"
+    ? fetch(B.collectionIndexUrl(media)).then(r=>r.ok?r.json():null).catch(()=>null)
+    : Promise.resolve(null);
   const previewBySeed = new Map();
   let previewIndexWait = null;
   const previewBlockWait = new Map();
@@ -183,13 +187,15 @@
     return "";
   }
   function r2Url(r) {
-    if(!galleryOnly || !r || r.r2Failed || !(r.liveIters>0)) return "";
-    return B.galleryPreviewUrl(media, r.tokenId);
+    if(!r || r.r2Failed || !(r.liveIters>0)) return "";
+    if(galleryOnly) return B.galleryPreviewUrl(media, r.tokenId);
+    if(mode==="collection" && r.r2) return B.collectionPreviewUrl(media, r.tokenId);
+    return "";
   }
   function failImage(r,src) {
     if(!r) return;
     if(r.chainSrc===src) {
-      if(galleryOnly && r.r2Src===src && !r.r2Failed) {
+      if((galleryOnly || r.r2) && r.r2Src===src && !r.r2Failed) {
         r.r2Failed=true;
         r.chainSrc="";
         r.imageStatus="";
@@ -512,8 +518,11 @@
     viewer.sync();
   }
   function refilter() {limit=filter==="untouched"?200:120;render();}
+  function skipLiveRefresh(r) {
+    return fromGalleryIndex || (fromCollectionIndex && r && r.r2);
+  }
   async function verifyVisible() {
-    const pending=visible.filter(r=>!r.checked);
+    const pending=visible.filter(r=>!r.checked && !skipLiveRefresh(r));
     if(!pending.length) return;
     for(const r of pending) r.checked=true;
     const gen=revision;
@@ -527,6 +536,53 @@
     if(galleryOnly && pending.some((r,i)=>refinedBefore[i]!==(r.liveIters>0))) return render();
     for(const r of pending) paint(r);
     viewer.sync();
+  }
+  function applyLocalFacts(list, manifest, gas) {
+    for(const r of list) {
+      r.steps=G.stepsFor(r.seed,manifest);
+      const estimate=manifest?.items?.[r.seed]?.gasPerIter ?? gas[r.seed];
+      if(r.liveIters===0 && Number.isSafeInteger(estimate)&&estimate>0) {
+        r.gasPerIter=estimate;
+        r.estimated=true;
+      }
+    }
+  }
+  function showCollection(data, indexed) {
+    $("step-picker").hidden=!items.some(r=>Object.keys(r.steps).length);
+    $("share").hidden=true;
+    $("manage-pix").hidden=true;
+    $("controls").hidden=false;
+    $("retry").hidden=true;
+    note("");
+    if(indexed) {
+      $("info").textContent=indexed.updatedAt ? "All Burnt Pix · "+indexed.updatedAt : "All Burnt Pix";
+    } else {
+      $("info").textContent=data?"Index · block "+en.format(Number(data.block))+" · ≈ Estimated gas / iter at 1M":"LUKSO";
+    }
+    if($("listed").checked) listed();
+    else refilter();
+  }
+  async function expandCollection(gen, data, manifest, gas) {
+    const knownCatalog = catalogCount;
+    let result=null;
+    try { result=Number(await C.callAt(B.BURNT_PIX,"0x18160ddd")); } catch { result=null; }
+    if(gen!==revision) return;
+    if(!Number.isSafeInteger(result) || result<1) return;
+    if(result<=knownCatalog) return;
+    const ids=await C.mapCalls(Array.from({length:result-knownCatalog},(_,i)=>({to:B.BURNT_PIX,data:"0x92a91a3a"+B.word(knownCatalog+i)})));
+    if(gen!==revision) return;
+    const extra=ids.filter(t=>C.fractalAddress(t));
+    if(!extra.length) return;
+    const before=items.length;
+    items=G.appendCollectionTokens(items, extra);
+    const missing=items.filter(r=>!r.seed);
+    if(missing.length) await G.populate(C,missing);
+    if(gen!==revision) return;
+    applyLocalFacts(items, manifest, gas);
+    if(items.length!==before) {
+      if($("listed").checked) listed();
+      else render();
+    }
   }
   async function refreshFacts(list) {
     const data=await C.mapCalls(list.flatMap(r=>[{to:r.fractal,data:C.SEL.iterations},{to:r.fractal,data:"0x221a8729"}]));
@@ -562,6 +618,9 @@
     $("info").textContent="";
     if(ownerMode && !account) { $("gate").hidden=false;return; }
     fromGalleryIndex=false;
+    fromCollectionIndex=false;
+    collectionCatchup=null;
+    catalogCount=0;
     if(galleryOnly && G.usesGalleryIndex({mode, wallet:shared})) {
       note("Reading Gallery…");
       try {
@@ -587,6 +646,24 @@
         }
       } catch {}
       if(gen!==revision) return;
+    }
+    if(mode==="collection" && G.usesCollectionIndex({mode})) {
+      note("Reading Burnt Pix…");
+      let indexed=null;
+      try { indexed=G.normalizeCollectionIndex(await collectionIndex); } catch { indexed=null; }
+      if(gen!==revision) return;
+      if(indexed) {
+        const [data,manifest,gas]=await Promise.all([snapshot,previews,estimates]);
+        if(gen!==revision) return;
+        config=manifest;
+        catalogCount=(data?.rows||[]).length;
+        items=G.mergeCollectionCatalog(indexed, data);
+        applyLocalFacts(items, config, gas);
+        fromCollectionIndex=true;
+        showCollection(data, indexed);
+        collectionCatchup=new Promise(resolve=>setTimeout(resolve,0)).then(()=>expandCollection(gen, data, config, gas)).catch(()=>{});
+        return;
+      }
     }
     note("Reading Burnt Pix…");
     const live=combined?G.combined(C):account?C.tokenIdsOf(account):C.callAt(B.BURNT_PIX,"0x18160ddd").then(Number);
@@ -619,14 +696,7 @@
     const missing=items.filter(r=>!r.seed);
     if(missing.length) await G.populate(C,missing);
     if(gen!==revision) return;
-    for(const r of items) {
-      r.steps=G.stepsFor(r.seed,config);
-      const estimate=config?.items?.[r.seed]?.gasPerIter ?? gas[r.seed];
-      if(r.liveIters===0 && Number.isSafeInteger(estimate)&&estimate>0) {
-        r.gasPerIter=estimate;
-        r.estimated=true;
-      }
-    }
+    applyLocalFacts(items, config, gas);
     $("step-picker").hidden=!items.some(r=>Object.keys(r.steps).length);
     $("share").hidden=!account&&!combined;
     $("manage-pix").hidden=!ownerMode||!items.length;
@@ -715,7 +785,15 @@
   };
   $("per-pix").onchange=selection;
   $("clear").onclick=()=>{selected.clear();selection();};
-  $("search").oninput=refilter;
+  $("search").oninput=()=>{
+    refilter();
+    if(mode==="collection" && collectionCatchup && $("search").value.trim() && !matches.length) {
+      const query=$("search").value;
+      collectionCatchup.then(()=>{
+        if($("search").value===query) refilter();
+      });
+    }
+  };
   $("listed").onchange=listed;
   $("step").onchange=refilter;
   $("filters").onclick=e=>{
