@@ -280,6 +280,17 @@
     return String(base || DEFAULT_MEDIA).replace(/\/$/, "") + "/gallery/index.json";
   }
 
+  function collectionPreviewUrl(base, tokenId) {
+    const id = String(tokenId || "").toLowerCase();
+    if (!TOKEN_ID.test(id)) return "";
+    const root = String(base || DEFAULT_MEDIA).replace(/\/$/, "");
+    return `${root}/all/${id}.webp`;
+  }
+
+  function collectionIndexUrl(base) {
+    return String(base || DEFAULT_MEDIA).replace(/\/$/, "") + "/all/index.json";
+  }
+
   // Chain image() text, or an IPFS / https URL that is not the removed archive.
   // An SVG is returned as-is so the page can turn it into a local preview.
   function safePreview(text) {
@@ -597,6 +608,8 @@
     mediaBase,
     galleryPreviewUrl,
     galleryIndexUrl,
+    collectionPreviewUrl,
+    collectionIndexUrl,
     tokenKey,
     readCount,
     liveCount,
