@@ -106,11 +106,43 @@ test("Blocks cards and viewer format actual iterations apart from preview depths
   const css = fs.readFileSync(path.join(ROOT, "style.css"), "utf8");
   assert.match(catalog, /Blocks\.formatIterCard\(item\)/);
   assert.match(catalog, /On-chain · \$\{Blocks\.formatIterExact\(item\)\}/);
-  assert.match(catalog, /Preview \$\{stage\} · /);
+  assert.match(catalog, /Blocks\.previewFactLine\(item, stage\)/);
+  assert.match(catalog, /viewer\.iter\(\)/);
+  assert.doesNotMatch(catalog, /for \(const stage of \(index\?\.depths \|\| Blocks\.DEPTHS\)\)/);
   assert.match(catalog, /galleryIndexUrl\(media\)/);
   assert.match(catalog, /applyGalleryLiveAll/);
   assert.match(css, /body\.catalog-page \.pix-iters/);
   assert.match(css, /body\.catalog-page \.pix-iters\.is-zero/);
+});
+
+test("Blocks viewer renders only one preview metric line for the active depth", () => {
+  const item = {
+    seed: 3582,
+    iter: 0,
+    cp: {
+      "2M": { gpi: 4230, tier: "Epic", cov: 99.85 },
+      "4M": { gpi: 4211, tier: "Epic", cov: 100 },
+      "7M": { gpi: 4203, tier: "Epic", cov: 100 },
+      "10M": { gpi: 4199, tier: "Epic", cov: 100 },
+      "20M": { gpi: 4195, tier: "Epic", cov: 100 },
+    },
+  };
+  assert.equal(Blocks.previewFactLine(item, "10M"), "Preview 10M · 4199 g/i · Epic · 100%");
+  assert.equal(Blocks.previewFactLine(item, "2M"), "Preview 2M · 4230 g/i · Epic · 99.9%");
+  assert.equal(Blocks.previewFactLine(item, "4M"), "Preview 4M · 4211 g/i · Epic · 100%");
+  assert.equal(Blocks.previewFactLine(item, "7M"), "Preview 7M · 4203 g/i · Epic · 100%");
+  assert.equal(Blocks.previewFactLine(item, "20M"), "Preview 20M · 4195 g/i · Epic · 100%");
+  assert.equal(Blocks.previewFactLine(item, ""), "Preview 10M · 4199 g/i · Epic · 100%");
+  const catalog = fs.readFileSync(path.join(ROOT, "catalog.js"), "utf8");
+  const viewer = fs.readFileSync(path.join(ROOT, "viewer.js"), "utf8");
+  assert.equal((catalog.match(/previewFactLine\(/g) || []).length, 1);
+  assert.equal((catalog.match(/Preview \$\{/g) || []).length, 0);
+  assert.match(catalog, /On-chain · \$\{Blocks\.formatIterExact\(item\)\}/);
+  assert.match(catalog, /Request listing/);
+  assert.match(viewer, /iter: currentIter/);
+  const lines = Blocks.DEPTHS.map((depth) => Blocks.previewFactLine(item, depth));
+  assert.equal(lines.length, 5);
+  assert.equal(new Set(lines).size, 5);
 });
 
 test("Request listing mail includes Vault and exact iterations for every combination", () => {
@@ -166,4 +198,35 @@ test("Request listing mail includes Vault and exact iterations for every combina
   assert.match(catalog, /requestListing\(listingItems\(\[\.\.\.selected\]\)\)/);
   assert.equal((catalog.match(/requestListing\(/g) || []).length, 4);
   assert.match(catalog, /listingSeeds\(\[\.\.\.selected\]\)\.join\("\\n"\)/);
+});
+
+test("vaultNumbers marks a seed with no tokenId and no vault flag", () => {
+  const lookup = Blocks.normalizeGalleryLookup({
+    items: GALLERY.items,
+    vaultNumbers: [3582, 10589, 55642645, "10589"],
+  });
+  assert.equal(lookup.vaultNumbers.has(55642645), true);
+  assert.equal(Blocks.inVaultNumbers(lookup, 55642645), true);
+  assert.equal(Blocks.inVaultNumbers(lookup, "3582"), true);
+  const unmarked = Blocks.normalizeItem({ seed: 55642645, gpi: 3100, tier: "Epic", cov: 100 });
+  assert.equal(unmarked.tokenId, undefined);
+  assert.equal(unmarked.vault, undefined);
+  const vaulted = live(unmarked, lookup);
+  assert.equal(vaulted.vault, true);
+  assert.equal(vaulted.iter, 0);
+  assert.equal(Blocks.listingLine(vaulted), "- 55642645 · Vault · 0 iter");
+  assert.equal(
+    Blocks.listingBody([vaulted]),
+    "Seeds:\n- 55642645 · Vault · 0 iter\n\nOffer (optional — per seed or total):\n",
+  );
+  const stillPlain = live({ seed: 44479060 }, lookup);
+  assert.equal(stillPlain.vault, undefined);
+  assert.equal(Blocks.listingLine(stillPlain), "- 44479060 · 0 iter");
+  const galleryWallet = live({
+    seed: 451338,
+    tokenId: "0x000000000000000000000000fcfaa51d20e24fc24ba05dbbca0ab7849b94ef9d",
+  }, lookup);
+  assert.equal(galleryWallet.vault, true);
+  const flagged = live({ seed: 12, vault: true }, lookup);
+  assert.equal(flagged.vault, true);
 });

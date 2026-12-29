@@ -298,6 +298,11 @@
     return [formatEfficiency(stats.gpi), stats.tier, formatCoverage(stats.cov)].filter(Boolean).join(" · ");
   }
 
+  function previewFactLine(item, depth) {
+    const stage = DEPTHS.includes(depth) ? depth : DEFAULT_DEPTH;
+    return `Preview ${stage} · ${formatMetrics(item, stage) || "—"}`;
+  }
+
   const TIER_RANK = {
     mythic: 9,
     cosmic: 8,
@@ -452,9 +457,28 @@
     return `mailto:${LISTING_MAIL}?subject=${encodeURIComponent(LISTING_SUBJECT)}&body=${encodeURIComponent(body)}`;
   }
 
+  function vaultNumbersFrom(data) {
+    const set = new Set();
+    const rows = data && !Array.isArray(data) && Array.isArray(data.vaultNumbers) ? data.vaultNumbers : [];
+    for (const value of rows) {
+      const number = numberKey(value);
+      if (number != null) set.add(number);
+    }
+    return set;
+  }
+
+  function inVaultNumbers(lookup, seed) {
+    if (!lookup || !lookup.vaultNumbers || typeof lookup.vaultNumbers.has !== "function") return false;
+    const number = numberKey(seed);
+    if (number != null) return lookup.vaultNumbers.has(number);
+    const n = Number(seed);
+    return Number.isInteger(n) && n >= 0 && lookup.vaultNumbers.has(n);
+  }
+
   function normalizeGalleryLookup(data) {
     const byToken = new Map();
     const byNumber = new Map();
+    const vaultNumbers = vaultNumbersFrom(data);
     const rows = Array.isArray(data) ? data : (data && data.items) || [];
     for (const row of rows) {
       if (!row || typeof row !== "object") continue;
@@ -467,7 +491,7 @@
       if (tokenId && !byToken.has(tokenId)) byToken.set(tokenId, entry);
       if (number != null && !byNumber.has(number)) byNumber.set(number, entry);
     }
-    return { byToken, byNumber };
+    return { byToken, byNumber, vaultNumbers };
   }
 
   function galleryMatch(lookup, item) {
@@ -485,7 +509,9 @@
     const next = { ...item };
     if (match && match.iterations != null) next.iter = match.iterations > 0 ? match.iterations : 0;
     else next.iter = itemIter(item);
-    if ((match && isVaultWallet(match.wallet)) || item.vault === true) next.vault = true;
+    if (inVaultNumbers(lookup, item.seed) || (match && isVaultWallet(match.wallet)) || item.vault === true) {
+      next.vault = true;
+    }
     if (match && match.wallet) next.wallet = match.wallet;
     return next;
   }
@@ -566,6 +592,7 @@
     formatEfficiency,
     formatCoverage,
     formatMetrics,
+    previewFactLine,
     tierRank,
     sortItems,
     listingSeeds,
@@ -579,6 +606,7 @@
     isVaultListing,
     normalizeGalleryLookup,
     galleryMatch,
+    inVaultNumbers,
     applyGalleryLive,
     applyGalleryLiveAll,
     normalizeItem,
