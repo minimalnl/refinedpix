@@ -21,8 +21,8 @@
     image: "0xf3ccaac0",
   };
   const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
-  const REFINED_LEVELS = ["1M", "2M", "3M", "4M", "7M", "10M", "Other"];
-  const TIER_RANK = { "1M": 1, "2M": 2, "3M": 3, "4M": 4, "7M": 5, "10M": 6 };
+  const REFINED_LEVELS = ["1M", "2M", "3M", "4M", "7M", "10M", "20M", "42M", "100M", "250M", "500M", "1B", "Other"];
+  const TIER_RANK = { "1M": 1, "2M": 2, "3M": 3, "4M": 4, "7M": 5, "10M": 6, "20M": 7, "42M": 8, "100M": 9, "250M": 10, "500M": 11, "1B": 12 };
   const BLOCKED = ["media.refinedpix.com", "hup.refinedpix.com"];
   const DEFAULT_MEDIA = "https://media.refinedpix.com";
   const TOKEN_ID = /^0x[0-9a-f]{64}$/;
@@ -460,6 +460,12 @@
   function refinedTier(n) {
     const v = Number(n);
     if (!Number.isFinite(v)) return null;
+    if (v >= 1_000_000_000) return "1B";
+    if (v >= 500_000_000) return "500M";
+    if (v >= 250_000_000) return "250M";
+    if (v >= 100_000_000) return "100M";
+    if (v >= 42_000_000) return "42M";
+    if (v >= 20_000_000) return "20M";
     if (v >= 10_000_000) return "10M";
     if (v >= 7_000_000) return "7M";
     if (v >= 4_000_000) return "4M";
@@ -524,6 +530,12 @@
     if (key === "4m") return 4_000_000;
     if (key === "7m") return 7_000_000;
     if (key === "10m") return 10_000_000;
+    if (key === "20m") return 20_000_000;
+    if (key === "42m") return 42_000_000;
+    if (key === "100m") return 100_000_000;
+    if (key === "250m") return 250_000_000;
+    if (key === "500m") return 500_000_000;
+    if (key === "1b") return 1_000_000_000;
     return null;
   }
 

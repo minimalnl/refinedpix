@@ -33,6 +33,18 @@
   --ref-7m-bg: rgba(122, 101, 68, 0.14);
   --ref-10m: #5C4A30;
   --ref-10m-bg: rgba(92, 74, 50, 0.16);
+  --ref-20m: #8A6232;
+  --ref-20m-bg: rgba(138, 98, 50, 0.14);
+  --ref-42m: #8B4E5A;
+  --ref-42m-bg: rgba(139, 78, 90, 0.12);
+  --ref-100m: #3E5670;
+  --ref-100m-bg: rgba(62, 86, 112, 0.12);
+  --ref-250m: #5C4568;
+  --ref-250m-bg: rgba(92, 69, 104, 0.12);
+  --ref-500m: #4A3C32;
+  --ref-500m-bg: rgba(74, 60, 50, 0.14);
+  --ref-1b: #2C3330;
+  --ref-1b-bg: rgba(44, 51, 48, 0.12);
   color-scheme: light;
 }
 [data-theme="zwart"] {
@@ -66,6 +78,18 @@
   --ref-7m-bg: rgba(212, 192, 154, 0.14);
   --ref-10m: #E4C98A;
   --ref-10m-bg: rgba(228, 201, 138, 0.16);
+  --ref-20m: #E0B56A;
+  --ref-20m-bg: rgba(224, 181, 106, 0.14);
+  --ref-42m: #E0A8B0;
+  --ref-42m-bg: rgba(224, 168, 176, 0.14);
+  --ref-100m: #A8BDD4;
+  --ref-100m-bg: rgba(168, 189, 212, 0.14);
+  --ref-250m: #C9B0D4;
+  --ref-250m-bg: rgba(201, 176, 212, 0.14);
+  --ref-500m: #D4C4B0;
+  --ref-500m-bg: rgba(212, 196, 176, 0.14);
+  --ref-1b: #F0E6D0;
+  --ref-1b-bg: rgba(240, 230, 208, 0.16);
   color-scheme: dark;
 }
 [data-theme="wit"] {
@@ -98,6 +122,18 @@
   --ref-7m-bg: rgba(122, 101, 68, 0.12);
   --ref-10m: #5C4A30;
   --ref-10m-bg: rgba(92, 74, 50, 0.14);
+  --ref-20m: #7A5428;
+  --ref-20m-bg: rgba(122, 84, 40, 0.12);
+  --ref-42m: #7A4450;
+  --ref-42m-bg: rgba(122, 68, 80, 0.10);
+  --ref-100m: #34506A;
+  --ref-100m-bg: rgba(52, 80, 106, 0.10);
+  --ref-250m: #53405E;
+  --ref-250m-bg: rgba(83, 64, 94, 0.10);
+  --ref-500m: #43362C;
+  --ref-500m-bg: rgba(67, 54, 44, 0.12);
+  --ref-1b: #242A28;
+  --ref-1b-bg: rgba(36, 42, 40, 0.10);
   color-scheme: light;
 }
 
@@ -428,6 +464,12 @@ h1 {
 .refined-4m { color: var(--ref-4m); background: var(--ref-4m-bg); font-weight: 560; }
 .refined-7m { color: var(--ref-7m); background: var(--ref-7m-bg); font-weight: 580; }
 .refined-10m { color: var(--ref-10m); background: var(--ref-10m-bg); font-weight: 640; }
+.refined-20m { color: var(--ref-20m); background: var(--ref-20m-bg); font-weight: 660; }
+.refined-42m { color: var(--ref-42m); background: var(--ref-42m-bg); font-weight: 680; }
+.refined-100m { color: var(--ref-100m); background: var(--ref-100m-bg); font-weight: 700; }
+.refined-250m { color: var(--ref-250m); background: var(--ref-250m-bg); font-weight: 720; }
+.refined-500m { color: var(--ref-500m); background: var(--ref-500m-bg); font-weight: 740; }
+.refined-1b { color: var(--ref-1b); background: var(--ref-1b-bg); font-weight: 760; }
 .refined.is-quiet { font-size: 9px; letter-spacing: 0.04em; }
 
 .vault-mark {
@@ -2226,6 +2268,7 @@ body.catalog-page .pix-iters {
 body.catalog-page .pix-iters.is-zero { color: var(--muted); }
 body.catalog-page .pix-stats { color: var(--muted); font-variant-numeric: tabular-nums; }
 body.catalog-page .facts li.gold { color: var(--ink); }
+body.catalog-page .facts .catalog-preview { color: var(--ink); }
 body.catalog-page .facts .catalog-iters { color: var(--ink); }
 body.catalog-page .facts .catalog-iters.is-zero { color: var(--muted); }
 body.has-catalog-select { padding-bottom: calc(var(--bulk-h, 88px) + 28px); }

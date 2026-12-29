@@ -411,11 +411,10 @@
     const iterLi = node("li", "fact-iters catalog-iters" + (Blocks.itemIter(item) > 0 ? "" : " is-zero"));
     iterLi.textContent = `On-chain · ${Blocks.formatIterExact(item)}`;
     facts.append(iterLi);
-    for (const stage of (index?.depths || Blocks.DEPTHS)) {
-      const li = node("li", stage === depthOf(item) ? "gold" : "");
-      li.textContent = `Preview ${stage} · ${Blocks.formatMetrics(item, stage) || "—"}`;
-      facts.append(li);
-    }
+    const stage = Blocks.resolveDepth(viewer && typeof viewer.iter === "function" ? viewer.iter() : "", depthOf(item));
+    const previewLi = node("li", "gold catalog-preview");
+    previewLi.textContent = Blocks.previewFactLine(item, stage);
+    facts.append(previewLi);
     const links = node("div", "links");
     const ask = node("button", "quiet catalog-ask", "Request listing");
     ask.type = "button";

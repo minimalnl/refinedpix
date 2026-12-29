@@ -479,9 +479,8 @@
       for(const k of next) levels.add(k);
       refilter();
     };
-    $("pix-levels").replaceChildren(allBtn, ...B.REFINED_LEVELS.filter(k=>k!=="Other"||counts[k]).map(k=>{
+    $("pix-levels").replaceChildren(allBtn, ...B.REFINED_LEVELS.filter(k=>counts[k]>0).map(k=>{
       const b=node("button","pix-level refined refined-"+k.toLowerCase()+(levels.has(k)?" on":""),k+" · "+en.format(counts[k]||0));
-      b.disabled=!counts[k];
       b.setAttribute("aria-pressed",levels.has(k));
       b.onclick=()=>{if(levels.has(k)) levels.delete(k);else levels.add(k);refilter();};
       return b;

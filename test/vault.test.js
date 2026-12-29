@@ -116,6 +116,30 @@ test("Blocks Vault mark renders for vault, ledger and 1F63 items and stays off S
   assert.equal(unmarked.wallet, undefined);
 });
 
+test("Blocks Vault mark follows gallery vaultNumbers even without tokenId or item.vault", () => {
+  const doc = mockDocument();
+  const lookup = Blocks.normalizeGalleryLookup({
+    items: [],
+    vaultNumbers: [3582, 10589, 55642645],
+  });
+  const raw = Blocks.normalizeItem({ seed: 55642645, gpi: 3100, tier: "Epic", cov: 100 });
+  assert.equal(raw.tokenId, undefined);
+  assert.equal(raw.vault, undefined);
+  const live = Blocks.applyGalleryLive(raw, lookup);
+  const marks = [];
+  const vault = bulk.vaultMark(live, doc);
+  if (vault) marks.push(vault);
+  assert.equal(live.vault, true);
+  assert.equal(marks.length, 1);
+  assert.equal(marks[0].className, "vault-mark");
+  assert.equal(marks[0].textContent, "Vault");
+  assert.equal(Blocks.listingLine(live), "- 55642645 · Vault · 0 iter");
+  const missed = Blocks.applyGalleryLive(Blocks.normalizeItem({ seed: 44479060 }), lookup);
+  assert.equal(bulk.vaultMark(missed, doc), null);
+  const catalog = fs.readFileSync(path.join(ROOT, "catalog.js"), "utf8");
+  assert.equal((catalog.match(/vaultMark\(item\)/g) || []).length, 2);
+});
+
 test("Gallery and Blocks cards and viewers attach the Vault mark only through vaultMark", () => {
   const wallet = fs.readFileSync(path.join(ROOT, "wallet.js"), "utf8");
   const catalog = fs.readFileSync(path.join(ROOT, "catalog.js"), "utf8");

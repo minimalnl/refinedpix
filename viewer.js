@@ -239,6 +239,10 @@
       renderMeta(row);
     }
 
+    function currentIter() {
+      return iter;
+    }
+
     function setIter(key) {
       const row = item();
       if (!row || !stepSources(row).some((step) => step.key === key)) return;
@@ -377,7 +381,7 @@
       });
     }
 
-    return { open, close, shift, render, sync, item, isOpen, fullscreen, setIter, openFullscreen, closeFullscreen };
+    return { open, close, shift, render, sync, item, isOpen, fullscreen, iter: currentIter, setIter, openFullscreen, closeFullscreen };
   }
 
   return { mount, tokenHref, viewerLinks, STEPS };
